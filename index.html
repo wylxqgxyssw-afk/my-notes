@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5">
 <meta name="theme-color" content="#333436">
-<title>DIY记录 V127</title>
+<title>DIY记录 V129</title>
 <style>
   :root {
     color-scheme: dark;
@@ -988,7 +988,7 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="apple-mobile-web-app-title" content="DIY记录">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.127">
+<meta name="app-build" content="1.0.129">
 
 <style>
 /* PWA 安装 / 更新提示，仅添加样式，不改变导图已有样式。 */
@@ -2375,7 +2375,11 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
 .matrix-node .matrix-tools .v127-select-mode[aria-pressed="true"]{background:#1678bc;border-color:#8ed1ff;}
 .matrix-node .matrix-tools .v127-archive{white-space:nowrap;}
 </style>
-</head>
+<style id="v129-board-sync-style">
+.v129-folder-chip{flex:0 1 auto;min-width:0;max-width:30%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 7px;border:1px solid var(--nav-border);border-radius:5px;background:var(--tab-bg);color:var(--tab-ink);font-size:11px;}
+.v129-folder-chip[hidden]{display:none!important;}.board-bar:has(.v129-folder-chip:not([hidden])) .board-tabs{max-width:calc(70% - 42px)}
+.v129-board-check{border:1px solid #b5b8bd66;border-radius:10px;padding:11px;margin:10px 0;font-size:12px;line-height:1.55;overflow-wrap:anywhere;}.v129-board-check strong{display:block;margin-bottom:5px;}.v129-board-check details{margin:5px 0;}.v129-board-check #v129BoardNames{white-space:pre-wrap;max-height:160px;overflow:auto;}.v129-board-check .cloud-actions{margin-top:8px;}
+</style></head>
 <body>
 <div class="app">
   <header class="topbar">
@@ -2487,6 +2491,7 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
 </aside>
   <footer class="board-bar" id="boardBar" aria-label="画布列表">
     <div class="board-tabs" id="boardTabs"></div>
+    <button type="button" id="v129FolderChip" class="v129-folder-chip" hidden title="正在查看归档文件夹，点击打开文件管理"></button>
     <button type="button" class="board-add" id="boardAdd" title="添加新画布" aria-label="添加新画布">+</button>
   </footer>
 </div>
@@ -2583,6 +2588,12 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
     <div class="cloud-head"><div><strong>云同步</strong><small>同一个邮箱账号，在电脑和手机同步同一张导图</small></div><button type="button" id="cloudClose" aria-label="关闭">×</button></div>
     <div class="cloud-body">
       <div class="cloud-info" id="cloudInfo">my-notes 项目已预设，正在连接。未登录时仍可在本机编辑和保存。</div>
+      <section class="v129-board-check" aria-label="画布同步核对">
+        <strong>画布同步核对</strong><div id="v129LocalBoards"></div>
+        <div id="v129RemoteBoards" aria-live="polite">云端：尚未核对</div>
+        <details><summary>查看本机与云端画布名称</summary><div id="v129BoardNames"></div></details>
+        <div class="cloud-actions"><button type="button" id="v129CheckBoards">核对并同步画布</button><button type="button" id="v129BackupBoards">导出本机备份</button></div>
+      </section>
       <div class="auth-tabs" role="group" aria-label="账号操作">
         <button type="button" class="auth-tab active" id="cloudModeLogin" aria-pressed="true">登录</button>
         <button type="button" class="auth-tab" id="cloudModeRegister" aria-pressed="false">注册新账号</button>
@@ -3352,6 +3363,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         if(Number.isFinite(bh)&&bh>=44&&bh<=4000)node.boxMinHeight=Math.round(bh);
       }
       if(Array.isArray(n.marks))node.marks=validMarks(n.marks,node.text);
+      if(!n.kind&&n.customStyle&&typeof n.customStyle==='object'&&!Array.isArray(n.customStyle))node.customStyle=v128NormalizeNodeStyle(n.customStyle);
       if(!n.kind&&Array.isArray(n.images))node.images=v78CleanImages(n.images,5);
       if(n.id===ROOT_ID && Array.isArray(n.formatPresets))node.formatPresets=validPresets(n.formatPresets);
       if(n.id===ROOT_ID && Number.isInteger(n.appearancePreset) && n.appearancePreset>=0 && n.appearancePreset<=5)node.appearancePreset=n.appearancePreset;
@@ -3365,8 +3377,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       if(n.boardRoot===true&&n.id!==ROOT_ID)node.boardRoot=true;
       if(n.id===ROOT_ID&&Array.isArray(n.boards)){
         const b=n.boards.filter(x=>x&&typeof x.id==='string'&&typeof x.name==='string'&&typeof x.rootId==='string')
-          .slice(0,60).map(x=>({id:x.id.slice(0,80),name:x.name.slice(0,80),rootId:x.rootId.slice(0,80),...(x.folder===true&&x.rootId!==ROOT_ID?{folder:true}:{})}));
-        if(b.length)node.boards=b;
+          .slice(0,60).map(x=>({id:x.id.slice(0,80),name:x.name.slice(0,80),rootId:x.rootId.slice(0,80),...(v129IsFolder(x)?{folder:true}:{})}));
+        // Only remove identical duplicate references; different roots are never merged by name.
+        const seen=new Set();const distinct=b.filter(x=>{const k=JSON.stringify([x.id,x.rootId]);if(seen.has(k))return false;seen.add(k);return true;});
+        if(distinct.length)node.boards=distinct;
       }
       if(legacyQuadrant){
         // 优先原始 quadrant.items，其次 V52 冗余备份；都没有时至少恢复完整十字四象限框。
@@ -3763,7 +3777,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     clearTimeout(state.toastTimer); state.toastTimer=setTimeout(()=>el.hidden=true,2600);
   }
   function topicById(id) { return data.topics.find(t=>t.id===id); }
-  function boards(){const r=topicById(ROOT_ID);return r?.boards?.length?r.boards:[{id:'main',name:'画布 1',rootId:ROOT_ID}];}
+  // V129: V121+ folder IDs are stable, including when an old client drops the folder flag.
+  function v129IsFolder(b){return !!b&&b.rootId!==ROOT_ID&&(b.folder===true||typeof b.id==='string'&&b.id.startsWith('folder_'));}
+  function v129BoardList(topics){const r=topics?.find(n=>n.id===ROOT_ID);return r?.boards?.length?r.boards:[{id:'main',name:'画布 1',rootId:ROOT_ID}];}
+  function v129BoardSummary(topics){const list=v129BoardList(topics);return {ordinary:list.filter(b=>!v129IsFolder(b)),folders:list.filter(v129IsFolder)};}
+  function v129BoardSignature(topics){return JSON.stringify(v129BoardList(topics).map(b=>[b.id,b.rootId,b.name,v129IsFolder(b)]));}
+  function v129BoardDescription(topics){const b=v129BoardSummary(topics);return b.ordinary.length+' 张画布 · '+b.folders.length+' 个文件夹';}
+  function boards(){return v129BoardList(data.topics);}
   function activeBoard(){const list=boards();return list.find(b=>b.id===state.activeBoardId)||list[0];}
   function activeRootId(){return activeBoard()?.rootId||ROOT_ID;}
   function ensureBoardValid(){const b=activeBoard();if(b&&state.activeBoardId!==b.id){state.activeBoardId=b.id;try{localStorage.setItem(ACTIVE_BOARD_KEY,b.id);}catch{}}}
@@ -4481,7 +4501,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     }
   }
   function renderBoards(){
-    ensureBoardValid();const active=activeBoard(),list=boards().filter(b=>!b.folder||b.id===active.id);const host=$('boardTabs');host.replaceChildren();
+    ensureBoardValid();const active=activeBoard(),list=boards().filter(b=>!v129IsFolder(b));const host=$('boardTabs');host.replaceChildren();
+    const chip=$('v129FolderChip');chip.hidden=!v129IsFolder(active);chip.textContent=chip.hidden?'':'归档 · '+active.name;
+    v129RefreshBoardCheck();
     for(const b of list){
       const wrap=document.createElement('div');wrap.className='board-tab-wrap'+(b.id===active.id?' active':'');
       const tab=document.createElement('button');tab.className='board-tab';tab.type='button';tab.textContent=(b.folder?'📁 ':'')+b.name;tab.title=b.name;
@@ -12957,7 +12979,45 @@ function toggleDoc35Plan(owner,key,block){
     }).catch(err=>{supabaseLoader=null;throw err;});
     return supabaseLoader;
   }
-  function setCloudModal(show){$('cloudOverlay').hidden=!show;}
+  let v129LastBoardRow=null,v129LastBoardNote='',v129CheckingBoards=false;
+  function v129RefreshBoardCheck(){
+    const local=$('v129LocalBoards');if(!local)return;
+    local.textContent='本机 · V129：'+v129BoardDescription(data.topics)+(cloud.revision!=null?' · 已知版本 '+cloud.revision:'');
+    const remote=v129LastBoardRow?.user_id===cloud.user?.id?v129LastBoardRow:null;
+    $('v129RemoteBoards').textContent=remote?'云端（最近核对）'+v129BoardDescription(remote.topics)+' · 版本 '+remote.revision+(v129LastBoardNote?' · '+v129LastBoardNote:''):'云端：尚未核对';
+    const names=topics=>{const b=v129BoardSummary(topics);return '画布：'+(b.ordinary.map(x=>x.name).join('、')||'无')+'\n文件夹：'+(b.folders.map(x=>x.name).join('、')||'无');};
+    $('v129BoardNames').textContent='本机\n'+names(data.topics)+(remote?'\n\n云端\n'+names(remote.topics):'');
+  }
+  function v129RecordBoardRow(row,note=''){v129LastBoardRow=row;v129LastBoardNote=note;v129RefreshBoardCheck();}
+  function v129MayAdopt(row,remote){
+    const local=cloneTopics(),shadow=getShadow(cloud.user.id);
+    return !cloud.dirty&&(sameTopics(local,remote.topics)||isFreshDefault(data)||cloudMatchesBaseline(local,shadow));
+  }
+  async function v129CheckBoards(){
+    if(v129CheckingBoards)return;
+    if(!cloud.user||!cloud.client){cloudMessage('请先确认两端登录同一个邮箱账号，再核对云端画布。',true);return;}
+    if(v107CloudBusy()||v107Opening||v107Connecting||v107WakePromise){notify('请先结束当前编辑或同步，再核对画布');return;}
+    const uid=cloud.user.id;v129CheckingBoards=true;$('v129CheckBoards').disabled=true;
+    try{
+      const row=await readCloudDocument();if(cloud.user?.id!==uid)return;
+      if(!row)throw Error('云端尚无文档');
+      const remote=normalize({topics:row.topics});if(!remote)throw Error('云端结构无效，未覆盖本机数据');
+      if(v107CloudBusy()||v107Opening||v107Connecting||v107WakePromise){v129RecordBoardRow(row,'编辑或同步中，未替换');return;}
+      if(sameTopics(cloneTopics(),remote.topics)&&!cloud.dirty&&!cloud.conflict){
+        if(adoptCloudRow(row)){cloud.ready=true;v129RecordBoardRow(row,'画布与内容一致');setCloudStatus('已同步到云端',true);if(!cloud.channel)subscribeCloud();}
+      }else if(!cloud.conflict&&v129MayAdopt(row,remote)){
+        if(adoptCloudRow(row)){cloud.ready=true;v129RecordBoardRow(row,'已安全拉取云端');setCloudStatus('已同步到云端',true);if(!cloud.channel)subscribeCloud();}
+      }else if(cloud.dirty&&!cloud.conflict&&Number(row.revision)===Number(cloud.revision)&&sameTopics(row.topics,getShadow(uid)?.topics)){
+        v129RecordBoardRow(row,'本机有待上传的修改');requestCloudPush();
+      }else{
+        v129RecordBoardRow(row,'存在不同内容，需确认');showCloudConflict(row,'画布或内容版本不同。请先导出备份，确认后再选择保留哪份。');
+      }
+    }catch(err){cloudMessage('核对失败：'+err.message,true);setCloudStatus('画布核对失败 · 本机保留');}
+    finally{v129CheckingBoards=false;$('v129CheckBoards').disabled=false;v129RefreshBoardCheck();}
+  }
+  function setCloudModal(show){$('cloudOverlay').hidden=!show;if(show)v129RefreshBoardCheck();}
+  $('v129CheckBoards').addEventListener('click',()=>void v129CheckBoards());
+  $('v129BackupBoards').addEventListener('click',()=>$('exportBtn').click());
   let authMode='login';
   function setAuthMode(mode){
     authMode=(mode==='register'?'register':'login');
@@ -12991,7 +13051,7 @@ function toggleDoc35Plan(owner,key,block){
     cloud.ready=false;
     if(cloud.channel&&cloud.client){try{await cloud.client.removeChannel(cloud.channel);}catch(e){console.warn(e);}}
     cloud.channel=null;cloud.user=null;cloud.revision=null;cloud.externalRow=null;cloud.conflict=null;
-    $('cloudConflict').hidden=true;updateCloudAccountInfo();
+    $('cloudConflict').hidden=true;v129LastBoardRow=null;v129LastBoardNote='';v129RefreshBoardCheck();updateCloudAccountInfo();
   }
   let v107Connecting=null,v107Opening=null,v107WakePromise=null,v107ChannelStatus='',v107LastWake=0,v107AuthChecked=false;
   function connectSupabase(silent=false){
@@ -13124,7 +13184,7 @@ function toggleDoc35Plan(owner,key,block){
       // 新手机、未更改的本地副本、与云端完全一致的副本：直接拉取云端数据。
       // V107: compare the saved baseline (including legacy normalization), not JSON key order.
       const cleanLocal=!cloud.dirty&&(cloudMatchesBaseline(localSnapshot,shadow)||cloudMatchesBaseline(lastCommittedTopics,shadow));
-      if(sameTopics(localSnapshot,row.topics)||(!cloud.dirty&&isFreshDefault(data))||cleanLocal){
+      if(sameTopics(localSnapshot,row.topics)||(!cloud.dirty&&sameTopics(localSnapshot,remote.topics))||(!cloud.dirty&&isFreshDefault(data))||cleanLocal){
         adoptCloudRow(row);
         cloudMessage('已登录 '+(cloud.user.email||'')+'，云端数据已加载。修改将实时同步。');
       }else if(shadow&&cloudLastOwner()===cloud.user.id&&Number(shadow.revision)===Number(row.revision)&&sameTopics(shadow.topics,row.topics)){
@@ -13146,7 +13206,7 @@ function toggleDoc35Plan(owner,key,block){
   }
   function adoptCloudRow(row){
     // V52：接收旧设备写出的普通主题时，优先通过旧版本保留下来的 docHTML / 本机恢复记录找回四象限。
-    const remote=normalize({topics:row.topics},{restorePlanGroupShadow:true});if(!remote)return;
+    const remote=normalize({topics:row.topics},{restorePlanGroupShadow:true});if(!remote){cloudMessage('云端结构无效，未覆盖本机',true);setCloudStatus('云端读取失败 · 本机保留');return false;}
     const autoRecovered=remote.v56RecoveredPlanGroups||0;
     if(state.editing)endEditing(false);
     if(state.matrixEditing)settleMatrixEditor(false);
@@ -13165,12 +13225,15 @@ function toggleDoc35Plan(owner,key,block){
       scheduleSave('修复旧版覆盖的计划分组 · '+autoRecovered+' 项');
       notify('已找回 '+autoRecovered+' 项折叠关系，并安排重新同步');
     }
+    v129RecordBoardRow(row,'已接收');
     if(!$('historyPanel').hidden)void renderHistory();
+    return true;
   }
   function showCloudConflict(row,reason){
     const remote=normalize({topics:row?.topics});if(!remote){cloudMessage('云端数据格式不正确，未覆盖本机',true);return;}
     cloud.conflict=row;
-    $('cloudConflictText').textContent=reason+' 云端 '+(row.topics?.length||0)+' 个主题；本机 '+data.topics.length+' 个主题。';
+    $('cloudConflictText').textContent=reason+' 云端：'+v129BoardDescription(row.topics)+'；本机：'+v129BoardDescription(data.topics)+'。';
+    v129RecordBoardRow(row,'等待确认');
     $('cloudConflict').hidden=false;
     cloudMessage('检测到数据版本不同，等待你选择保留哪份。');
     setCloudStatus('同步冲突 · 设置中处理');
@@ -13181,7 +13244,8 @@ function toggleDoc35Plan(owner,key,block){
     try{
       // 选择之前重新读取，避免使用过时的云端版本。
       row=await readCloudDocument();if(!row)throw new Error('云端文档已不存在');
-      adoptCloudRow(row);cloudMessage('已采用最新云端版本。');setCloudModal(false);
+      if(!confirm('采用最新云端版本将替换当前本机内容。请先导出本机备份。确定继续？'))return;
+      if(!adoptCloudRow(row))return;cloudMessage('已采用最新云端版本。');setCloudModal(false);
     }catch(err){cloudMessage('获取云端版本失败：'+err.message,true);}
   }
   async function useLocal(){
@@ -13219,12 +13283,12 @@ function toggleDoc35Plan(owner,key,block){
           return;
         }
         if(cloud.dirty){showCloudConflict(row,'另一台设备更新了导图，本机存在未同步的修改。');return;}
-        adoptCloudRow(row);notify('已接收另一台设备的修改');
+        if(adoptCloudRow(row))notify('已接收另一台设备的修改');
       })
       .subscribe(status=>{
         v107ChannelStatus=status;
         if(status==='SUBSCRIBED'&&cloud.ready&&!cloud.conflict){
-          if(cloud.dirty)requestCloudPush();else setCloudStatus('已同步到云端',true);
+          if(cloud.dirty)requestCloudPush();else void v107WakeCloud(true);
         }
         if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')setCloudStatus('实时连接中断 · 将重试');
       });
@@ -13279,6 +13343,7 @@ function toggleDoc35Plan(owner,key,block){
       }
       cloud.revision=Number(row.revision);
       setShadow(row);
+      v129RecordBoardRow(row,'已上传');
       cloud.dirty=!sameTopics(cloneTopics(),snapshot);
       try{
         await uploadCloudHistory(entries);
@@ -13339,10 +13404,17 @@ function toggleDoc35Plan(owner,key,block){
           if(Number(row.revision)>Number(cloud.revision)&&(!cloud.externalRow||Number(row.revision)>Number(cloud.externalRow.revision)))cloud.externalRow=row;
           return;
         }
-        if(Number(row.revision)>Number(cloud.revision)){
+        const rev=Number(row.revision),localRev=Number(cloud.revision);
+        if(rev>localRev){
           if(cloud.dirty)showCloudConflict(row,'另一设备已更新，本机仍有未上传修改。');
           else adoptCloudRow(row);
-        }else if(cloud.dirty||cloud.pendingEntries.length)requestCloudPush();
+        }else if(rev===localRev&&v129BoardSignature(row.topics)!==v129BoardSignature(data.topics)&&!cloud.dirty){
+          const remote=normalize({topics:row.topics});
+          if(!remote){setCloudStatus('云端读取失败 · 本机保留');return;}
+          if(v129MayAdopt(row,remote))adoptCloudRow(row);
+          else showCloudConflict(row,'画布列表与云端不同，请核对并备份后选择。');
+        }else if(rev<localRev){setCloudStatus('云端版本异常 · 请核对画布');return;}
+        else if(cloud.dirty||cloud.pendingEntries.length)requestCloudPush();
         else setCloudStatus('已同步到云端',true);
         if(!cloud.channel||['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(v107ChannelStatus))subscribeCloud();
       }catch(err){
@@ -14858,6 +14930,7 @@ function toggleDoc35Plan(owner,key,block){
   $('newBtn').textContent='新建画布';
   $('newBtn').title='不覆盖原有数据，添加一张新画布';
   $('boardAdd').addEventListener('click',createBoard);
+  $('v129FolderChip').addEventListener('click',()=>v121Open());
   $('boardRename').addEventListener('click',renameBoard);
   $('boardDelete').addEventListener('click',deleteBoard);
   $('exportBtn').addEventListener('click',()=>{
