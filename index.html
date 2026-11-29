@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5">
 <meta name="theme-color" content="#333436">
-<title>DIY记录 V115</title>
+<title>DIY记录 V127</title>
 <style>
   :root {
     color-scheme: dark;
@@ -944,6 +944,41 @@ body.v98-drawing-open{overflow:hidden;}
 .plan-node.plan-inline .plan-block-wrap .plan-mini-block.is-editing .plan-mini-live-wrap{min-width:0!important;width:100%!important;}
 .plan-node.plan-inline .plan-block-wrap .plan-mini-block.is-editing .plan-mini-editor{min-width:0!important;width:100%!important;white-space:pre!important;overflow-wrap:normal!important;word-break:normal!important;overflow-x:auto!important;}
 .plan-node.plan-inline .plan-block-wrap .plan-mini-block.is-editing .plan-mini-live-visual{white-space:pre!important;overflow-wrap:normal!important;word-break:normal!important;}
+
+/* V117: 列头展开信息、右上角总开关、关联展开宽度优化 */
+.plan-node.plan-inline{position:relative;}
+.plan-node.plan-inline .plan-global-cols-toggle{position:absolute;top:8px;right:10px;z-index:35;border:1px solid color-mix(in srgb,var(--matrix-grid,#bfc0c2) 84%,transparent);background:color-mix(in srgb,var(--matrix-top,#fff) 92%,transparent);border-radius:10px;padding:5px 10px;font-size:12px;line-height:1.2;box-shadow:0 2px 8px #00000012;cursor:pointer;}
+.plan-node.plan-inline .plan-global-cols-toggle:hover,.plan-node.plan-inline .plan-global-cols-toggle:focus-visible{border-color:var(--blue,#20b9ff);box-shadow:0 0 0 2px #20b9ff22,0 6px 16px #20b9ff18;}
+.plan-node.plan-inline .plan-col-head .plan-cols-toggle{display:none!important;}
+.plan-node.plan-inline .plan-col-head,.plan-node.plan-inline .plan-row-head{position:relative;overflow:visible;}
+.plan-node.plan-inline .plan-col-head.has-period-detail,.plan-node.plan-inline .plan-row-head.has-period-detail{padding-bottom:20px;}
+.plan-node.plan-inline .plan-period-link-toggle{position:absolute;right:6px;bottom:4px;z-index:3;width:18px;height:18px;border:1px solid color-mix(in srgb,var(--matrix-grid,#bfc0c2) 82%,transparent);border-radius:999px;background:color-mix(in srgb,var(--matrix-top,#fff) 90%,transparent);font-size:11px;line-height:1;display:grid;place-items:center;color:#5d6a78;cursor:pointer;box-shadow:0 1px 3px #00000010;}
+.plan-node.plan-inline .plan-period-link-toggle:hover,.plan-node.plan-inline .plan-period-link-toggle:focus-visible{border-color:var(--blue,#20b9ff);color:var(--blue,#20b9ff);}
+.plan-node.plan-inline .plan-period-detail{display:none;margin-top:5px;padding:4px 8px;border-radius:8px;background:color-mix(in srgb,var(--blue-fill,#2a9de5) 9%,var(--matrix-top,#fff));border:1px solid color-mix(in srgb,var(--blue,#20b9ff) 40%,transparent);font-size:11px;line-height:1.35;color:#35627e;white-space:normal;word-break:break-word;}
+.plan-node.plan-inline .plan-col-head.is-detail-open .plan-period-detail,.plan-node.plan-inline .plan-row-head.is-detail-open .plan-period-detail{display:block;}
+.plan-node.plan-inline .plan-col-head.v115-bound-month .plan-axis-target::after{content:""!important;}
+.plan-block-wrap .plan-link-children{width:max-content!important;max-width:min(560px,calc(100% - 10px))!important;min-width:min(220px,100%)!important;align-self:flex-start!important;}
+.plan-block-wrap .plan-mini-tree-main>.plan-link-children{width:max-content!important;max-width:min(560px,calc(100% - 10px))!important;}
+.plan-block-wrap .plan-link-child{width:max-content!important;max-width:min(520px,100%)!important;min-width:0!important;align-self:flex-start!important;padding-right:10px!important;}
+.plan-block-wrap .plan-link-child-text{display:block;white-space:pre-wrap!important;overflow-wrap:anywhere!important;word-break:break-word!important;}
+.plan-block-wrap .plan-link-child-source{position:static!important;display:block!important;max-width:none!important;margin-top:3px!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;opacity:.62!important;padding-right:0!important;}
+/* V118: linked node uses its own original explicit width. */
+
+/* V121: archive folders share the existing board/data history, not separate local files. */
+.v121-overlay{position:fixed;inset:0;z-index:100100;display:grid;place-items:center;background:#0006;padding:16px;font-family:inherit;touch-action:auto}
+.v121-overlay[hidden]{display:none!important}.v121-dialog{width:min(620px,100%);max-height:85dvh;background:#fff;color:#27313c;border:1px solid #dfe3e8;border-radius:16px;box-shadow:0 18px 60px #0004;display:flex;flex-direction:column;overflow:hidden;touch-action:auto}.v121-head{display:flex;align-items:center;gap:12px;padding:18px 20px;border-bottom:1px solid #e3e7eb}.v121-head strong{font-size:19px}.v121-head small{display:block;color:#647181;margin-top:5px;font-size:12px}.v121-head>div{flex:1}.v121-dialog button{font:inherit;color:#283541;background:#f7f8fa;border:1px solid #dce1e7;border-radius:8px;padding:8px 12px;cursor:pointer}.v121-dialog button:hover{background:#e9f3fc;border-color:#9ebfdd}.v121-toolbar{display:flex;gap:8px;padding:12px 16px;flex-wrap:wrap}.v121-list{padding:0 16px 14px;overflow-y:auto;min-height:80px;touch-action:pan-y}.v121-row{display:flex;align-items:center;gap:8px;border:1px solid #e1e5eb;border-radius:10px;padding:8px;margin:7px 0}.v121-folder-open{display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left;background:transparent!important;border:0!important}.v121-folder-open svg{width:32px;height:30px;flex:none}.v121-folder-open span{min-width:0;overflow-wrap:anywhere}.v121-folder-open small{display:block;color:#6a7683;font-size:11px;margin-top:3px}.v121-empty{padding:24px 6px;text-align:center;color:#6a7683;font-size:13px}.v121-foot{padding:12px 18px;border-top:1px solid #e1e5eb;color:#687585;font-size:12px;line-height:1.5}.v121-row button:not(.v121-folder-open){font-size:12px;padding:6px 8px;white-space:nowrap}.v121-context{position:fixed;z-index:100010;background:white;color:#25303c;border:1px solid #dbe0e6;border-radius:10px;box-shadow:0 8px 24px #0003;padding:6px;min-width:180px}.v121-context button{display:block;border:0;background:transparent;color:inherit;width:100%;text-align:left;padding:12px;border-radius:6px}.v121-context button:hover{background:#eaf3fb}
+
+
+/* V122: explicit overwrite dialog, scoped to plan binding conflicts. */
+.v122-overwrite-dialog{box-sizing:border-box;width:min(420px,calc(100vw - 32px));max-height:85dvh;overflow:auto;border:1px solid #cbd0d7;border-radius:14px;background:#fafbfc;color:#222a35;padding:20px;box-shadow:0 18px 55px #0005;font-family:inherit;}
+.v122-overwrite-dialog::backdrop{background:#0006;}
+.v122-overwrite-dialog h3{margin:0 0 12px;font-size:17px;}
+.v122-overwrite-dialog p{font-size:13px;line-height:1.7;color:#525d6a;margin:0 0 15px;}
+.v122-overwrite-dialog button{display:block;width:100%;text-align:left;background:#fff;color:#25374a;border:1px solid #d1d8e2;border-radius:9px;padding:12px;margin-top:9px;cursor:pointer;}
+.v122-overwrite-dialog button:hover{border-color:#238de2;background:#f0f7ff;}
+.v122-overwrite-dialog button strong,.v122-overwrite-dialog button span{display:block;overflow-wrap:anywhere;}
+.v122-overwrite-dialog button strong{font-size:14px;}.v122-overwrite-dialog button span{margin-top:4px;font-size:12px;color:#667484;}
+.v122-overwrite-dialog .v122-cancel{text-align:center;background:#f0f1f3;color:#525c68;}
 </style>
 <!-- PWA 应用：在 HTTPS 网站安装后可独立打开 -->
 <link rel="manifest" href="./manifest.webmanifest">
@@ -953,7 +988,7 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="apple-mobile-web-app-title" content="DIY记录">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.115">
+<meta name="app-build" content="1.0.127">
 
 <style>
 /* PWA 安装 / 更新提示，仅添加样式，不改变导图已有样式。 */
@@ -1178,6 +1213,42 @@ body.v98-drawing-open{overflow:hidden;}
 [data-diy-mode="dark"] .beauty-card-name span{color:#b0b7c3;}
 [data-diy-mode="dark"] .beauty-panel-head{border-color:#53545a;}
 [data-diy-mode="dark"] .beauty-panel-head button{background:#44454b;color:#fafafa;}
+.customize-veil{position:absolute;inset:0;pointer-events:none;z-index:7;opacity:0;transition:opacity .18s ease;background:rgba(255,255,255,.04);backdrop-filter:blur(3px) saturate(.92);-webkit-backdrop-filter:blur(3px) saturate(.92);}
+.stage.v128-custom-mode .customize-veil{opacity:1;}
+.stage.v128-custom-mode .topic.selected,.stage.v128-custom-mode .matrix-node.selected,.stage.v128-custom-mode .plan-node.selected,.stage.v128-custom-mode .inline-outline-node.selected{box-shadow:0 0 0 3px #33a5ff66!important;}
+.beauty-fold{margin:0 0 14px;border:1px solid #dfe4ea;border-radius:14px;background:#fff;overflow:hidden;}
+.beauty-fold>summary{list-style:none;cursor:pointer;padding:14px 15px;font-size:15px;font-weight:750;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.beauty-fold>summary::-webkit-details-marker{display:none;}
+.beauty-fold>summary::after{content:'▾';font-size:12px;color:#66707a;transition:transform .18s ease;}
+.beauty-fold:not([open])>summary::after{transform:rotate(-90deg);}
+.beauty-fold-body{padding:0 14px 15px;display:flex;flex-direction:column;gap:12px;}
+.custom-mode-switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 13px;border:1px solid #d5dbe2;border-radius:12px;background:#f7f9fb;}
+.custom-mode-switch strong{font-size:14px;display:block;}
+.custom-mode-switch small{display:block;margin-top:4px;color:#687383;line-height:1.5;font-size:12px;}
+.custom-mode-switch input{width:19px;height:19px;accent-color:#2490e6;}
+.custom-style-target{font-size:12px;color:#5f6976;line-height:1.55;padding:0 2px;}
+.custom-style-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.custom-style-field{display:flex;flex-direction:column;gap:6px;min-width:0;}
+.custom-style-field span{font-size:12px;color:#6b7480;}
+.custom-style-field input[type="color"],.custom-style-field select{width:100%;min-width:0;height:38px;border-radius:10px;border:1px solid #d6dbe2;background:#fff;color:#1f2731;padding:0 10px;box-sizing:border-box;}
+.custom-style-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+.custom-style-actions button{min-height:39px;border-radius:11px;border:1px solid #ced6df;background:#fff;color:#1f2933;font-weight:650;cursor:pointer;padding:0 10px;}
+.custom-style-actions button.primary{background:#eaf4ff;border-color:#8cc8ff;color:#0f5ea2;}
+.custom-style-actions button:hover{background:#f4f7fa;}
+.custom-style-actions button.primary:hover{background:#dcefff;}
+.custom-style-tip{font-size:12px;color:#66717d;line-height:1.6;margin:0;}
+[data-diy-mode="dark"] .beauty-fold{background:#33343a;border-color:#555965;}
+[data-diy-mode="dark"] .beauty-fold>summary{color:#f3f4f6;}
+[data-diy-mode="dark"] .custom-mode-switch{background:#34363d;border-color:#545a63;}
+[data-diy-mode="dark"] .custom-mode-switch small,
+[data-diy-mode="dark"] .custom-style-target,
+[data-diy-mode="dark"] .custom-style-field span,
+[data-diy-mode="dark"] .custom-style-tip{color:#b2bac5;}
+[data-diy-mode="dark"] .custom-style-field input[type="color"],
+[data-diy-mode="dark"] .custom-style-field select,
+[data-diy-mode="dark"] .custom-style-actions button{background:#2a2d32;border-color:#515660;color:#f4f5f6;}
+[data-diy-mode="dark"] .custom-style-actions button.primary{background:#213547;border-color:#357fc2;color:#dbeeff;}
+@media (max-width:520px){.custom-style-grid,.custom-style-actions{grid-template-columns:1fr;}}
 .matrix-node .matrix-table .matrix-header.axis-handle[readonly],
 .plan-node .plan-col-head,.plan-node .plan-axis-label{ -webkit-touch-callout:none; }
 /* 与已有布局/节点/矩阵统一联动颜色；蓝色仅用于选中状态 */
@@ -2270,7 +2341,41 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
 <style>
 .plan-node.v115-year-plan .plan-table-live .plan-corner,.plan-node.v115-year-plan .plan-table-live tbody th.plan-category-summary-head{background:color-mix(in srgb,var(--matrix-bg,#fff) 65%,var(--matrix-ink,#333) 35%)!important;}
 .plan-node.v115-year-plan .plan-table-live th.v115-bound-month .plan-axis-target::after{content:' · 已关联';font-size:11px;font-weight:400;color:var(--blue,#238ee7);}
-</style></head>
+</style>
+<style id="v118-style">
+.plan-node.plan-inline .plan-block-wrap .plan-link-children{width:max-content!important;max-width:calc(100% - 15px)!important;min-width:0!important;align-self:flex-start!important;box-sizing:border-box!important;margin:3px 0 4px 15px!important;padding:2px 0 2px 10px!important;}
+.plan-node.plan-inline .plan-block-wrap .plan-link-child{width:max-content!important;max-width:100%!important;min-width:0!important;align-self:flex-start!important;padding:6px 9px!important;}
+.plan-node.plan-inline .plan-block-wrap .plan-link-child-text{white-space:pre-wrap!important;overflow-wrap:anywhere!important;word-break:normal!important;max-width:100%!important;}
+.plan-node.plan-inline .plan-block-wrap .plan-link-child-source{position:static!important;max-width:100%!important;white-space:normal!important;margin:2px 0 0!important;}
+.plan-node.plan-inline .plan-mini-tree-unit>.plan-link-children{flex:none!important;}
+.plan-node.plan-inline .plan-table-live .v118-column-selected{box-shadow:inset 2px 0 #3297de,inset -2px 0 #3297de!important;background-image:linear-gradient(#369ae51a,#369ae51a)!important;}
+.plan-node.plan-inline .plan-table-live thead .v118-column-selected{background-image:linear-gradient(#369ae53b,#369ae53b)!important;}
+.plan-node.plan-inline .plan-table-live .v118-col-before{box-shadow:inset 4px 0 #2097eb!important;}
+.plan-node.plan-inline .plan-table-live .v118-col-after{box-shadow:inset -4px 0 #2097eb!important;}
+.plan-node.plan-inline .plan-col-head[data-v118-col]{touch-action:none;}
+.v118-col-ghost{position:fixed;z-index:100005;pointer-events:none;padding:7px 11px;background:#207dbb;color:white;border-radius:7px;font:600 13px system-ui;box-shadow:0 2px 8px #0003;}
+</style>
+<style id="v120-style">
+.plan-node.plan-inline th.v120-fold-host{position:relative!important;padding-bottom:25px!important;}
+.plan-node.plan-inline .v120-fold-toggle{position:absolute;right:5px;bottom:3px;z-index:12;min-width:28px;height:20px;padding:0 5px;border:1px solid color-mix(in srgb,var(--matrix-grid,#bfc0c2) 80%,transparent);border-radius:6px;background:var(--matrix-top,#fff);color:var(--matrix-ink,#555);font:600 12px/1 system-ui;cursor:pointer;touch-action:manipulation;}
+.plan-node.plan-inline .v120-fold-toggle:hover,.plan-node.plan-inline .v120-fold-toggle:focus-visible{color:var(--blue,#238ee7);border-color:var(--blue,#238ee7);}
+.plan-node.plan-inline th.v120-fold-host>.plan-period-link-toggle{left:5px;right:auto;}
+
+/* V126: one button per actual annual header, independent of collapsed/displayed columns. */
+.plan-view-menu.v126-week-year-menu{width:min(360px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:min(82dvh,calc(100vh - 24px));overflow:auto;box-sizing:border-box;overscroll-behavior:contain;}
+.v126-year-choices{border-top:1px solid #b5bac466;padding-top:4px;}
+.v126-year-heading{font-size:12px;font-weight:650;line-height:1.45;padding:8px 7px 4px;overflow-wrap:anywhere;}
+.v126-year-heading small{display:block;font-size:10px;font-weight:400;opacity:.7;}
+.v126-year-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:2px 3px 6px;}
+.plan-view-menu .v126-year-choice{min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:center;border:1px solid #a4a9b044;border-radius:6px;padding:8px 4px;line-height:1.35;}
+.plan-view-menu .v126-year-choice.is-current{outline:1px solid #258bdc;background:#268de522;color:inherit;}
+
+/* V127: selected matrix ranges are independent of whole-topic selection. */
+.matrix-node .matrix-table td.v127-range-picked{background:color-mix(in srgb,#2598ec 16%,var(--matrix-top,#fff))!important;outline:2px solid #2598ec!important;outline-offset:-2px;}
+.matrix-node .matrix-tools .v127-select-mode[aria-pressed="true"]{background:#1678bc;border-color:#8ed1ff;}
+.matrix-node .matrix-tools .v127-archive{white-space:nowrap;}
+</style>
+</head>
 <body>
 <div class="app">
   <header class="topbar">
@@ -2290,6 +2395,7 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
     <div class="menu-popup" id="menuPopup" hidden>
       <button type="button" class="menu-entry" id="undoMenuItem">撤销 <span class="menu-shortcut">Ctrl+Z</span></button>
       <button type="button" class="menu-entry" id="redoMenuItem">重做 <span class="menu-shortcut">Ctrl+Y</span></button>
+      <button type="button" class="menu-entry" id="archiveMenuItem">文件管理</button>
       <button type="button" class="menu-entry" id="historyMenuItem">历史修改</button>
       <button type="button" class="menu-entry" id="restorePlanGroupsMenuItem">仅找回计划小块折叠关系</button>
       <button type="button" class="menu-entry" id="settingsMenuItem">设置 · 账号与云同步</button>
@@ -2318,7 +2424,7 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
     <div class="history-list" id="historyList"></div>
   </aside>
   <main class="stage" id="stage" aria-label="思维导图画布">
-    <div class="world" id="world"><svg class="connections" id="connections" aria-hidden="true"></svg><div id="topicLayer"></div><div id="freeWireLayer" class="free-wire-layer" aria-label="思维导图连线层"></div><div id="branchFoldLayer" class="branch-fold-layer" aria-label="收起与展开分支"></div></div>
+    <div class="world" id="world"><svg class="connections" id="connections" aria-hidden="true"></svg><div id="topicLayer"></div><div id="freeWireLayer" class="free-wire-layer" aria-label="思维导图连线层"></div><div id="branchFoldLayer" class="branch-fold-layer" aria-label="收起与展开分支"></div></div><div class="customize-veil" id="customizeVeil" hidden></div>
     <button type="button" id="outlineToggle" class="outline-toggle" aria-expanded="false" aria-controls="outlinePanel" aria-label="打开大纲目录" title="大纲目录">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M10 6h10M10 12h10M10 18h10"/><path d="M3 6h2M3 12h2M3 18h2"/>
@@ -2410,6 +2516,31 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
       <button type="button" class="map-fit-button" id="mapFitAll">适应全图 · 显示全部节点</button>
       <p class="beauty-explain">自动模式使用「层级括弧」。开启自由模式后，拖动一个节点会移动其整条子分支，跨越父节点时整支转向；连线始终保持整齐的层级括弧。关闭后恢复自动排列。普通滚轮上下移动；Shift + 滚轮横向移动；Ctrl + 滚轮缩放。</p>
     </section>
+    <details class="beauty-fold" open>
+      <summary>自定义模式</summary>
+      <div class="beauty-fold-body">
+        <label class="custom-mode-switch" for="customStyleMode">
+          <span><strong>开启自定义模式</strong><small>画布会进入轻微虚化的调整状态。选中普通节点后，可以直接改节点颜色、边框、连线粗细，再一键同步到同级节点。</small></span>
+          <input type="checkbox" id="customStyleMode" aria-label="开启自定义模式">
+        </label>
+        <div class="custom-style-target" id="customStyleTarget">当前未选中普通节点。先点一个普通节点，再来设置它的样式。</div>
+        <div class="custom-style-grid" aria-label="自定义节点样式">
+          <label class="custom-style-field"><span>节点填充</span><input type="color" id="customFillColor" value="#707072"></label>
+          <label class="custom-style-field"><span>文字颜色</span><input type="color" id="customTextColor" value="#f5f5f6"></label>
+          <label class="custom-style-field"><span>边框颜色</span><input type="color" id="customBorderColor" value="#2ba4f2"></label>
+          <label class="custom-style-field"><span>边框粗细</span><select id="customBorderWidth"><option value="1">1 px</option><option value="2" selected>2 px</option><option value="3">3 px</option><option value="4">4 px</option><option value="5">5 px</option><option value="6">6 px</option></select></label>
+          <label class="custom-style-field"><span>边框样式</span><select id="customBorderStyle"><option value="solid" selected>实线</option><option value="dashed">虚线</option><option value="dotted">点线</option></select></label>
+          <label class="custom-style-field"><span>连线样式</span><select id="customLineStyle"><option value="solid" selected>实线</option><option value="dashed">虚线</option><option value="dotted">点线</option></select></label>
+          <label class="custom-style-field"><span>连线粗细</span><select id="customLineWidth"><option value="1">1 px</option><option value="2" selected>2 px</option><option value="3">3 px</option><option value="4">4 px</option><option value="5">5 px</option><option value="6">6 px</option></select></label>
+        </div>
+        <div class="custom-style-actions">
+          <button type="button" class="primary" id="customStyleApply">应用到当前节点</button>
+          <button type="button" id="customStyleApplySiblings">同级统一样式</button>
+          <button type="button" id="customStyleReset">恢复默认</button>
+        </div>
+        <p class="custom-style-tip">右键普通节点时，也会出现“类别 · 同级统一样式”。这样你把一个小节点调好后，就能快速把同一级别做成同款。</p>
+      </div>
+    </details>
     <div class="beauty-section-title">配色</div>
     <div class="beauty-card">
       <button type="button" class="beauty-system-switch" id="beautyAutoScheme" aria-pressed="true">
@@ -2436,7 +2567,9 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
 <div class="delete-context" id="deleteContext" role="menu" aria-label="选中项目操作" hidden>
+  <button type="button" id="contextArchiveNode" role="menuitem">移动到文件夹…</button>
   <button type="button" id="contextCopyNode" role="menuitem">复制节点</button>
+  <button type="button" id="contextApplySiblingStyle" role="menuitem" hidden>类别 · 同级统一样式</button>
   <button type="button" id="contextPasteNode" role="menuitem" hidden>粘贴节点</button>
   <button type="button" id="contextToggleOutline" role="menuitem">变换模式 · 切换为大纲块</button>
   <button type="button" id="contextToggleText" role="menuitem">变换模式 · 切换为文本节点</button>
@@ -2531,6 +2664,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   // v2026-11-17.6: 只关联「月计划某周×分类」和「对应周计划分类事项」；每天的事项完全独立。
   // 保留上一个版本的节点编辑及登录逻辑；本次增加独立矩阵主题。
   const $ = id => document.getElementById(id);
+  document.addEventListener('keydown',e=>{if(!document.querySelector('.v121-overlay'))return;if(e.key==='Escape'){e.preventDefault();v121Close();}else if(!e.target.closest('.v121-dialog')||['Delete','Backspace'].includes(e.key)||(e.ctrlKey||e.metaKey))e.preventDefault();e.stopImmediatePropagation();},true);
   // 此存储键与上一版保持一致：更新 HTML 文件时不改变保存位置。
   const STORE = 'graph_note_xmind_topics_v1';
 
@@ -3231,7 +3365,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       if(n.boardRoot===true&&n.id!==ROOT_ID)node.boardRoot=true;
       if(n.id===ROOT_ID&&Array.isArray(n.boards)){
         const b=n.boards.filter(x=>x&&typeof x.id==='string'&&typeof x.name==='string'&&typeof x.rootId==='string')
-          .slice(0,60).map(x=>({id:x.id.slice(0,80),name:x.name.slice(0,80),rootId:x.rootId.slice(0,80)}));
+          .slice(0,60).map(x=>({id:x.id.slice(0,80),name:x.name.slice(0,80),rootId:x.rootId.slice(0,80),...(x.folder===true&&x.rootId!==ROOT_ID?{folder:true}:{})}));
         if(b.length)node.boards=b;
       }
       if(legacyQuadrant){
@@ -3270,8 +3404,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         const p=n.plan;
         if(!p||!Array.isArray(p.categories)||!Array.isArray(p.periods)||!p.cells||typeof p.cells!=='object')return null;
         const cleanAxis=(items,max)=>items.slice(0,max).filter(x=>x&&typeof x.id==='string'&&typeof x.name==='string')
-          .map(x=>({id:x.id.slice(0,90),name:x.name.slice(0,100)}));
+          .map(x=>({id:x.id.slice(0,90),name:x.name.slice(0,100),
+            ...(typeof x.foldUnder==='string'?{foldUnder:x.foldUnder.slice(0,90)}:{}),...(x.foldOpen===true?{foldOpen:true}:{})}));
         const categories=cleanAxis(p.categories,20),periods=cleanAxis(p.periods,40);
+        v120NormalizeFolds(categories);v120NormalizeFolds(periods);
         if(!categories.length||!periods.length||new Set(categories.map(x=>x.id)).size!==categories.length||new Set(periods.map(x=>x.id)).size!==periods.length)return null;
         const validKeys=new Set(categories.flatMap(c=>periods.map(d=>c.id+'|'+d.id)));
         // V85：月、周计划的分类表头都可以拆成独立小块；该专属单元格必须经过导入/保存校验。
@@ -3308,7 +3444,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         }
         node.kind='plan';node.plan={periodKind:['year','month'].includes(p.periodKind)?p.periodKind:'week',
           layout:p.layout==='cards'?'cards':'table',group:p.group==='category'?'category':'date',
-          categories,periods,cells,blockCells,richMap:readPlanRichMap(p.richMap,categories,periods,cells),
+          ...(p.archiveStorage===true?{archiveStorage:true}:{}),categories,periods,cells,blockCells,richMap:readPlanRichMap(p.richMap,categories,periods,cells),
           // 行列宽高以 axisId 存储，排序切换后始终跟随原分类/日期。
           colSizes:{date:cleanPlanDims(p.colSizes?.date),category:cleanPlanDims(p.colSizes?.category)},
           rowSizes:{date:cleanPlanDims(p.rowSizes?.date),category:cleanPlanDims(p.rowSizes?.category)},
@@ -3391,6 +3527,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         }));yearMonthOwners.add(month.id);
       }
     }
+    v124ReconcileMonthViews(nodes);
     const roots = nodes.filter(n => n.parentId===null);
     if (roots.length!==1 || roots[0].id!==ROOT_ID) return null;
     for (const n of nodes) { if (n.parentId!==null && !ids.has(n.parentId)) return null; }
@@ -3442,6 +3579,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   // 一次操作写入一条不可覆盖的历史快照。改文字时在确认/失焦后记录，
   // 而不是每按一个字母记录一次，以免输入过程中产生大量无意义版本。
   function scheduleSave(label='修改主题') {
+    v124ReconcileMonthViews(data.topics);
     if(!suppressUndoCapture){
       const latest=cloneTopics();
       if(!sameTopics(lastCommittedTopics,latest)){undoSnapshots.push(lastCommittedTopics);if(undoSnapshots.length>80)undoSnapshots.shift();redoSnapshots.length=0;}
@@ -4322,8 +4460,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       ev.preventDefault();skipBoardClickUntil=Date.now()+550;
       const list=boardMeta(),old=list.findIndex(x=>x.id===boardId);
       if(old<0)return;
-      const item=list.splice(old,1)[0];
-      const next=Math.max(0,Math.min(list.length,position-(position>old?1:0)));
+      const shown=list.filter(b=>!b.folder||b.id===activeBoard()?.id),shownOld=shown.findIndex(x=>x.id===boardId);
+      const item=list.splice(old,1)[0];shown.splice(shownOld,1);
+      const slot=Math.max(0,Math.min(shown.length,position-(position>shownOld?1:0)));
+      const next=slot<shown.length?list.findIndex(x=>x.id===shown[slot].id):list.length;
       list.splice(next,0,item);
       if(next!==old){scheduleSave('调整画布顺序 · '+item.name);renderBoards();notify('已调整画布顺序');}
       else renderBoards();
@@ -4341,10 +4481,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     }
   }
   function renderBoards(){
-    ensureBoardValid();const list=boards(),active=activeBoard();const host=$('boardTabs');host.replaceChildren();
+    ensureBoardValid();const active=activeBoard(),list=boards().filter(b=>!b.folder||b.id===active.id);const host=$('boardTabs');host.replaceChildren();
     for(const b of list){
       const wrap=document.createElement('div');wrap.className='board-tab-wrap'+(b.id===active.id?' active':'');
-      const tab=document.createElement('button');tab.className='board-tab';tab.type='button';tab.textContent=b.name;tab.title=b.name;
+      const tab=document.createElement('button');tab.className='board-tab';tab.type='button';tab.textContent=(b.folder?'📁 ':'')+b.name;tab.title=b.name;
       tab.addEventListener('pointerdown',e=>startBoardTabDrag(e,b.id,wrap));
       tab.addEventListener('click',e=>{
         if(Date.now()<skipBoardClickUntil){e.preventDefault();e.stopPropagation();return;}
@@ -4364,6 +4504,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   }
   function switchBoard(id){
     if(!boards().some(b=>b.id===id)||activeBoard()?.id===id)return;
+    v118CancelColumnGesture();v118ClearColumns();
     v114CancelBlockGestures();
     if(state.editing)endEditing(true);if(state.matrixEditing)settleMatrixEditor(true);settlePlanEditor();
     if(topicDrag||freeNodeDrag||freeWireDrag||axisDrag||columnResize||rowResize)return;
@@ -4398,7 +4539,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   function deleteBoard(){
     const b=boards().find(b=>b.id===boardMenuId);if(!b)return;
     const list=boards();hideBoardPopup();
-    if(list.length===1){notify('至少保留一张画布');return;}
+    if(b.folder){notify('请在文件管理中删除空文件夹，避免误删归档内容');return;}
+    if(list.filter(x=>!x.folder).length===1){notify('至少保留一张画布');return;}
     if(!confirm('确定删除「'+b.name+'」及其全部主题吗？此操作会写入历史记录。'))return;
     rememberBoardView();flushBoardViews();
     const remaining=list.filter(x=>x.id!==b.id);
@@ -4613,6 +4755,14 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       for(const value of blockHeights.values())content+=value;
       content+=Math.max(0,blocks.length-1)*4;
     }
+    for(const block of blocks){
+      if(!openPlanLinkBranches.has(planLinkBranchId(owner.id,key,block.id)))continue;
+      for(const entry of planAssociatedPeers(owner.id,key,block)){
+        planMiniMeasureProbe.style.width=Math.max(40,Math.min(width-68,planMiniTextNaturalPx(entry.item.text||'事项'))-18)+'px';
+        planMiniMeasureProbe.textContent=String(entry.item.text||'事项');
+        content+=Math.max(30,Math.ceil(planMiniMeasureProbe.getBoundingClientRect().height)+36);
+      }
+    }
     // V57: 收起状态只算可见内容，展开时必须按所有可见事项完整撑高。
     // 不再使用 V56 的 520px 人为上限，防止内容看起来“丢失”。
     return Math.ceil(content+4);
@@ -4671,6 +4821,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
               (planBlockList(owner,key).some(x=>x.groupParentId===block.id)?26:0),
               block.images?.length?170:0);
         wanted=Math.max(wanted,Math.min(1100,cardWidth+36));
+        if(openPlanLinkBranches.has(planLinkBranchId(owner.id,key,block.id))){
+          const peers=planAssociatedPeers(owner.id,key,block);
+          const peerWidth=Math.max(0,...peers.map(e=>planMiniTextNaturalPx(e.item.text||'事项')));
+          const all=planBlockList(owner,key),byId=new Map(all.map(x=>[x.id,x]));let parent=byId.get(block.groupParentId),extra=0,seen=new Set([block.id]);
+          while(parent&&!seen.has(parent.id)){seen.add(parent.id);extra+=Math.max(88,Number(parent.boxWidth)||planMiniTextNaturalPx(parent.text))+44;parent=byId.get(parent.groupParentId);}
+          wanted=Math.max(wanted,Math.min(1800,peerWidth+76+extra));
+        }
       }
       return wanted;
     }
@@ -5077,7 +5234,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       const el=document.createElementNS(NS,'path');
       el.setAttribute('class','connection'+(className?' '+className:''));
       el.setAttribute('d',d);
-      if(childId)el.dataset.childId=childId;
+      if(childId){
+        el.dataset.childId=childId;
+        v128ApplyConnectionStyle(el,topicById(childId));
+      }
       svg.append(el);return el;
     };
     for(const parent of data.topics){
@@ -5277,6 +5437,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       topicLayer.querySelectorAll('.matrix-node').forEach(clearMatrixSelectionVisual);
       showPlanControls(el,t);
     }else if(el&&t?.kind==='matrix'){
+      topicLayer.querySelectorAll('.matrix-node').forEach(other=>{if(other!==el)clearMatrixSelectionVisual(other);});
       applyMatrixSelection(el);
       showMatrixControls(el,t);
     }else if(el&&t&&!el.classList.contains('inline-outline-node')&&t.kind!=='drawing'){
@@ -5299,9 +5460,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     }else if(doc35Active?.kind==='topic'){
       closeDoc35();
     }
+    v128RefreshStylePanel();
   }
   function clearMatrixSelectionVisual(wrap){
-    wrap.querySelectorAll('.cell-picked,.col-picked,.editing-cell').forEach(el=>el.classList.remove('cell-picked','col-picked','editing-cell'));
+    wrap.querySelectorAll('.cell-picked,.col-picked,.editing-cell,.v127-range-picked').forEach(el=>el.classList.remove('cell-picked','col-picked','editing-cell','v127-range-picked'));
     wrap.querySelectorAll('.row-picked').forEach(el=>el.classList.remove('row-picked'));
   }
   function applyMatrixSelection(wrap){
@@ -5309,7 +5471,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     const s=state.matrixSelection;
     if(!s||s.id!==wrap.dataset.id)return;
     const trs=[...wrap.querySelectorAll('tbody tr')];
-    if(s.kind==='row')trs[s.row]?.classList.add('row-picked');
+    if(s.kind==='range'){for(let r=s.r1;r<=s.r2;r++)for(let c=s.c1;c<=s.c2;c++)trs[r]?.children[c]?.classList.add('v127-range-picked');}
+    else if(s.kind==='row')trs[s.row]?.classList.add('row-picked');
     else if(s.kind==='col')trs.forEach(tr=>tr.children[s.col]?.classList.add('col-picked'));
     else trs[s.row]?.children[s.col]?.classList.add('cell-picked');
   }
@@ -5317,7 +5480,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   function showDeleteContext(x,y){
     const menu=$('deleteContext'); menu.hidden=false;
     const modeButton=$('contextToggleOutline'),textButton=$('contextToggleText'),node=topicById(state.selected);
+    $('contextArchiveNode').hidden=!(multiCopyIds.size||node&&node.id!==activeRootId()&&!node.boardRoot);
+    $('contextArchiveNode').textContent=v127MatrixPick(node)?'移动所选内容到文件夹…':'移动到文件夹…';
     $('contextCopyNode').hidden=!node;
+    $('contextApplySiblingStyle').hidden=!(node&&!node.kind&&node.parentId!==null);
     $('contextPasteNode').hidden=!(node&&diyInternalClipboard?.payload?.nodes?.length);
     modeButton.hidden=!(node&&!node.kind&&nearestInlineOwner(node.id)===null||node?.viewMode==='outline');
     modeButton.textContent=node?.viewMode==='outline'?'变换模式 · 恢复节点':'变换模式 · 切换为大纲块';
@@ -5566,6 +5732,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         renderMarkedText(visual,field.value,activeMarks(t,r,c),hint);
         field.addEventListener('pointerdown',e=>{
           e.stopPropagation();
+          if(field.readOnly&&(r>0||c>0)&&v127MatrixPointer(e,t,wrap,r,c))return;
           if(e.pointerType==='touch'&&field.readOnly&&r>0&&c>0){
             cancelMatrixTouchHold();
             const hold={pointerId:e.pointerId,x:e.clientX,y:e.clientY,timer:null};matrixTouchHold=hold;
@@ -5588,7 +5755,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
           else if(r===0&&c>0)prepareAxisDrag(e,t.id,'col',c-1,wrap,field);
         });
         field.addEventListener('click',e=>{
-          e.stopPropagation();if(axisDrag?.moved||Date.now()<v71HeaderSuppressClickUntil||Date.now()<v71CornerSuppressClickUntil){e.preventDefault();return;}
+          e.stopPropagation();if(Date.now()<v127SuppressClick||axisDrag?.moved||Date.now()<v71HeaderSuppressClickUntil||Date.now()<v71CornerSuppressClickUntil){e.preventDefault();return;}
           if(state.matrixEditing?.id===t.id&&state.matrixEditing.row===r&&state.matrixEditing.col===c)return;
           if(mobileMatrixEditorAvailable()){
             const now=Date.now(),prev=matrixLastTouchTap;
@@ -5600,7 +5767,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
           selectInteractive(t.id,matrixTarget(t.id,r,c));
         });
         field.addEventListener('dblclick',e=>{
-          e.preventDefault();e.stopPropagation();startMatrixEditing(t.id,r,c);
+          e.preventDefault();e.stopPropagation();if(Date.now()>=v127SuppressClick&&v127TouchMode!==t.id)startMatrixEditing(t.id,r,c);
         });
         field.addEventListener('contextmenu',e=>{
           // 编辑中的安卓长按必须交给系统原生选中文字/拖选柄，不能弹自定义删除菜单。
@@ -5717,7 +5884,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       const tools=document.createElement('div');tools.className='matrix-tools';
       const flip=document.createElement('button');flip.type='button';flip.textContent='⇄ 横纵切换';flip.title='一键交换行与列，保留全部单元格内容';
       flip.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();});
-      flip.addEventListener('click',e=>{e.stopPropagation();settleMatrixEditor(true);t.matrix.orientation=t.matrix.orientation==='normal'?'transpose':'normal';scheduleSave('横纵表格 · 切换行列');render();ensureVisible(t.id);});
+      flip.addEventListener('click',e=>{e.stopPropagation();settleMatrixEditor(true);state.matrixSelection=null;v127TouchAnchor=null;t.matrix.orientation=t.matrix.orientation==='normal'?'transpose':'normal';scheduleSave('横纵表格 · 切换行列');render();ensureVisible(t.id);});
       tools.append(flip);
       const edit=document.createElement('button');edit.type='button';edit.className='matrix-edit-cta';
       edit.textContent='✎ 编辑选中格';edit.title='手机：先轻点选中一个单元格，再点击这里编辑、长按选中文字';
@@ -5730,7 +5897,11 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         else if(s.kind==='col')startMatrixEditing(t.id,0,s.col);
         else startMatrixEditing(t.id,s.row,s.col);
       });
-      tools.append(edit);wrap.append(tools);
+      tools.append(edit);
+      const select=document.createElement('button');select.type='button';select.className='v127-select-mode';select.textContent='框选';select.title='电脑可直接拖选；手机点此后依次点选起点、终点';select.setAttribute('aria-pressed',String(v127TouchMode===t.id));
+      select.onpointerdown=e=>{e.preventDefault();e.stopPropagation();};select.onclick=e=>{e.stopPropagation();v127TouchMode=v127TouchMode===t.id?null:t.id;v127TouchAnchor=null;select.setAttribute('aria-pressed',String(v127TouchMode===t.id));if(v127TouchMode)notify('请选择起点和终点；表头选择整行或整列');};
+      const archive=document.createElement('button');archive.type='button';archive.className='v127-archive';archive.textContent='归档选区';archive.title='把选中的行、列或格移入文件夹';archive.onpointerdown=e=>{e.preventDefault();e.stopPropagation();};archive.onclick=e=>{e.stopPropagation();const pick=v127MatrixPick(t);if(pick)v121Choose(pick);else notify('请先选中行、列或单元格');};
+      tools.append(select,archive);wrap.append(tools);
       const addCol=document.createElement('button');addCol.className='matrix-plus col';addCol.type='button';addCol.textContent='+';addCol.title='添加一列';addCol.setAttribute('aria-label','添加表格列');
       addCol.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();});
       addCol.addEventListener('click',e=>{e.stopPropagation();settleMatrixEditor(true);addMatrixAxis(t,'col');});
@@ -5741,6 +5912,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     }
   }
   function addMatrixAxis(t,axis){
+    state.matrixSelection=null;v127TouchAnchor=null;
     const m=t.matrix, a=tableAxes(t);
     ensuredMatrixWidths(t);
     ensuredMatrixHeights(t);
@@ -5873,7 +6045,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     return null;
   }
   function integratedMonthCandidates(week){
-    const all=data.topics.filter(n=>n.kind==='plan'&&n.plan?.periodKind==='month');
+    const folderRoot=id=>boards().some(b=>b.folder&&b.rootId===id);
+    if(week.plan.archiveStorage||folderRoot(integratedMonthRoot(week)))return [];
+    const all=data.topics.filter(n=>n.kind==='plan'&&n.plan?.periodKind==='month'&&!n.plan.archiveStorage&&!folderRoot(integratedMonthRoot(n)));
     const siblings=all.filter(n=>n.parentId===week.parentId);
     if(siblings.length)return siblings;
     const board=all.filter(n=>integratedMonthRoot(n)===integratedMonthRoot(week));
@@ -5883,64 +6057,46 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     const ids=new Map(list.map((x,i)=>[x.id,i]));
     return JSON.stringify(list.map(x=>Object.fromEntries(Object.entries(x).filter(([k])=>k!=='id').sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>[k,k==='groupParentId'?(ids.get(v)??v):v]))));
   }
-  function migrateIntegratedMonthCell(week,wc,month,mc){
-    const from=planMonthKey(wc),to=planCellKey(mc,WEEK_CATEGORY_PERIOD);
-    planStableFields(week);planStableFields(month);
-    const source=planBlockList(week,from);
-    if(!source.length)return true;
-    const target=planBlockList(month,to);
-    if(integratedMonthSignature(source)!==integratedMonthSignature(target)){
-      // Keep both sets if V105 was edited independently. Never overwrite old monthly data.
-      if(source.length+target.length>400)return false;
-      const ids=new Set(target.map(x=>x.id)),remap=new Map();
-      for(const x of source)if(ids.has(x.id))remap.set(x.id,makeId());
-      for(const x of source){if(remap.has(x.id))x.id=remap.get(x.id);if(remap.has(x.groupParentId))x.groupParentId=remap.get(x.groupParentId);target.push(x);}
-      planSyncCellTextFromBlocks(month,to,false);
+  // V124: canonical source for all three month-plan views is the independent month table.
+  function v124ReverseMap(map){return Object.fromEntries(Object.entries(map||{}).map(([a,b])=>[b,a]));}
+  function v124MonthMap(month,target,previous={},options={}){
+    const source=month.plan.categories,rows=target.plan.categories.slice(),map={},used=new Set();
+    const available=c=>!used.has(c.id);
+    for(const mc of source){const id=previous[mc.id];if(id&&rows.some(c=>c.id===id&&available(c))){map[mc.id]=id;used.add(id);}}
+    const canUse=c=>available(c)&&(options.initial||!(options.hasLocal?.(c.id)));
+    // Match all exact names before any positional fallback; existing IDs always win.
+    for(const mc of source){if(map[mc.id])continue;const matches=rows.filter(c=>canUse(c)&&c.name===mc.name);if(matches.length===1){map[mc.id]=matches[0].id;used.add(matches[0].id);}}
+    if(options.initial)for(const [i,mc] of source.entries()){if(map[mc.id])continue;const c=rows[i];if(c&&available(c)){map[mc.id]=c.id;used.add(c.id);}}
+    for(const mc of source){if(map[mc.id]||rows.length>=20)continue;
+      let hash=2166136261;for(const ch of target.id+'|'+month.id+'|'+mc.id)hash=Math.imul(hash^ch.charCodeAt(0),16777619);
+      const base='m124_'+(hash>>>0).toString(36);let id=base,i=1;while(rows.some(c=>c.id===id))id=base+'_'+i++;
+      rows.push({id,name:mc.name});map[mc.id]=id;used.add(id);
     }
-    delete week.plan.blockCells[from];delete week.plan.cells[from];delete week.plan.richMap?.[planCellMarkKey(from)];
-    return true;
+    return {map,rows,complete:Object.keys(map).length===source.length};
   }
-  function bindIntegratedMonth(week,month,preferred=null){
+  function v124IntegratedMapping(week,month,preferred=null,initial=false){
+    const prev=week.plan.integratedMonthRef;
+    const previous=prev?.monthId===month.id?v124ReverseMap(prev.categoryMap):{};
+    const canonical={...previous,...(preferred||{})};
+    return v124MonthMap(month,week,canonical,{initial,hasLocal:id=>v123HasCellContent(week,id+'|__monthMemo__')||v123HasCellContent(week,id+'|__categoryMemo__')});
+  }
+  function bindIntegratedMonth(week,month,preferred=null,replaceLocal=false){
     if(week?.plan?.periodKind!=='week'||month?.plan?.periodKind!=='month')return false;
-    const previous=week.plan.integratedMonthRef;
-    const map=previous?.monthId===month.id?{...previous.categoryMap}:{};
-    const used=new Set();
-    for(const [wc,mc] of Object.entries(map)){
-      if(!week.plan.categories.some(c=>c.id===wc)||!month.plan.categories.some(c=>c.id===mc)||used.has(mc))delete map[wc];else used.add(mc);
-    }
-    const proposed=preferred||(!previous||previous.monthId!==month.id?matchPlanCategories(month,week):{});
-    for(const [mc,wc] of Object.entries(proposed))if(!map[wc]&&!used.has(mc)&&week.plan.categories.some(c=>c.id===wc)&&month.plan.categories.some(c=>c.id===mc)){map[wc]=mc;used.add(mc);}
-    for(const wc of week.plan.categories){
-      if(map[wc.id])continue;
-      const matches=month.plan.categories.filter(mc=>!used.has(mc.id)&&mc.name===wc.name);
-      if(matches.length===1){map[wc.id]=matches[0].id;used.add(matches[0].id);}
-    }
-    for(const [wid,mid] of Object.entries(map)){
-      const wc=week.plan.categories.find(c=>c.id===wid),mc=month.plan.categories.find(c=>c.id===mid);
-      if(!migrateIntegratedMonthCell(week,wc,month,mc))delete map[wid];
-    }
-    week.plan.integratedMonthRef={monthId:month.id,categoryMap:map};
+    const result=v124IntegratedMapping(week,month,preferred,replaceLocal);
+    if(replaceLocal&&!result.complete){notify('周计划分类已达20个上限，无法完整对应月计划；请先整理分类。');return false;}
+    week.plan.categories=result.rows;
+    if(replaceLocal)for(const wid of Object.values(result.map))v122ClearCell(week,wid+'|'+MONTH_MEMO_PERIOD.id);
+    week.plan.integratedMonthRef={monthId:month.id,categoryMap:v124ReverseMap(result.map)};
     return true;
   }
-  function ensureIntegratedMonthViews(){
-    let changed=false;
-    for(const week of data.topics.filter(n=>n.kind==='plan'&&n.plan?.periodKind==='week')){
-      const old=week.plan.integratedMonthRef,legacy=linkedMonthForWeek(week);
-      const candidates=integratedMonthCandidates(week);
-      const month=legacy?.month||(old?topicById(old.monthId):(candidates.length===1?candidates[0]:null));
-      if(month?.plan?.periodKind!=='month')continue;
-      const before=JSON.stringify(old||null);
-      const hasLocal=Object.keys(week.plan.cells||{}).some(k=>k.endsWith('|__monthMemo__')&&week.plan.cells[k])||Object.entries(week.plan.blockCells||{}).some(([k,v])=>k.endsWith('|__monthMemo__')&&v?.length);
-      bindIntegratedMonth(week,month,legacy?.link.categoryMap);
-      if(before!==JSON.stringify(week.plan.integratedMonthRef)||(hasLocal&&!Object.keys(week.plan.cells||{}).some(k=>k.endsWith('|__monthMemo__')&&week.plan.cells[k])))changed=true;
-    }
-    return changed;
-  }
+
+  function ensureIntegratedMonthViews(){return v124ReconcileMonthViews(data.topics); }
+
   function renderIntegratedMonthCell(t,cat,width){
     const slot=integratedMonthSlot(t,cat),key=planCellKey(slot.cat,slot.period);
     const el=renderPlanBlockCell(slot.owner,key,'月计划 · '+cat.name,true,
       {planId:t.id,categoryId:cat.id,role:'month',columnWidth:width});
-    el.title=slot.linked?'与原月计划共享同一节点数据':'尚未对应原月计划分类；可在周表左上角菜单选择月表';
+    el.title=slot.linked?'与原月计划共享同一节点数据':'尚未对应原月计划分类；可右键月计划表头关联年计划月份，或在左上角选择月表';
     return el;
   }
   function weekCategorySlot(week,cat){
@@ -6007,11 +6163,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   function attachPlanCategoryBindings(month,period,week,map){
     // 一对一关联，分类名/日期/每天事项均不受影响。
     month.plan.weekLinks||={};
-    for(const [mcId,wcId] of Object.entries(map)){
-      const monthKey=mcId+'|'+period.id,weekKey=wcId+'|'+WEEK_CATEGORY_PERIOD.id;
-      // 月份格子为空时继承周分类事项；已有月事项时保留其为共享值。
-      if(!planValue(month,monthKey)&&planValue(week,weekKey))copyPlanCell(week,weekKey,month,monthKey);
-    }
+    // V123: only set reference metadata; never write weekly data into a monthly cell,
+    // even when the monthly cell is empty.
     month.plan.weekLinks[period.id]={weekId:week.id,categoryMap:map};
     week.plan.monthRef={monthId:month.id,periodId:period.id};
   }
@@ -6026,31 +6179,83 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     }
     delete month.plan.weekLinks[periodId];return true;
   }
+  // V122: allow an explicit winner for occupied cells after unlinking.
+  // The choice is separate from the existing one-to-one ownership checks.
+  function v122ClearCell(t,key){
+    planStableFields(t);delete t.plan.cells[key];delete t.plan.blockCells[key];
+    delete t.plan.richMap?.[planCellMarkKey(key)];
+  }
+  function v122MoveCell(from,fromKey,to,toKey){
+    const list=planBlockList(from,fromKey),marks=JSON.parse(JSON.stringify(planMarks(from,planCellMarkKey(fromKey))));
+    planStableFields(to);to.plan.blockCells[toKey]=list;
+    planSyncCellTextFromBlocks(to,toKey,false);putPlanMarks(to,planCellMarkKey(toKey),marks);
+    v122ClearCell(from,fromKey);
+  }
+  function v122CellConflict(a,ak,b,bk){
+    const av=planValue(a,ak),bv=planValue(b,bk);
+    if(!av||!bv)return false;
+    if(av!==bv)return true;
+    const al=a.plan.blockCells?.[ak],bl=b.plan.blockCells?.[bk];
+    return (Array.isArray(al)&&Array.isArray(bl)&&integratedMonthSignature(al)!==integratedMonthSignature(bl))||
+      JSON.stringify(planMarks(a,planCellMarkKey(ak)))!==JSON.stringify(planMarks(b,planCellMarkKey(bk)));
+  }
+  function v122ChooseOverwrite(oldLabel,newLabel,count,apply){
+    if(document.querySelector('.v122-overwrite-dialog'))return;
+    const dialog=document.createElement('dialog');dialog.className='v122-overwrite-dialog';
+    dialog.setAttribute('aria-labelledby','v122-overwrite-title');
+    const title=document.createElement('h3');title.id='v122-overwrite-title';title.textContent='重新关联 · 内容覆盖';
+    const desc=document.createElement('p');desc.textContent='有 '+count+' 个对应分类两边已有内容。请选择保留哪一边的内容；另一边对应内容会被替换。其他日期和未对应分类不受影响。';
+    const make=(label,detail,value)=>{const button=document.createElement('button');button.type='button';const strong=document.createElement('strong');strong.textContent=label;const sub=document.createElement('span');sub.textContent=detail;button.append(strong,sub);button.addEventListener('click',()=>{dialog.close();apply(value);});return button;};
+    const newButton=make('使用新关联表的内容',newLabel+' → 覆盖 '+oldLabel,'new');
+    const oldButton=make('保留原列的内容',oldLabel+' → 覆盖 '+newLabel,'old');
+    const cancel=document.createElement('button');cancel.type='button';cancel.className='v122-cancel';cancel.textContent='取消，不建立关联';cancel.autofocus=true;cancel.onclick=()=>dialog.close();
+    dialog.append(title,desc,newButton,oldButton,cancel);document.body.append(dialog);
+    dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+    if(typeof dialog.showModal==='function'){dialog.showModal();cancel.focus();}
+    else{dialog.remove();if(confirm(desc.textContent+'\n确定：使用新关联表内容；取消：不关联。'))apply('new');}
+  }
+  // V123: one fixed initial overwrite direction: month period -> weekly category.
+  // Once linked, the two display entries still edit the same monthly source.
+  function v123HasCellContent(t,key){
+    return !!(String(t.plan.cells?.[key]||'').trim()||t.plan.blockCells?.[key]?.length||t.plan.richMap?.[planCellMarkKey(key)]?.length);
+  }
   function bindMonthPeriod(month,periodId,week){
-    if(month.id===week.id||month.plan.periodKind!=='month'||week.plan.periodKind!=='week')return;
+    if(month?.id===week?.id||month?.plan?.periodKind!=='month'||week?.plan?.periodKind!=='week')return false;
     settlePlanEditor();
-    // 已被其他月份/周次占用时拒绝，而不静默覆盖现有绑定。
     const prior=linkedMonthForWeek(week);
     if(prior&&(prior.month.id!==month.id||prior.period.id!==periodId)){
-      notify('这张周计划已关联到「'+prior.month.text+' / '+prior.period.name+'」，请先解除旧关联');return;
+      notify('这张周计划已关联到「'+prior.month.text+' / '+prior.period.name+'」，请先解除旧关联');return false;
     }
     const occupied=monthWeekBinding(month,periodId);
-    if(occupied&&occupied.week.id!==week.id){notify('该周次已绑定其他周计划，请先解除');return;}
+    if(occupied){notify(occupied.week.id===week.id?'已关联此周计划':'该周次已绑定其他周计划，请先解除');return occupied.week.id===week.id;}
     const period=month.plan.periods.find(p=>p.id===periodId);
-    const map=matchPlanCategories(month,week);
-    if(!period||!Object.keys(map).length){notify('没有可对应的分类，请先创建分类');return;}
-    const conflicts=Object.entries(map).filter(([mc,wc])=>{
-      const m=planValue(month,mc+'|'+periodId),w=planValue(week,wc+'|'+WEEK_CATEGORY_PERIOD.id);
-      return m&&w&&m!==w;
-    });
-    if(conflicts.length){notify('有 '+conflicts.length+' 个分类在两张表中写了不同内容。为避免覆盖，请先把需要的内容合并到一边，再建立关联。');return;}
+    const result=v124IntegratedMapping(week,month,null,true),map=result.map;
+    if(!period||!result.complete){notify('无法完整对应月计划分类（最多20类），请先整理分类');return false;}
+    const weeklyKeys=Object.values(map).map(wc=>wc+'|'+WEEK_CATEGORY_PERIOD.id);
+    const replaced=weeklyKeys.filter(k=>v123HasCellContent(week,k)).length;
+    const hasLocalMonth=Object.keys(week.plan.cells||{}).some(k=>k.endsWith('|__monthMemo__')&&v123HasCellContent(week,k))||Object.keys(week.plan.blockCells||{}).some(k=>k.endsWith('|__monthMemo__')&&v123HasCellContent(week,k));
+    const sourceLabel=month.text+' / '+period.name;
+    if((replaced||hasLocalMonth)&&!confirm('固定覆盖方向：月计划 → 周计划\n\n来源：'+sourceLabel+'\n目标：'+week.text+' 的对应分类事项\n\n保留月计划原内容（包括空白格），替换周计划的对应内容；不修改周一至周日。关联前记录历史快照。\n\n确定继续？'))return false;
+    if(replaced||hasLocalMonth)scheduleSave('关联前备份 · '+sourceLabel+' → '+week.text);
+    week.plan.categories=result.rows;
+    for(const wk of weeklyKeys)v122ClearCell(week,wk);
     attachPlanCategoryBindings(month,period,week,map);
-    scheduleSave('关联分类事项 · '+month.text+' / '+period.name+' ↔ '+week.text);
-    render();notify('已关联：只同步该周的分类事项，不涉及周一至周日');
+    bindIntegratedMonth(week,month,map,true);
+    scheduleSave('月计划覆盖周计划 · '+sourceLabel+' → '+week.text);
+    render();notify('已关联：月计划内容保留，周计划对应事项已切换到月计划');return true;
   }
   // 分类名称与新增分类保持各表独立；本阶段只共享分类事项正文。
   function syncPlanCategoryLabels(){}
-  function syncPlanNewCategory(){}
+  function syncPlanNewCategory(t,axis,next){
+    if(axis!=='categories'||t.plan.periodKind!=='year')return;
+    for(const [pid,link] of Object.entries(t.plan.yearLinks||{})){
+      const month=topicById(link.monthId);if(month?.plan?.periodKind!=='month')continue;
+      const used=new Set(Object.values(link.categoryMap));
+      let mc=month.plan.categories.find(c=>!used.has(c.id)&&c.name===next.name);
+      if(!mc&&month.plan.categories.length<20){mc={id:makeId(),name:next.name};month.plan.categories.push(mc);}
+      if(mc)link.categoryMap[next.id]=mc.id;
+    }
+  }
   function planCellKey(c,p){return c.id+'|'+p.id;}
   function planValue(t,key){return t.plan.cells[key]||'';}
   function makePlanButton(text,action,title,css=''){
@@ -6060,10 +6265,48 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     b.addEventListener('click',e=>{e.stopPropagation();action(e);});return b;
   }
   const planColumnsExpanded=new Set(); // 当前页面展开列；重启默认收起，实际列数据完整保存
+  // V120: transferred columns are real axes, grouped underneath an existing axis ID.
+  // This does not create placeholder cells or copy any node data.
+  function v120NormalizeFolds(items){
+    const byId=new Map(items.map(x=>[x.id,x]));
+    for(const item of items){
+      if(!item.foldUnder)continue;
+      const seen=new Set([item.id]);let p=item.foldUnder,valid=true;
+      while(p){if(seen.has(p)||!byId.has(p)){valid=false;break;}seen.add(p);p=byId.get(p).foldUnder;}
+      if(!valid)delete item.foldUnder;
+    }
+    for(const item of items)if(!items.some(x=>x.foldUnder===item.id))delete item.foldOpen;
+  }
+  function v120FoldRoots(items){return items.filter(x=>!x.foldUnder||!items.some(p=>p.id===x.foldUnder));}
+  function v120FoldMembers(items,ids){
+    const selected=new Set(ids);let changed=true;
+    while(changed){changed=false;for(const item of items)if(selected.has(item.foldUnder)&&!selected.has(item.id)){selected.add(item.id);changed=true;}}
+    return selected;
+  }
+  function v120VisibleAxes(items,limit=Infinity){
+    v120NormalizeFolds(items);
+    const result=[];
+    function visit(item){result.push(item);if(item.foldOpen)for(const child of items.filter(x=>x.foldUnder===item.id))visit(child);}
+    for(const root of v120FoldRoots(items).slice(0,limit))visit(root);
+    return result;
+  }
+  function v120AttachFoldToggle(t,axis,item,heading){
+    const arr=t.plan[axis];if(!arr?.some(x=>x.foldUnder===item.id))return;
+    const count=v120FoldMembers(arr,[item.id]).size-1;
+    heading.classList.add('v120-fold-host');
+    const b=document.createElement('button');b.type='button';b.className='v120-fold-toggle';
+    b.textContent=(item.foldOpen?'▾':'▸')+' '+count;
+    b.title=(item.foldOpen?'收起':'展开')+'移入的 '+count+' '+(axis===planAxes(t).colAxis?'列':'行');
+    b.setAttribute('aria-label',b.title);b.setAttribute('aria-expanded',String(!!item.foldOpen));
+    b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();});
+    b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();settlePlanEditor();if(item.foldOpen)delete item.foldOpen;else item.foldOpen=true;
+      v118ClearColumns();scheduleSave('计划表 · '+(item.foldOpen?'展开':'收起')+'移入内容');render();});
+    heading.append(b);
+  }
   function planDisplayAxes(t){
-    const all=planAxes(t);
-    return {...all,rows:hasIntegratedMonth(t)&&t.plan.group==='category'?[MONTH_MEMO_PERIOD,...all.rows]:all.rows,
-      cols:planColumnsExpanded.has(t.id)?all.cols:all.cols.slice(0,3)};
+    const all=planAxes(t),rows=v120VisibleAxes(all.rows);
+    return {...all,rows:hasIntegratedMonth(t)&&t.plan.group==='category'?[MONTH_MEMO_PERIOD,...rows]:rows,
+      cols:v120VisibleAxes(all.cols,planColumnsExpanded.has(t.id)?Infinity:3)};
   }
   function planAxes(t){
     const byDate=t.plan.group==='date';return {
@@ -6117,6 +6360,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   function planDeleteAxis(t,axis,id){
     settlePlanEditor();const arr=t.plan[axis],idx=arr.findIndex(a=>a.id===id);if(idx<0)return;
     if(arr.length<=1){notify('至少保留一个分类及一个时间段');return;}
+    if(axis==='categories'&&t.plan.periodKind==='year'&&Object.values(t.plan.yearLinks||{}).some(l=>l.categoryMap?.[id])){notify('该年度分类仍与月计划共享，请先解除对应月份的关联，避免删除后丢失事项');return;}
     const name=arr[idx].name;
     if(!confirm('删除「'+name+'」以及该行/列所有事项？'))return;
     // 删除绑定周次前解除链接；删除绑定分类时只清理映射，不删除另一张表的原数据。
@@ -6527,6 +6771,16 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if(!role){bar?.remove();return;}
     if(!bar){bar=document.createElement('span');bar.className='plan-link-edge-bar';bar.setAttribute('aria-hidden','true');row.append(bar);}
   }
+  function v118AssociatedPanel(row){
+    const unit=row.closest('.plan-mini-tree-unit');
+    if(unit&&row.parentElement?.classList.contains('plan-mini-tree-main'))return unit.querySelector(':scope > .plan-link-children');
+    return row.nextElementSibling?.classList.contains('plan-link-children')?row.nextElementSibling:null;
+  }
+  function v118PlaceAssociatedPanel(row,panel){
+    const unit=row.closest('.plan-mini-tree-unit');
+    if(unit&&row.parentElement?.classList.contains('plan-mini-tree-main'))unit.querySelector(':scope > .plan-mini-tree-line')?.after(panel);
+    else row.after(panel);
+  }
   function decoratePlanAssociatedRow(row,owner,key,item){
     setPlanLinkEdge(row,planLinkEdgeRole(item,'plan',owner.id,key,item.id));
     const root=planAssociationRoots.get(item?.linkId);
@@ -6534,7 +6788,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     const peers=isOrigin?planAssociatedPeers(owner.id,key,item):[];
     const id=planLinkBranchId(owner.id,key,item.id);
     const existingArrow=row.querySelector(':scope > .plan-link-chevron');
-    const existingPanel=row.nextElementSibling?.classList.contains('plan-link-children')?row.nextElementSibling:null;
+    const existingPanel=v118AssociatedPanel(row);
     if(!peers.length){
       existingArrow?.remove();existingPanel?.remove();row.classList.remove('has-link-branch');openPlanLinkBranches.delete(id);return;
     }
@@ -6552,8 +6806,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       if(next)openPlanLinkBranches.add(id);else openPlanLinkBranches.delete(id);
       arrow.textContent=next?'▾':'▸';arrow.title=next?'收起关联小块':'展开关联小块（'+peers.length+'）';
       arrow.setAttribute('aria-expanded',String(next));
-      const panel=row.nextElementSibling?.classList.contains('plan-link-children')?row.nextElementSibling:null;
+      const panel=v118AssociatedPanel(row);
       if(panel)panel.hidden=!next;
+      render();
     };
     if(!existingArrow)row.insertBefore(arrow,row.querySelector('.plan-mini-text')||row.firstChild);
     const panel=existingPanel||document.createElement('div');
@@ -6581,7 +6836,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       };
       panel.append(child);
     }
-    if(!existingPanel)row.after(panel);
+    if(!existingPanel)v118PlaceAssociatedPanel(row,panel);
   }
 
   function v110DecorateTopic(el,t){
@@ -7164,7 +7419,7 @@ function toggleDoc35Plan(owner,key,block){
       }
     }
     const same=selected&&selected.ownerId===owner.id&&selected.key===key&&selected.blockId===item.id;
-    selectedPlanFocus=same?null:{...ref,...context};
+    selectedPlanFocus={...ref,...context};
     activePlanLinkId=same?null:item.linkId||null;
     state.selected=context.planId||owner.id;selectedPlanAxis=null;
     refreshPlanBlockHighlights();
@@ -7430,34 +7685,64 @@ function toggleDoc35Plan(owner,key,block){
   // V65：复制计划小块保留原文字、富文本颜色与子级结构；粘贴时产生新 ID，
   // 不自动建立原关联，避免复制后两个事项被误认为同一个关联组。
   let planMiniClipboard=null;
-  function copyPlanMiniBlock(owner,key,block){
-    const list=planBlockList(owner,key);
-    const ids=v54PlanDescendants(list,block.id);
-    const items=list.filter(x=>ids.has(x.id)).map(x=>JSON.parse(JSON.stringify(x)));
-    if(!items.length)return;
-    planMiniClipboard={rootId:block.id,items};
-    const plain=String(block.text||'');
-    if(navigator.clipboard?.writeText){
-      navigator.clipboard.writeText(plain).catch(()=>{/* 非安全站点仍可在应用内粘贴小块 */});
+  function v116MiniPayload(roots){
+    const items=[],seen=new Set(),rootIds=[];
+    for(const {owner,key,block} of roots){
+      const list=planBlockList(owner,key),ids=v54PlanDescendants(list,block.id);
+      if(seen.has(block.id))continue;rootIds.push(block.id);
+      for(const item of list){if(!ids.has(item.id)||seen.has(item.id))continue;seen.add(item.id);items.push(JSON.parse(JSON.stringify(item)));}
     }
-    notify('已复制'+(items.length>1?' '+items.length+' 个关联下级':'')+'小节点；长按目标可选择粘贴');
+    if(!items.length||items.length>1500)return null;
+    const rootSet=new Set(rootIds);
+    const nodes=items.map(t=>{const n={id:t.id,parentId:rootSet.has(t.id)?null:t.groupParentId,text:t.text||'新主题'};
+      for(const k of ['marks','textMode','docHTML','images','boxWidth','boxMinHeight'])if(t[k]!==undefined)n[k]=JSON.parse(JSON.stringify(t[k]));
+      if(n.boxWidth<100)delete n.boxWidth;if(n.boxMinHeight<44)delete n.boxMinHeight;
+      if(t.groupCollapsed)n.collapsed=true;if(n.textMode)n.textFoldInitialized=true;
+      if(t.drawing){n.kind='drawing';n.drawing=JSON.parse(JSON.stringify(t.drawing));}
+      return n;});
+    return {app:'DIY记录',format:'node-subtree-v1',roots:rootIds,nodes,miniItems:items};
+  }
+  function v116SelectedMiniPayload(){
+    if(selectedPlanAxis)return null;
+    if(v54SelectedPlanBlocks.size)return v116MiniPayload(v54GroupRoots());
+    const f=selectedPlanFocus,p=f&&state.selected===f.planId&&planBlockByRef(f);
+    return p?v116MiniPayload([p]):null;
+  }
+  function v116CopyMarkup(payload,plain){return '<div '+DIY_HTML_MARKER+'="'+encodeURIComponent(JSON.stringify(payload))+'"><pre style="white-space:pre-wrap">'+plain.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</pre></div>';}
+  function v116RememberMini(payload){
+    const plain=copyTextForInternal(payload);matrixAxisClipboard=null;
+    planMiniClipboard={rootId:payload.roots[0],items:payload.miniItems,roots:payload.roots};
+    diyInternalClipboard={payload,plain,at:Date.now()};return plain;
+  }
+  function copyPlanMiniBlock(owner,key,block){
+    const payload=v116MiniPayload([{owner,key,block}]);if(!payload)return;
+    const plain=v116RememberMini(payload),html=v116CopyMarkup(payload,plain);
+    if(navigator.clipboard?.write&&typeof ClipboardItem!=='undefined'){
+      navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([plain],{type:'text/plain'}),'text/html':new Blob([html],{type:'text/html'})})]).catch(()=>navigator.clipboard?.writeText?.(plain).catch(()=>{}));
+    }else navigator.clipboard?.writeText?.(plain).catch(()=>{});
+    notify('已复制选中小节点及其下级，共 '+payload.nodes.length+' 项');
   }
   function pastePlanMiniBlock(owner,key,afterId){
-    if(!planMiniClipboard?.items?.length)return;
+    if(!planMiniClipboard?.items?.length)return false;
     const list=planBlockList(owner,key);
+    if(list.length+planMiniClipboard.items.length>400){notify('单元格事项超过上限400，未粘贴');return false;}
+    const rootIds=new Set(planMiniClipboard.roots||[planMiniClipboard.rootId]);
     const mapping=new Map(planMiniClipboard.items.map(item=>[item.id,makeId()]));
     const copies=planMiniClipboard.items.map(item=>{
       const copy=JSON.parse(JSON.stringify(item));
       copy.id=mapping.get(item.id);
-      if(copy.groupParentId&&mapping.has(copy.groupParentId))copy.groupParentId=mapping.get(copy.groupParentId);
+      if(!rootIds.has(item.id)&&copy.groupParentId&&mapping.has(copy.groupParentId))copy.groupParentId=mapping.get(copy.groupParentId);
       else delete copy.groupParentId;
       delete copy.linkSource;copy.linkId=null;
       return copy;
     });
-    const at=list.findIndex(item=>item.id===afterId);
-    list.splice(at>=0?at+1:list.length,0,...copies);
+    const at=list.findIndex(item=>item.id===afterId),anchor=list[at];
+    let insert=at>=0?at+1:list.length;
+    if(anchor){const family=v54PlanDescendants(list,anchor.id);while(insert<list.length&&family.has(list[insert].id))insert++;
+      for(let i=0;i<copies.length;i++)if(rootIds.has(planMiniClipboard.items[i].id)&&anchor.groupParentId){copies[i].groupParentId=anchor.groupParentId;if(anchor.groupLayout==='branch')copies[i].groupLayout='branch';}}
+    list.splice(insert,0,...copies);
     planSyncCellTextFromBlocks(owner,key,false);
-    scheduleSave('计划小块 · 手机粘贴'+copies.length+'项');render();
+    scheduleSave('计划小块 · 粘贴'+copies.length+'项');render();notify('已粘贴 '+copies.length+' 个小节点');return true;
   }
   function hidePlanBlockMenu(){planBlockMenu?.remove();planBlockMenu=null;}
   function setActivePlanBlock(owner,key,block){
@@ -7476,6 +7761,7 @@ function toggleDoc35Plan(owner,key,block){
     const v112HeaderPlan=topicById(v112Header?.dataset.v112PlanId);
     if(v112HeaderPlan?.kind==='plan'&&v112Header.dataset.v112ColumnId!==MONTH_MEMO_PERIOD.id)menu.append(makeItem('＋ 在此列后插入新列',()=>planAddAxis(v112HeaderPlan,planAxes(v112HeaderPlan).colAxis,v112Header.dataset.v112ColumnId)));
     menu.append(makeItem('编辑这个小块标题',()=>{const row=[...document.querySelectorAll('.plan-mini-block[data-block-id]')].find(el=>el.dataset.planOwnerId===owner.id&&el.dataset.planKey===key&&el.dataset.blockId===block.id);if(row)openPlanMiniEditor(owner,key,block.id,row);}));
+    menu.append(makeItem('移动到文件夹…',()=>v121Choose(v121MiniSelection(owner,key,block))));
     menu.append(makeItem('复制',()=>copyPlanMiniBlock(owner,key,block)));
     if(planMiniClipboard?.items?.length)menu.append(makeItem('粘贴到这个小块后面',()=>pastePlanMiniBlock(owner,key,block.id)));
     menu.append(makeItem(block.textMode?'切换回普通小块':'切换为文本节点',()=>toggleDoc35Plan(owner,key,block)));
@@ -8108,8 +8394,8 @@ function toggleDoc35Plan(owner,key,block){
       const unit=document.createElement('div');unit.className='plan-mini-tree-unit';unit.dataset.treeId=item.id;
       const line=document.createElement('div');line.className='plan-mini-tree-line';
       const main=document.createElement('div');main.className='plan-mini-tree-main';
-      main.append(row);if(associated)main.append(associated);
-      line.append(main);unit.append(line);
+      main.append(row);
+      line.append(main);unit.append(line);if(associated)unit.append(associated);
       map.set(item.id,{unit,line,main});
       row.style.marginLeft='0';
     }
@@ -8253,6 +8539,35 @@ function toggleDoc35Plan(owner,key,block){
     return wrap;
   }
   // V115: 年表月份与独立月表的分类事项共用真实 owner/key/ID。
+  // V116: extend an existing binding by category ID, never by position after binding.
+  // Unmapped local year cells containing data remain intact; append a separate row instead.
+  function v116ReconcileYearRows(topics){
+    let changed=false;const lookup=new Map(topics.map(t=>[t.id,t]));
+    for(const year of topics){if(year.plan?.periodKind!=='year')continue;
+      for(const [pid,link] of Object.entries(year.plan.yearLinks||{})){
+        const month=lookup.get(link.monthId);if(month?.plan?.periodKind!=='month')continue;
+        const result=v124MonthMap(month,year,v124ReverseMap(link.categoryMap),{hasLocal:id=>v123HasCellContent(year,id+'|'+pid)});
+        const next=v124ReverseMap(result.map);
+        if(JSON.stringify(link.categoryMap)!==JSON.stringify(next)||result.rows.length!==year.plan.categories.length){year.plan.categories=result.rows;link.categoryMap=next;changed=true;}
+      }
+    }return changed;
+  }
+  function v124ReconcileMonthViews(topics){
+    let changed=v116ReconcileYearRows(topics);const lookup=new Map(topics.map(t=>[t.id,t]));
+    for(const week of topics){if(week.plan?.periodKind!=='week')continue;
+      const ref=week.plan.monthRef,legacyMonth=ref&&lookup.get(ref.monthId),legacyLink=legacyMonth?.plan?.weekLinks?.[ref.periodId];
+      const legacy=legacyLink?.weekId===week.id?legacyLink:null;
+      const old=week.plan.integratedMonthRef;
+      const month=legacy?legacyMonth:lookup.get(old?.monthId);
+      // Only explicit or existing valid references; never guess a different month from nearby tables.
+      if(month?.plan?.periodKind!=='month')continue;
+      const result=v124IntegratedMapping(week,month,legacy?.categoryMap,false);
+      const next={monthId:month.id,categoryMap:v124ReverseMap(result.map)};
+      if(JSON.stringify(old)!==JSON.stringify(next)||result.rows.length!==week.plan.categories.length){week.plan.categories=result.rows;week.plan.integratedMonthRef=next;changed=true;}
+      if(legacy&&JSON.stringify(legacy.categoryMap)!==JSON.stringify(result.map)){legacy.categoryMap=result.map;changed=true;}
+    }return changed;
+  }
+
   function yearMonthBinding(year,pid){
     if(year?.plan?.periodKind!=='year')return null;
     const link=year.plan.yearLinks?.[pid],month=link&&topicById(link.monthId);
@@ -8263,6 +8578,118 @@ function toggleDoc35Plan(owner,key,block){
       const b=yearMonthBinding(year,pid);if(b?.month.id===month.id)return b;
     }return null;
   }
+  // V125: direct entry from the weekly integrated month header to a chosen annual period.
+  // Existing monthly owners are canonical; unbound annual periods can initialize a visible monthly owner.
+  function v125WeekYearLabel(week){
+    const month=topicById(week.plan.integratedMonthRef?.monthId);
+    const b=yearBindingForMonth(month||{id:''});
+    return b?b.year.text+' / '+b.period.name:null;
+  }
+  function v125BindWeekYear(week,year,pid,mode='existing'){
+    settlePlanEditor();
+    if(week?.plan?.periodKind!=='week'||year?.plan?.periodKind!=='year')return false;
+    const period=year.plan.periods.find(p=>p.id===pid);if(!period)return false;
+    const bound=yearMonthBinding(year,pid),legacy=linkedMonthForWeek(week);
+    const current=topicById(week.plan.integratedMonthRef?.monthId);
+    let month=bound?.month,create=false,attach=false;
+    if(!month){
+      if(mode==='current'){
+        month=legacy?.month||current;
+        if(month?.plan?.periodKind!=='month'||yearBindingForMonth(month)){notify('当前月表已关联其他月份，不能重复使用');return false;}
+        attach=true;
+      }else if(mode==='create'){
+        if(data.topics.length>=4000){notify('节点数量已达上限');return false;}
+        month={id:makeId(),parentId:year.parentId||activeRootId(),text:year.text+' · '+period.name+'计划',kind:'plan',plan:createPlanData('month')};
+        month.plan.categories=year.plan.categories.map(c=>({id:c.id,name:c.name}));create=true;attach=true;
+      }else return false;
+    }
+    const detachLegacy=!!(legacy&&legacy.month.id!==month.id);
+    const wr=v124IntegratedMapping(week,month,detachLegacy?null:legacy?.link.categoryMap,true);
+    const yr=attach?v124MonthMap(month,year,{}, {initial:true}):null;
+    if(!wr.complete||(yr&&!yr.complete)){notify('分类达到20个上限，无法完整关联；未修改数据');return false;}
+    const label=year.text+' / '+period.name;
+    if(!attach&&current?.id===month.id){notify('当前已共享 '+label);return true;}
+    const extra=create?'该月份尚未关联独立月表。将新建一张可见月计划表，保留年表原有月份内容及节点 ID，作为三处共享数据源。':attach?'将现有独立月表「'+month.text+'」作为唯一数据源，替换年表对应月份的分类内容。':'保留已关联的独立月表「'+month.text+'」的原内容，不修改年表的数据源。';
+    const detachNotice=detachLegacy?'\n\n当前还关联旧月表的具体周次「'+legacy.month.text+' / '+legacy.period.name+'」。切换月份必须解除该周次关联；会保留周计划分类事项的当前内容，旧月表内容不变。':'';
+    if(!confirm('关联周表左侧月计划 → '+label+'\n\n'+extra+'\n\n周表左侧对应本地内容将替换为该月份内容，周计划分类事项、周一至周日及原月表不受影响。'+detachNotice+'\n\n关联前保存历史。确定继续？'))return false;
+    scheduleSave('关联年表月份前备份 · '+week.text+' / '+label);
+    if(detachLegacy)unlinkMonthPeriod(legacy.month,legacy.period.id);
+    if(attach){
+      year.plan.categories=yr.rows;
+      const map=v124ReverseMap(yr.map);
+      if(create){
+        for(const [yc,mc] of Object.entries(map))v122MoveCell(year,yc+'|'+pid,month,mc+'|__categoryMemo__');
+        data.topics.splice(subtreeLastIndex(month.parentId)+1,0,month);
+      }else for(const yc of Object.keys(map))v122ClearCell(year,yc+'|'+pid);
+      year.plan.yearLinks||={};year.plan.yearLinks[pid]={monthId:month.id,categoryMap:map};
+    }
+    // Use the preflight mapping; preserve weekly category/day cells and all unrelated source months.
+    week.plan.categories=wr.rows;
+    for(const wc of Object.values(wr.map))v122ClearCell(week,wc+'|__monthMemo__');
+    week.plan.integratedMonthRef={monthId:month.id,categoryMap:v124ReverseMap(wr.map)};
+    scheduleSave('周表月计划关联年表月份 · '+label);render();notify('已关联 '+label+'，三处共享同一月计划');return true;
+  }
+  function v126AppendWeekYearChoices(menu,week){
+    const current=topicById(week.plan.integratedMonthRef?.monthId);
+    const years=data.topics.filter(t=>t.plan?.periodKind==='year'&&!t.plan.archiveStorage);
+    const section=document.createElement('div');section.className='v126-year-choices';
+    const title=document.createElement('div');title.className='plan-menu-subtitle';title.textContent='关联年计划月份 · '+years.length+' 张年表';section.append(title);
+    const rootNames=new Map(boards().map(b=>[b.rootId,b.name]));
+    for(const year of years){
+      const heading=document.createElement('div');heading.className='v126-year-heading';
+      const parent=topicById(year.parentId),board=rootNames.get(integratedMonthRoot(year));
+      const name=String(year.text||'年计划');
+      heading.textContent=name+'（'+year.plan.periods.length+' 列）';
+      const path=document.createElement('small');path.textContent=[board,parent&&!parent.boardRoot&&parent.id!==ROOT_ID?parent.text:null,years.filter(y=>y.text===year.text).length>1?year.id.slice(-5):null].filter(Boolean).join(' / ');if(path.textContent)heading.append(path);section.append(heading);
+      const grid=document.createElement('div');grid.className='v126-year-grid';
+      for(const p of year.plan.periods){
+        const bound=yearMonthBinding(year,p.id),selected=!!bound&&current?.id===bound.month.id;
+        const button=makePlanButton(String(p.name),()=>{hidePlanViewMenu();v125BindWeekYear(week,year,p.id,bound?'existing':'create');},String(p.name)+(bound?' · '+bound.month.text:' · 尚未关联独立月表'),'v126-year-choice');
+        button.dataset.yearId=year.id;button.dataset.periodId=p.id;button.setAttribute('aria-pressed',String(selected));
+        if(selected){button.classList.add('is-current');button.setAttribute('aria-label',p.name+'（当前关联）');}
+        grid.append(button);
+      }
+      section.append(grid);
+    }
+    if(!years.length){const hint=document.createElement('div');hint.className='plan-menu-subtitle';hint.textContent='请先创建年计划表格';section.append(hint);}
+    menu.append(section);
+  }
+  function v117PeriodBindingInfo(t,period){
+    if(!t?.plan||!period)return null;
+    if(t.plan.periodKind==='year'){
+      const b=yearMonthBinding(t,period.id);
+      if(b?.month)return {text:'关联：'+(b.month.text||'月计划'), kind:'month'};
+    }
+    if(t.plan.periodKind==='month'){
+      const b=monthWeekBinding(t,period.id);
+      if(b?.week)return {text:'关联：'+(b.week.text||'周计划'), kind:'week'};
+    }
+    return null;
+  }
+  function v117ApplyPeriodDetail(th,info){
+    if(!th||!info)return;
+    th.classList.add('has-period-detail');
+    const detail=document.createElement('div');
+    detail.className='plan-period-detail';
+    detail.textContent=String(info.text||'').trim()||'已关联';
+    const toggle=document.createElement('button');
+    toggle.type='button';toggle.className='plan-period-link-toggle';
+    toggle.textContent='▸';
+    toggle.title='展开关联名称';
+    toggle.setAttribute('aria-label','展开关联名称');
+    toggle.setAttribute('aria-expanded','false');
+    toggle.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();});
+    toggle.addEventListener('click',e=>{
+      e.preventDefault();e.stopPropagation();
+      const next=!th.classList.contains('is-detail-open');
+      th.classList.toggle('is-detail-open',next);
+      toggle.textContent=next?'▾':'▸';
+      toggle.title=next?'收起关联名称':'展开关联名称';
+      toggle.setAttribute('aria-label',toggle.title);
+      toggle.setAttribute('aria-expanded',String(next));
+    });
+    th.append(detail,toggle);
+  }
   function planPeriodSlot(t,cat,period){
     const b=yearMonthBinding(t,period.id),mc=b?.month.plan.categories.find(c=>c.id===b.link.categoryMap[cat.id]);
     return mc?{...planCategoryHeaderSlot(b.month,mc),linked:true}:{owner:t,cat,period,linked:false};
@@ -8272,27 +8699,20 @@ function toggleDoc35Plan(owner,key,block){
     if(year?.plan?.periodKind!=='year'||month?.plan?.periodKind!=='month'||!year.plan.periods.some(p=>p.id===pid))return false;
     const prior=yearBindingForMonth(month),occupied=yearMonthBinding(year,pid);
     if(prior&&(prior.year.id!==year.id||prior.period.id!==pid)||occupied&&occupied.month.id!==month.id){notify('请先解除已有的年月关联');return false;}
-    if(occupied){notify('已关联此月计划');return true;}
-    const map=matchPlanCategories(year,month),pairs=[];
-    if(!Object.keys(map).length){notify('没有对应分类');return false;}
-    for(const [yc,mc] of Object.entries(map)){
-      const yk=yc+'|'+pid,mk=mc+'|__categoryMemo__',cat=month.plan.categories.find(c=>c.id===mc);
-      const ys=planBlockList(year,yk),ms=planBlockList(month,mk);
-      const seed=ms.length===1&&ms[0].text===cat.name&&!ms[0].linkId&&Object.keys(ms[0]).every(k=>['id','text','linkId'].includes(k));
-      if(ys.length&&ms.length&&!seed){notify('对应分类两边均有内容，请先合并或清空其中一边，避免覆盖节点');return false;}
-      pairs.push({yk,mk,ys,ms,cat,seed});
-    }
-    if(!confirm('按同名分类优先、其余按行序对应，共 '+pairs.length+' 个分类。确认共享？'))return false;
-    for(const {yk,mk,ys,ms,cat,seed} of pairs){
-      if(ys.length){month.plan.blockCells[mk]=ys;planSyncCellTextFromBlocks(month,mk,false);putPlanMarks(month,planCellMarkKey(mk),planMarks(year,planCellMarkKey(yk)));}
-      else if(!ms.length){ // retain the month header's normal initial category label
-        delete month.plan.blockCells[mk];if(!Object.hasOwn(month.plan.cells,mk))planCategoryHeaderSlot(month,cat);
-      }
-      delete year.plan.blockCells[yk];delete year.plan.cells[yk];delete year.plan.richMap?.[planCellMarkKey(yk)];
-    }
+    if(occupied){if(v124ReconcileMonthViews(data.topics)){scheduleSave('补齐年月分类');render();}notify('已关联此月计划');return true;}
+    const result=v124MonthMap(month,year,{}, {initial:true});
+    if(!result.complete){notify('年计划分类已达20个上限，无法完整对应月计划；请先整理分类。');return false;}
+    const map=v124ReverseMap(result.map),keys=Object.keys(map).map(yc=>yc+'|'+pid);
+    const period=year.plan.periods.find(p=>p.id===pid);
+    if(!confirm('固定覆盖方向：独立月计划 → 年计划对应月份。\n\n保留「'+month.text+'」的全部原内容（包括空白格），替换「'+year.text+' / '+period.name+'」中对应分类。其他月份、年计划总事项和周次事项不受影响。\n\n建立关联后三处共享同一份月计划数据，关联前记录历史快照。确定继续？'))return false;
+    scheduleSave('年月关联前备份 · '+year.text+' / '+period.name);
+    year.plan.categories=result.rows;
+    for(const key of keys)v122ClearCell(year,key);
     year.plan.yearLinks||={};year.plan.yearLinks[pid]={monthId:month.id,categoryMap:map};
-    scheduleSave('年月计划共享');render();notify('已关联：月计划事项双向共享');return true;
+    scheduleSave('年月周共享 · '+month.text+' → '+year.text+' / '+period.name);
+    render();notify('已关联：独立月计划保留，年表对应月份与周表左侧共享同一月计划');return true;
   }
+
   function unlinkYearMonth(year,pid){
     const b=yearMonthBinding(year,pid);if(!b)return false;
     for(const [yc,mc] of Object.entries(b.link.categoryMap))copyPlanCell(b.month,mc+'|__categoryMemo__',year,yc+'|'+pid);
@@ -8369,7 +8789,10 @@ function toggleDoc35Plan(owner,key,block){
       for(const month of oldMonths)add((t.plan.integratedMonthRef?.monthId===month.id?'✓ 当前共享月计划 · ':'共享原月计划 · ')+month.text+' · '+month.id.slice(-5),()=>{
         if(b&&b.month.id!==month.id){notify('请先解除旧的月周次关联，再选择其他月表');return;}
         if(t.plan.integratedMonthRef?.monthId&&t.plan.integratedMonthRef.monthId!==month.id&&!confirm('切换共享月表？原月表的数据保留，不会移动到新月表。'))return;
-        bindIntegratedMonth(t,month,b?.link.categoryMap);scheduleSave('设置月计划共享来源');render();notify('已共享原月计划分类事项');
+        const localKeys=[...new Set([...Object.keys(t.plan.cells||{}),...Object.keys(t.plan.blockCells||{})])].filter(k=>k.endsWith('|__monthMemo__')&&v123HasCellContent(t,k));
+        if(localKeys.length&&!confirm('保留「'+month.text+'」的原月计划内容，替换周表左侧对应的本地月计划内容？原内容将记录到历史，未对应的分类保留。'))return;
+        if(localKeys.length)scheduleSave('切换月计划来源前备份 · '+t.text);
+        if(!bindIntegratedMonth(t,month,b?.link.categoryMap,true))return;scheduleSave('设置月计划共享来源');render();notify('已共享原月计划分类事项，未覆盖月表');
       });
     }
     document.body.append(menu);planViewMenu=menu;
@@ -8602,10 +9025,11 @@ function toggleDoc35Plan(owner,key,block){
     const menu=document.createElement('div');menu.className='plan-view-menu matrix-axis-copy-menu';menu.setAttribute('role','menu');
     const name=axis==='col'?'列':'行';
     const title=document.createElement('div');title.className='plan-view-menu-caption';title.textContent='第 '+index+' '+name+' · 整'+name+'操作';menu.append(title);
+    menu.append(makePlanButton('移动整'+name+'到文件夹…',()=>{hidePlanViewMenu();v121Choose(v127MatrixPick(t,matrixTarget(t.id,axis==='row'?index:0,axis==='col'?index:0)));}));
     if(axis==='col'){
       menu.append(makePlanButton('＋ 在此列后插入新列',()=>{hidePlanViewMenu();v112InsertMatrixColumn(t,index);}));
       const hint=document.createElement('div');hint.className='plan-menu-subtitle';
-      hint.textContent='按住列标题拖到其他主题：生成“最左列＋本列”的新表格（原表保留）';
+      hint.textContent='电脑直接拖表头可框选；按 Alt 拖动可排序或拖出复制。手机长按拖动保留原功能。';
       menu.append(hint);
     }
     menu.append(makePlanButton('复制整'+name,()=>{
@@ -8633,7 +9057,7 @@ function toggleDoc35Plan(owner,key,block){
     menu.append(makePlanButton('＋ 在此列后插入新列',()=>{hidePlanViewMenu();v112InsertMatrixColumn(t,0);}));
     const btn=makePlanButton('⇄　交换行与列',()=>{
       hidePlanViewMenu();settleMatrixEditor(true);
-      t.matrix.orientation=t.matrix.orientation==='normal'?'transpose':'normal';
+      state.matrixSelection=null;v127TouchAnchor=null;t.matrix.orientation=t.matrix.orientation==='normal'?'transpose':'normal';
       scheduleSave('横纵表格 · 切换行列');render();ensureVisible(t.id);
     },'交换当前表格的行列');menu.append(btn);
     document.body.append(menu);planViewMenu=menu;
@@ -8728,8 +9152,8 @@ function toggleDoc35Plan(owner,key,block){
   function v100PlanColumnSnapshot(t,column){
     if(t?.kind!=='plan'||!t.plan)return null;
     const axes=planAxes(t);
-    if(hasIntegratedMonth(t)&&t.plan.group==='date'&&column.id===MONTH_MEMO_PERIOD.id)
-      return {label:'月计划',index:1,values:['月计划',...axes.rows.map(cat=>{const slot=integratedMonthSlot(t,cat);return String(planValue(slot.owner,planCellKey(slot.cat,slot.period))||'');})]};
+    if(hasIntegratedMonth(t)&&column.id===MONTH_MEMO_PERIOD.id)
+      return {label:'月计划',index:1,values:['月计划',...t.plan.categories.map(cat=>{const slot=integratedMonthSlot(t,cat);return String(planValue(slot.owner,planCellKey(slot.cat,slot.period))||'');})]};
     const index=axes.cols.findIndex(c=>c.id===column.id);
     if(index<0)return null;
     const header=axes.colAxis==='categories'
@@ -8774,16 +9198,19 @@ function toggleDoc35Plan(owner,key,block){
     const snapshot=v100PlanColumnSnapshot(t,column);if(!snapshot)return;
     const menu=document.createElement('div');menu.className='plan-view-menu matrix-axis-copy-menu';menu.setAttribute('role','menu');
     const title=document.createElement('div');title.className='plan-view-menu-caption';
-    title.textContent='第 '+snapshot.index+' 列 · '+column.name;menu.append(title);
+    const monthHeader=hasIntegratedMonth(t)&&column.id===MONTH_MEMO_PERIOD.id;
+    title.textContent=monthHeader?'月计划 · 共享来源':'第 '+snapshot.index+' 列 · '+column.name;menu.append(title);
+    if(monthHeader){menu.classList.add('v126-week-year-menu');const label=v125WeekYearLabel(t);if(label){const current=document.createElement('div');current.className='plan-menu-subtitle';current.textContent='当前：'+label;menu.append(current);}}
+    if(column.id!==MONTH_MEMO_PERIOD.id&&planAxes(t).cols.some(c=>c.id===column.id))menu.append(makePlanButton('移动所选列到文件夹…',()=>{const pick=v121ColumnSelection(t,column.id);hidePlanViewMenu();v121Choose(pick);}));
     if(t.plan.periodKind==='year'&&axesPeriodColumn(t,column)){const b=yearMonthBinding(t,column.id);menu.append(makePlanButton(b?'✓ '+b.month.text+' · 管理关联':'＋ 关联月计划',()=>{hidePlanViewMenu();openYearMonthPicker(t,column.id,x,y);}));}
     if(column.id!==MONTH_MEMO_PERIOD.id)menu.append(makePlanButton('＋ 在此列后插入新列',()=>{hidePlanViewMenu();planAddAxis(t,planAxes(t).colAxis,column.id);}));
-    else {const hint=document.createElement('div');hint.className='plan-menu-subtitle';hint.textContent='月计划、周计划为固定共享列；从周计划列后插入普通列。';menu.append(hint);}
     menu.append(makePlanButton('复制整列',()=>{hidePlanViewMenu();void v100CopyPlanColumn(t,column);},
       '复制列头和完整列内容，保留原有换行，不自动添加短横线'));
+    if(monthHeader)v126AppendWeekYearChoices(menu,t);
     document.body.append(menu);planViewMenu=menu;
     const rect=menu.getBoundingClientRect();
-    menu.style.left=Math.max(8,Math.min(x,innerWidth-rect.width-8))+'px';
-    menu.style.top=Math.max(8,Math.min(y,innerHeight-rect.height-8))+'px';
+    menu.style.left=Math.max(8,Math.min(Number.isFinite(x)?x:innerWidth/2,innerWidth-rect.width-8))+'px';
+    menu.style.top=Math.max(8,Math.min(Number.isFinite(y)?y:innerHeight/2,innerHeight-rect.height-8))+'px';
   }
   function v100AttachPlanColumnHold(th,t,column){
     th.title='手机长按 / 电脑右键：列操作';th.dataset.v112ColumnId=column.id;th.dataset.v112PlanId=t.id;
@@ -9079,31 +9506,21 @@ function toggleDoc35Plan(owner,key,block){
     }
     head.append(corner);
     for(const [colIndex,col] of axes.cols.entries()){ 
-      const th=document.createElement('th');th.className='plan-col-head';
+      const th=document.createElement('th');th.className='plan-col-head';th.dataset.v118Col=col.id;
       if(axes.colAxis==='categories'){
         // V85：不论月/周计划，分类表头都是可以逐个编辑的独立小块。
         th.classList.add('plan-category-summary-head');
         th.append(planCategoryHeaderMemo(t,col,d.widths[axes.cols.indexOf(col)+1+offset]));
         registerPlanMiniDropCell(th);
-      }else {th.append(makePlanAxisLabel(t,axes.colAxis,col,'span'));if(yearMonthBinding(t,col.id)){th.classList.add('v115-bound-month');th.dataset.yearMonthBound='true';}}
+      }else {
+        th.append(makePlanAxisLabel(t,axes.colAxis,col,'span'));
+        if(yearMonthBinding(t,col.id)){th.classList.add('v115-bound-month');th.dataset.yearMonthBound='true';}
+        const info=v117PeriodBindingInfo(t,col);
+        if(info)v117ApplyPeriodDetail(th,info);
+      }
       if(axes.colAxis==='categories')attachPlanCategoryControls(t,col,th);
       v100AttachPlanColumnHold(th,t,col);
-      // Always anchor the tiny toggle on the trailing edge of the third column,
-      // even after expanding or reordering the plan; no detached toolbar above the table.
-      if(colIndex===2&&planAxes(t).cols.length>3){
-        th.classList.add('plan-cols-anchor');
-        const toggle=document.createElement('button');toggle.type='button';toggle.className='plan-cols-toggle';
-        const expanded=planColumnsExpanded.has(t.id);
-        toggle.textContent=expanded?'▼':'▶';
-        toggle.title=expanded?'收起其他列（保留当前最左三列）':'展开剩余列';
-        toggle.setAttribute('aria-label',toggle.title);
-        toggle.setAttribute('aria-expanded',String(expanded));
-        toggle.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();});
-        toggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();
-          if(planColumnsExpanded.has(t.id))planColumnsExpanded.delete(t.id);else planColumnsExpanded.add(t.id);
-          render();});
-        th.append(toggle);
-      }
+      v120AttachFoldToggle(t,axes.colAxis,col,th);
       head.append(th);
     }
     thead.append(head);table.append(thead);
@@ -9117,14 +9534,19 @@ function toggleDoc35Plan(owner,key,block){
         monthCell.append(renderIntegratedMonthCell(t,row,d.widths[0]));registerPlanMiniDropCell(monthCell);tr.append(monthCell);
       }
       const heading=document.createElement('th');heading.className='plan-row-head';
-      if(monthRow){heading.classList.add('plan-month-head');heading.textContent='月计划';}
+      if(monthRow){heading.classList.add('plan-month-head');heading.textContent='月计划';v100AttachPlanColumnHold(heading,t,MONTH_MEMO_PERIOD);}
       else if(axes.rowAxis==='categories'){
         // V85：月计划最左侧分类格与周计划保持相同的小块编辑方式。
         heading.classList.add('plan-category-summary-head');
         heading.append(planCategoryHeaderMemo(t,row,d.widths[offset]));
         registerPlanMiniDropCell(heading);
-      }else heading.append(makePlanAxisLabel(t,axes.rowAxis,row,'span'));
+      }else {
+        heading.append(makePlanAxisLabel(t,axes.rowAxis,row,'span'));
+        const info=v117PeriodBindingInfo(t,row);
+        if(info)v117ApplyPeriodDetail(heading,info);
+      }
       if(axes.rowAxis==='categories')attachPlanCategoryControls(t,row,heading);
+      if(!monthRow)v120AttachFoldToggle(t,axes.rowAxis,row,heading);
       tr.append(heading);
       for(const col of axes.cols){
         const cat=byDate?row:col,period=byDate?col:row;
@@ -9138,6 +9560,20 @@ function toggleDoc35Plan(owner,key,block){
       tbody.append(tr);
     }
     table.append(tbody);body.append(table);wrap.append(body);
+    if(v120FoldRoots(planAxes(t).cols).length>3){
+      const globalToggle=document.createElement('button');
+      globalToggle.type='button';globalToggle.className='plan-global-cols-toggle';
+      const expanded=planColumnsExpanded.has(t.id);
+      globalToggle.textContent=expanded?'收起到前三列':'展开全部列';
+      globalToggle.title=expanded?'点击后仅显示最左前三列':'点击后显示全部列';
+      globalToggle.setAttribute('aria-label',globalToggle.title);
+      globalToggle.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();});
+      globalToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();
+        if(planColumnsExpanded.has(t.id))planColumnsExpanded.delete(t.id);else planColumnsExpanded.add(t.id);
+        render();
+      });
+      wrap.append(globalToggle);
+    }
     let x=0;
     for(let c=1;c<=d.widths.length;c++){
       x+=d.widths[c-1];const handle=document.createElement('div');handle.className='plan-col-resizer';
@@ -9997,6 +10433,7 @@ function toggleDoc35Plan(owner,key,block){
     topicLayer.querySelectorAll('.matrix-column-copy-target').forEach(el=>el.classList.remove('matrix-column-copy-target'));
   }
   function reorderMatrixAxis(t,axis,from,boundary){
+    state.matrixSelection=null;v127TouchAnchor=null;
     const a=tableAxes(t),count=(axis==='row'?a.rowNames.length:a.colNames.length);
     if(from<0||from>=count||boundary===null)return false;
     const target=boundary>from?boundary-1:boundary;
@@ -10555,6 +10992,179 @@ function toggleDoc35Plan(owner,key,block){
   });
   refreshMapStyleControls();
 
+  // -------- V128：右侧自定义模式；普通节点样式可一键同步到同级。 --------
+  function v128ClampInt(value,min,max,fallback){
+    const n=Math.round(Number(value));
+    return Number.isFinite(n)?Math.max(min,Math.min(max,n)):fallback;
+  }
+  function v128ColorToHex(input,fallback='#707072'){
+    const str=String(input||'').trim();
+    if(/^#[0-9a-f]{6}$/i.test(str))return str.toLowerCase();
+    if(/^#[0-9a-f]{3}$/i.test(str))return '#'+str.slice(1).split('').map(ch=>ch+ch).join('').toLowerCase();
+    const m=str.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
+    if(m){
+      return '#'+m.slice(1,4).map(n=>Math.max(0,Math.min(255,Number(n)||0)).toString(16).padStart(2,'0')).join('');
+    }
+    return fallback;
+  }
+  function v128DefaultNodeStyle(){
+    const rootCss=getComputedStyle(document.documentElement);
+    return {
+      fill:v128ColorToHex(rootCss.getPropertyValue('--topic'),'#707072'),
+      text:v128ColorToHex(rootCss.getPropertyValue('--topic-ink'),'#f5f5f6'),
+      border:'#2ba4f2',
+      borderWidth:2,
+      borderStyle:'solid',
+      lineStyle:'solid',
+      lineWidth:2
+    };
+  }
+  function v128NormalizeNodeStyle(style){
+    const base=v128DefaultNodeStyle();
+    const src=style&&typeof style==='object'?style:{};
+    const pick=(v,list,fb)=>list.includes(v)?v:fb;
+    return {
+      fill:v128ColorToHex(src.fill||base.fill,base.fill),
+      text:v128ColorToHex(src.text||base.text,base.text),
+      border:v128ColorToHex(src.border||base.border,base.border),
+      borderWidth:v128ClampInt(src.borderWidth,1,6,base.borderWidth),
+      borderStyle:pick(src.borderStyle,['solid','dashed','dotted'],base.borderStyle),
+      lineStyle:pick(src.lineStyle,['solid','dashed','dotted'],base.lineStyle),
+      lineWidth:v128ClampInt(src.lineWidth,1,6,base.lineWidth)
+    };
+  }
+  function v128SelectedTopic(){
+    const node=topicById(state.selected);
+    return node&&!node.kind?node:null;
+  }
+  function v128CustomModeEnabled(){return !!data.v128CustomMode;}
+  function v128SetCustomMode(enable,silent=false){
+    data.v128CustomMode=!!enable;
+    stage.classList.toggle('v128-custom-mode',!!enable);
+    $('customizeVeil').hidden=!enable;
+    $('customStyleMode').checked=!!enable;
+    if(!silent)persist();
+    v128RefreshStylePanel();
+  }
+  function v128ReadStyleForm(){
+    return v128NormalizeNodeStyle({
+      fill:$('customFillColor').value,
+      text:$('customTextColor').value,
+      border:$('customBorderColor').value,
+      borderWidth:$('customBorderWidth').value,
+      borderStyle:$('customBorderStyle').value,
+      lineStyle:$('customLineStyle').value,
+      lineWidth:$('customLineWidth').value
+    });
+  }
+  function v128WriteStyleForm(style){
+    const s=v128NormalizeNodeStyle(style);
+    $('customFillColor').value=s.fill;
+    $('customTextColor').value=s.text;
+    $('customBorderColor').value=s.border;
+    $('customBorderWidth').value=String(s.borderWidth);
+    $('customBorderStyle').value=s.borderStyle;
+    $('customLineStyle').value=s.lineStyle;
+    $('customLineWidth').value=String(s.lineWidth);
+  }
+  function v128ApplyTopicStyle(el,t){
+    if(!el||!t||t.kind)return;
+    const style=t.customStyle?v128NormalizeNodeStyle(t.customStyle):null;
+    el.classList.toggle('v128-has-custom-style',!!style);
+    if(!style){
+      el.style.removeProperty('background');
+      el.style.removeProperty('color');
+      el.style.removeProperty('border-color');
+      el.style.removeProperty('border-width');
+      el.style.removeProperty('border-style');
+      el.style.removeProperty('--topic-ink');
+      return;
+    }
+    el.style.background=style.fill;
+    el.style.color=style.text;
+    el.style.setProperty('--topic-ink',style.text);
+    el.style.borderColor=style.border;
+    el.style.borderWidth=style.borderWidth+'px';
+    el.style.borderStyle=style.borderStyle;
+  }
+  function v128ApplyConnectionStyle(el,node){
+    if(!el||!node||node.kind||!node.customStyle)return;
+    const style=v128NormalizeNodeStyle(node.customStyle);
+    el.style.strokeWidth=String(style.lineWidth);
+    if(style.lineStyle==='dashed')el.style.strokeDasharray='8 6';
+    else if(style.lineStyle==='dotted')el.style.strokeDasharray='2 6';
+    else el.style.strokeDasharray='';
+  }
+  function v128SyncNodeStyle(node,style){
+    if(!node||node.kind)return false;
+    node.customStyle=v128NormalizeNodeStyle(style);
+    return true;
+  }
+  function v128ApplyCurrentNodeStyle(){
+    const node=v128SelectedTopic();
+    if(!node){notify('先选中一个普通节点');return;}
+    if(state.editing)endEditing(true);
+    if(state.matrixEditing)settleMatrixEditor(true);
+    const style=v128ReadStyleForm();
+    v128SyncNodeStyle(node,style);
+    scheduleSave('自定义样式 · '+(node.text||'节点').slice(0,18));
+    render();
+    notify('已应用到当前节点');
+  }
+  function v128ApplySiblingStyle(){
+    const node=v128SelectedTopic();
+    if(!node||node.parentId===null){notify('请先选中一个有同级的普通节点');return;}
+    if(state.editing)endEditing(true);
+    if(state.matrixEditing)settleMatrixEditor(true);
+    const siblings=data.topics.filter(item=>item.parentId===node.parentId&&!item.kind);
+    if(!siblings.length){notify('没有可统一的同级节点');return;}
+    const style=node.customStyle?v128NormalizeNodeStyle(node.customStyle):v128ReadStyleForm();
+    siblings.forEach(item=>item.customStyle=JSON.parse(JSON.stringify(style)));
+    scheduleSave('同级统一样式 · '+(node.text||'节点').slice(0,18));
+    render();
+    notify('已把当前样式同步到 '+siblings.length+' 个同级节点');
+  }
+  function v128ResetNodeStyle(){
+    const node=v128SelectedTopic();
+    if(!node){notify('先选中一个普通节点');return;}
+    if(state.editing)endEditing(true);
+    delete node.customStyle;
+    v128WriteStyleForm(v128DefaultNodeStyle());
+    scheduleSave('恢复默认样式 · '+(node.text||'节点').slice(0,18));
+    render();
+    notify('已恢复默认样式');
+  }
+  function v128RefreshStylePanel(){
+    const node=v128SelectedTopic();
+    const disabled=!node;
+    const info=$('customStyleTarget');
+    if(node){
+      const parent=node.parentId?topicById(node.parentId):null;
+      const same=data.topics.filter(item=>item.parentId===node.parentId&&!item.kind).length;
+      info.textContent='当前节点：'+(node.text||'新主题')+'；上级：'+(parent?.text||'根节点')+'；同级数量：'+same+'。右键也可以直接执行“类别 · 同级统一样式”。';
+      v128WriteStyleForm(node.customStyle||v128DefaultNodeStyle());
+    }else{
+      info.textContent='当前未选中普通节点。先点一个普通节点，再来设置它的样式。';
+      v128WriteStyleForm(v128DefaultNodeStyle());
+    }
+    ['customFillColor','customTextColor','customBorderColor','customBorderWidth','customBorderStyle','customLineStyle','customLineWidth','customStyleApply','customStyleApplySiblings','customStyleReset'].forEach(id=>{
+      const el=$(id);if(el)el.disabled=disabled;
+    });
+    $('contextApplySiblingStyle').hidden=!(node&&node.parentId!==null);
+    stage.classList.toggle('v128-custom-mode',v128CustomModeEnabled());
+    $('customizeVeil').hidden=!v128CustomModeEnabled();
+    $('customStyleMode').checked=v128CustomModeEnabled();
+  }
+  $('customStyleMode').addEventListener('change',e=>{
+    v128SetCustomMode(!!e.target.checked);
+    notify(e.target.checked?'已进入自定义模式：选中节点后可调整样式':'已退出自定义模式');
+  });
+  $('customStyleApply').addEventListener('click',v128ApplyCurrentNodeStyle);
+  $('customStyleApplySiblings').addEventListener('click',v128ApplySiblingStyle);
+  $('customStyleReset').addEventListener('click',v128ResetNodeStyle);
+  $('contextApplySiblingStyle').addEventListener('click',e=>{e.stopPropagation();hideDeleteContext();v128ApplySiblingStyle();});
+  v128SetCustomMode(v128CustomModeEnabled(),true);
+  v128RefreshStylePanel();
 
   // -------- v29：节点 / 大纲块双模式；唯一原始数据仍是 topics 的 id/parentId/text。 --------
   const inlineScrollMemory=new Map();
@@ -11641,7 +12251,10 @@ function toggleDoc35Plan(owner,key,block){
   let v76LastPlanCell=null;
   stage.addEventListener('pointerdown',e=>{
     const cell=e.target.closest('.plan-mini-drop-cell[data-plan-key][data-plan-owner-id]');
-    if(cell){v76LastPlanCell={ownerId:cell.dataset.planOwnerId,key:cell.dataset.planKey};}
+    if(cell){v76LastPlanCell={ownerId:cell.dataset.planOwnerId,key:cell.dataset.planKey,planId:cell.closest('.plan-node')?.dataset.id};
+      if(e.button===0&&!e.target.closest('.plan-mini-block,.plan-link-child,button,input,textarea,[contenteditable],.plan-axis-target')){
+        selectedPlanFocus=null;selectedPlanAxis=null;state.selected=v76LastPlanCell.planId||cell.dataset.planOwnerId;state.matrixSelection=null;
+      }}
     else if(!e.target.closest('.plan-node'))v76LastPlanCell=null;
   },true);
   // V83: 与只检查“数据创建成功”的 V82 不同，插入时需保证画布真的显示新绘图板。
@@ -11818,7 +12431,167 @@ function toggleDoc35Plan(owner,key,block){
       Object.assign(node.style,{left:p.x+'px',top:p.y+'px',width:p.w+'px',height:p.h+'px'});
     }
   }
+  // V118: separate header-range selection from node selection and column reordering.
+  const v118ColumnSelection={tableId:null,axis:null,ids:new Set(),anchor:null};
+  let v118ColumnGesture=null,v118SuppressClick=0;
+  function v118ReorderColumns(arr,ids,targetId,after){
+    const selected=new Set(ids),moving=arr.filter(x=>selected.has(x.id)),rest=arr.filter(x=>!selected.has(x.id));
+    const index=rest.findIndex(x=>x.id===targetId);if(!moving.length||index<0)return false;
+    rest.splice(index+(after?1:0),0,...moving);
+    if(rest.every((x,i)=>x===arr[i]))return false;
+    arr.splice(0,arr.length,...rest);return true;
+  }
+  // V119: move entire columns between two plan tables; IDs of the actual blocks stay unchanged.
+  function v119FindColumnTarget(g,x,y){
+    const hit=document.elementFromPoint(x,y);
+    let table=hit?.closest('.plan-table-live');
+    if(!table){
+      // Accept a small gap above/below the actual table, including zoomed-out canvas.
+      let best=18;
+      for(const el of document.querySelectorAll('.plan-node .plan-table-live')){
+        const r=el.getBoundingClientRect();if(!r.width||!r.height)continue;
+        const d=Math.hypot(Math.max(r.left-x,0,x-r.right),Math.max(r.top-y,0,y-r.bottom));
+        if(d<best){best=d;table=el;}
+      }
+    }
+    const t=table&&topicById(table.closest('.plan-node[data-id]')?.dataset.id);
+    if(!t?.plan||planAxes(t).colAxis!==g.axis)return null;
+    const headers=[...table.querySelectorAll('thead th[data-v118-col]')];
+    let target=null,dist=Infinity;
+    for(const h of headers){const r=h.getBoundingClientRect(),d=Math.max(r.left-x,0,x-r.right);if(d<dist){target=h;dist=d;}}
+    if(!target)return null;
+    if(t.id===g.t.id&&v118ColumnSelection.ids.has(target.dataset.v118Col))return null;
+    const r=target.getBoundingClientRect();
+    return {t,table,header:target,id:target.dataset.v118Col,after:x>(r.left+r.right)/2};
+  }
+  function v119MoveColumns(source,dest,axis,ids,targetId,after){
+    const fail=message=>({ok:false,message});
+    if(source===dest||!source?.plan||!dest?.plan||planAxes(source).colAxis!==axis||planAxes(dest).colAxis!==axis)return fail('目标表格的列方向不同，请先切换为相同横纵方向');
+    const a=JSON.parse(JSON.stringify(source.plan)),b=JSON.parse(JSON.stringify(dest.plan));
+    // Moving a folded parent also moves all its hidden columns.
+    v120NormalizeFolds(a[axis]);v120NormalizeFolds(b[axis]);
+    ids=v120FoldMembers(a[axis],ids);
+    const moving=a[axis].filter(x=>ids.has(x.id));
+    if(!moving.length||!b[axis].some(x=>x.id===targetId))return fail('选中的列或目标列已失效');
+    const other=axis==='periods'?'categories':'periods',limit=axis==='periods'?40:20,otherLimit=other==='periods'?40:20;
+    if(b[axis].length+moving.length>limit)return fail('目标表格最多支持 '+limit+' 列，无法全部移入');
+    const linkedCategory=t=>!!(t.plan.monthRef||t.plan.integratedMonthRef||Object.keys(t.plan.weekLinks||{}).length||Object.keys(t.plan.yearLinks||{}).length||yearBindingForMonth(t)||data.topics.some(n=>n.plan?.integratedMonthRef?.monthId===t.id));
+    if(axis==='categories'&&(linkedCategory(source)||linkedCategory(dest)))return fail('共享分类列涉及其他年/月/周表，请先解除相关表格共享再跨表移动分类列；日期列可直接移动');
+    if(axis==='categories'&&a.periodKind!==b.periodKind)return fail('分类列包含不同类型的计划事项，请移入同类型计划表');
+    const linkedPeriods=moving.filter(x=>a.weekLinks?.[x.id]||a.yearLinks?.[x.id]);
+    if(linkedPeriods.length&&a.periodKind!==b.periodKind)return fail('已有年月/周关联的日期列只能移入同类型计划表');
+    for(const p of [a,b]){p.cells||={};p.blockCells||={};p.richMap||={};p.weekLinks||={};p.yearLinks||={};p.colSizes||={};p.rowSizes||={};for(const g of ['date','category']){p.colSizes[g]||={};p.rowSizes[g]||={};}}
+    // Match the perpendicular axis by name and occurrence, never overwrite a different category.
+    const rowMap=new Map(),used=new Set();let added=0;
+    const fresh=arr=>{let id;do{id=makeId();}while(arr.some(x=>x.id===id));return id;};
+    const copyDims=(from,to,oldId,newId,remove=false)=>{for(const k of ['colSizes','rowSizes'])for(const g of ['date','category']){if(Object.hasOwn(from[k][g],oldId)){to[k][g][newId]=from[k][g][oldId];if(remove)delete from[k][g][oldId];}}};
+    const transferMark=(oldKey,newKey,remove=true)=>{if(Object.hasOwn(a.richMap,oldKey)){b.richMap[newKey]=a.richMap[oldKey];if(remove)delete a.richMap[oldKey];}};
+    for(const row of a[other]){
+      let match=b[other].find(x=>x.name===row.name&&!used.has(x.id));
+      if(!match){if(b[other].length>=otherLimit)return fail('目标表格分类/时间段已达上限，未移动任何数据');match={...row,id:fresh(b[other])};b[other].push(match);added++;copyDims(a,b,row.id,match.id);transferMark(planAxisMarkKey(other,row.id),planAxisMarkKey(other,match.id),false);}
+      used.add(match.id);rowMap.set(row.id,match.id);
+    }
+    const keyFor=(col,row)=>axis==='periods'?row+'|'+col:col+'|'+row;
+    const moveCell=(oldKey,newKey)=>{for(const k of ['cells','blockCells'])if(Object.hasOwn(a[k],oldKey)){b[k][newKey]=a[k][oldKey];delete a[k][oldKey];}transferMark(planCellMarkKey(oldKey),planCellMarkKey(newKey));};
+    const refChanges=[],newIds=[],columnMap=new Map();
+    // Dropping onto a header nests the moved columns after that header, initially folded.
+    let pos=b[axis].findIndex(x=>x.id===targetId)+1;
+    const occupiedIds=new Set(b[axis].map(x=>x.id));
+    for(const col of moving){let id;do{id=makeId();}while(occupiedIds.has(id));occupiedIds.add(id);columnMap.set(col.id,id);}
+    for(const col of moving){
+      const id=columnMap.get(col.id);newIds.push(id);b[axis].splice(pos++,0,{...col,id,foldUnder:columnMap.get(col.foldUnder)||targetId});
+      copyDims(a,b,col.id,id,true);transferMark(planAxisMarkKey(axis,col.id),planAxisMarkKey(axis,id));
+      for(const [oldRow,newRow] of rowMap)moveCell(keyFor(col.id,oldRow),keyFor(id,newRow));
+      if(axis==='categories')for(const extra of ['__categoryMemo__',...(a.periodKind==='week'?['__monthMemo__']:[])])moveCell(keyFor(col.id,extra),keyFor(id,extra));
+      else for(const k of ['weekLinks','yearLinks'])if(a[k][col.id]){
+        const link=a[k][col.id],map=Object.fromEntries(Object.entries(link.categoryMap||{}).filter(([old])=>rowMap.has(old)).map(([old,v])=>[rowMap.get(old),v]));
+        b[k][id]={...link,categoryMap:map};delete a[k][col.id];
+        if(k==='weekLinks'){
+          const week=topicById(link.weekId);if(!week?.plan||week.plan.monthRef?.monthId!==source.id||week.plan.monthRef?.periodId!==col.id)return fail('原周计划关联已失效，请先检查关联');
+          refChanges.push({week,ref:{monthId:dest.id,periodId:id},integrated:{monthId:dest.id,categoryMap:Object.fromEntries(Object.entries(map).map(([mc,wc])=>[wc,mc]))}});
+        }
+      }
+    }
+    a[axis]=a[axis].filter(x=>!ids.has(x.id));
+    delete b[axis].find(x=>x.id===targetId).foldOpen;
+    v120NormalizeFolds(a[axis]);v120NormalizeFolds(b[axis]);
+    // Keep an empty editable axis when every source column is moved; never discard the table.
+    if(!a[axis].length)a[axis].push({id:fresh(a[axis]),name:axis==='periods'?'新时间段':'新分类'});
+    // A shared year month retains its original month's owner; ordinary cells move with their actual node IDs.
+    source.plan=a;dest.plan=b;
+    for(const {week,ref,integrated} of refChanges){week.plan.monthRef=ref;week.plan.integratedMonthRef=integrated;}
+    return {ok:true,newIds,added};
+  }
+  function v118PaintColumns(){
+    document.querySelectorAll('.v118-column-selected').forEach(c=>c.classList.remove('v118-column-selected'));
+    for(const wrap of document.querySelectorAll('.plan-node[data-id]')){
+      if(wrap.dataset.id!==v118ColumnSelection.tableId)continue;
+      const t=topicById(wrap.dataset.id);if(!t||planAxes(t).colAxis!==v118ColumnSelection.axis)continue;
+      const table=wrap.querySelector('.plan-table-live');if(!table)continue;
+      for(const h of table.querySelectorAll('thead th[data-v118-col]'))if(v118ColumnSelection.ids.has(h.dataset.v118Col)){
+        for(const row of table.rows)row.cells[h.cellIndex]?.classList.add('v118-column-selected');
+      }
+    }
+  }
+  function v118ClearColumns(){v118ColumnSelection.tableId=null;v118ColumnSelection.axis=null;v118ColumnSelection.ids.clear();v118ColumnSelection.anchor=null;v118PaintColumns();}
+  function v118ColumnRange(g,to){const a=g.headers.findIndex(h=>h.dataset.v118Col===g.anchor),b=g.headers.findIndex(h=>h.dataset.v118Col===to);if(a<0||b<0)return;
+    v118ColumnSelection.ids=new Set(g.headers.slice(Math.min(a,b),Math.max(a,b)+1).map(h=>h.dataset.v118Col));v118PaintColumns();}
+  function v118CancelColumnGesture(){const g=v118ColumnGesture;if(!g)return;v118ColumnGesture=null;g.ghost?.remove();document.querySelectorAll('.v118-col-before,.v118-col-after').forEach(x=>x.classList.remove('v118-col-before','v118-col-after'));}
+  document.addEventListener('pointerdown',e=>{
+    if(e.button!==0||e.target.closest('button,input,textarea,[contenteditable],.plan-mini-block,.plan-link-child,.plan-col-resizer,.plan-row-resizer,.plan-corner'))return;
+    const h=e.target.closest('th[data-v118-col]'),wrap=h?.closest('.plan-node[data-id]');
+    if(!h||!wrap){v118ClearColumns();return;}
+    // Touch long-press retains the existing header menu. Range selection is desktop mouse/pen.
+    if(e.pointerType==='touch')return;
+    if(state.planEditing||state.matrixEditing||state.editing)return;
+    const t=topicById(wrap.dataset.id);if(!t?.plan)return;
+    const axis=planAxes(t).colAxis,id=h.dataset.v118Col;
+    const headers=[...h.closest('thead').querySelectorAll('th[data-v118-col]')];
+    const same=v118ColumnSelection.tableId===t.id&&v118ColumnSelection.axis===axis;
+    if(!same){v118ClearColumns();v118ColumnSelection.tableId=t.id;v118ColumnSelection.axis=axis;}
+    const isSelected=same&&v118ColumnSelection.ids.has(id),extend=e.shiftKey&&same&&v118ColumnSelection.anchor;
+    const g={pointerId:e.pointerId,t,axis,headers,anchor:extend?v118ColumnSelection.anchor:id,startX:e.clientX,startY:e.clientY,mode:isSelected&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey?'move':'select',active:false,target:null};
+    if(e.ctrlKey||e.metaKey){if(isSelected)v118ColumnSelection.ids.delete(id);else v118ColumnSelection.ids.add(id);v118ColumnSelection.anchor=id;v118PaintColumns();e.preventDefault();e.stopImmediatePropagation();v118SuppressClick=Date.now()+350;return;}
+    if(!isSelected||e.shiftKey){v118ColumnSelection.anchor=g.anchor;v118ColumnRange(g,id);}
+    clearCopySelection();v54ClearSelection();selectedPlanFocus=null;selectedPlanAxis=null;state.selected=t.id;
+    v118ColumnGesture=g;e.preventDefault();e.stopImmediatePropagation();
+  },true);
+  window.addEventListener('pointermove',e=>{
+    const g=v118ColumnGesture;if(!g||g.pointerId!==e.pointerId)return;
+    if(e.pointerType==='mouse'&&!(e.buttons&1)){v118CancelColumnGesture();return;}
+    if(!g.active&&Math.hypot(e.clientX-g.startX,e.clientY-g.startY)<6)return;
+    g.active=true;e.preventDefault();e.stopImmediatePropagation();
+    let target=null,distance=Infinity;for(const h of g.headers){if(!h.isConnected)continue;const r=h.getBoundingClientRect(),d=Math.max(r.left-e.clientX,0,e.clientX-r.right);if(d<distance){target=h;distance=d;}}
+    if(g.mode==='select'){if(target)v118ColumnRange(g,target.dataset.v118Col);return;}
+    if(!g.ghost){g.ghost=document.createElement('div');g.ghost.className='v118-col-ghost';g.ghost.textContent='移动 '+v118ColumnSelection.ids.size+' 列';document.body.append(g.ghost);}
+    Object.assign(g.ghost.style,{left:e.clientX+12+'px',top:e.clientY+12+'px'});
+    document.querySelectorAll('.v118-col-before,.v118-col-after').forEach(x=>x.classList.remove('v118-col-before','v118-col-after'));
+    g.target=v119FindColumnTarget(g,e.clientX,e.clientY);
+    if(!g.target){g.ghost.textContent='移动 '+v118ColumnSelection.ids.size+' 列';return;}
+    const {t,table,header,after}=g.target;
+    g.ghost.textContent=(t.id===g.t.id?'移动 ':'移入并收起 · ')+v120FoldMembers(g.t.plan[g.axis],v118ColumnSelection.ids).size+' 列';
+    for(const row of table.rows)row.cells[header.cellIndex]?.classList.add(after?'v118-col-after':'v118-col-before');
+  },{capture:true,passive:false});
+  window.addEventListener('pointerup',e=>{
+    const g=v118ColumnGesture;if(!g||g.pointerId!==e.pointerId)return;
+    v118CancelColumnGesture();if(!g.active)return;
+    e.preventDefault();e.stopImmediatePropagation();v118SuppressClick=Date.now()+500;
+    if(g.mode==='move'){
+      const dest=v119FindColumnTarget(g,e.clientX,e.clientY);
+      if(!dest){notify('请将列拖到同方向计划表的目标列上');return;}
+      if(dest.t.id===g.t.id){if(v118ReorderColumns(g.t.plan[g.axis],v118ColumnSelection.ids,dest.id,dest.after)){scheduleSave('计划表 · 整组移动 '+v118ColumnSelection.ids.size+' 列');render();}return;}
+      const count=v118ColumnSelection.ids.size;
+      const result=v119MoveColumns(g.t,dest.t,g.axis,v118ColumnSelection.ids,dest.id,dest.after);
+      if(!result.ok){notify(result.message);return;}
+      v118ClearColumns();state.selected=dest.t.id;selectedPlanAxis=null;selectedPlanFocus=null;activePlanLinkId=null;stagedPlanBlockSource=null;
+      scheduleSave('计划表 · 跨表移动并收起 '+result.newIds.length+' 列');render();notify('已移入并收起 '+result.newIds.length+' 列，点击目标列头右下角箭头展开'+(result.added?'；补齐 '+result.added+' 个对应行':''));
+    }else if(g.mode==='select')notify('已选中 '+v118ColumnSelection.ids.size+' 列；拖动其中一个列头即可一起移动');
+  },true);
+  document.addEventListener('click',e=>{if(Date.now()<v118SuppressClick&&e.target.closest('th[data-v118-col]')){e.preventDefault();e.stopImmediatePropagation();}},true);
+  window.addEventListener('pointercancel',v118CancelColumnGesture,true);window.addEventListener('blur',v118CancelColumnGesture);
+  window.addEventListener('keydown',e=>{if(e.key==='Escape'){v118CancelColumnGesture();v118ClearColumns();}},true);
   function render() {
+    v127Gesture=null;v118CancelColumnGesture();
     // A full render replaces the source DOM. Never keep its drag gesture alive.
     v114CancelBlockGestures();
     v110WireObserver?.disconnect();
@@ -11874,6 +12647,7 @@ function toggleDoc35Plan(owner,key,block){
         selectInteractive(t.id);
         openDoc35({kind:'topic',id:t.id});
       }));
+      v128ApplyTopicStyle(el,t);
       v80InstallNodeDrop(el,t,'普通节点');
       el.addEventListener('pointerdown',e=>{
         prepareTopicDrag(e,t.id,el);
@@ -11901,7 +12675,9 @@ function toggleDoc35Plan(owner,key,block){
     renderBoards();
     highlightCopySelection();
     redrawExpandedPlan();
+    v118PaintColumns();
     syncOutlineSelection();
+    v128RefreshStylePanel();
   }
   // 只更新现有 DOM 的位置和尺寸，不拆掉正在输入文字的 textarea。
   let nodeReflowPending=false;
@@ -12066,6 +12842,7 @@ function toggleDoc35Plan(owner,key,block){
     const t=topicById(s?.id);if(!t||t.kind!=='matrix')return;
     const a=tableAxes(t),m=t.matrix;
     ensuredMatrixWidths(t);ensuredMatrixHeights(t);
+    if(s.kind==='range'){notify('请用右键或归档选区移动所选范围，避免误删');return;}
     if(s.kind==='cell'){
       const old=tableValue(t,s.row,s.col);
       if(old===''){notify('这个单元格已经是空的');return;}
@@ -12544,7 +13321,7 @@ function toggleDoc35Plan(owner,key,block){
   $('cloudUseRemote').addEventListener('click',()=>void useRemote());
   $('cloudUseLocal').addEventListener('click',()=>void useLocal());
   // V107: one recovery loop for startup, foreground, bfcache and changing networks.
-  function v107CloudBusy(){return planMiniDrag||quadrantDrag||v54GroupDrag||cloud.sending||state.editing||state.matrixEditing||state.planEditing||quadrantEditing||doc35Active&&doc35Saving||document.body.classList.contains('plan-is-dragging')||document.body.classList.contains('plan-resize-active')||document.querySelector('.plan-mini-resizer.resizing,.topic-resize-handle.dragging')||topicDrag||freeNodeDrag||freeWireDrag||axisDrag||columnResize||rowResize||boardTabDrag||outlineDrag?.active||outlineRenaming||inlineEditing||inlineDragging?.active;}
+  function v107CloudBusy(){return v127Gesture||planMiniDrag||quadrantDrag||v54GroupDrag||cloud.sending||state.editing||state.matrixEditing||state.planEditing||quadrantEditing||doc35Active&&doc35Saving||document.body.classList.contains('plan-is-dragging')||document.body.classList.contains('plan-resize-active')||document.querySelector('.plan-mini-resizer.resizing,.topic-resize-handle.dragging')||topicDrag||freeNodeDrag||freeWireDrag||axisDrag||columnResize||rowResize||boardTabDrag||outlineDrag?.active||outlineRenaming||inlineEditing||inlineDragging?.active;}
   function v107WakeCloud(force=false){
     if(!navigator.onLine||document.hidden||v107Connecting||v107Opening||v107CloudBusy()||cloud.conflict)return;
     if(v107WakePromise)return v107WakePromise;
@@ -13077,6 +13854,7 @@ function toggleDoc35Plan(owner,key,block){
     const row=e.target.closest('.plan-mini-block[data-block-id]');if(!row)return;
     e.preventDefault();e.stopImmediatePropagation();
     clearCopySelection();
+    selectedPlanAxis=null;selectedPlanFocus=null;state.selected=row.dataset.planId;
     const ref=v54RefFromRow(row);
     if(v54SelectedPlanBlocks.has(ref))v54SelectedPlanBlocks.delete(ref);else v54SelectedPlanBlocks.add(ref);
     v54MarkSelection();
@@ -13200,7 +13978,7 @@ function toggleDoc35Plan(owner,key,block){
   },true);
   const insideActiveBoard=(id)=>{
     const root=activeRootId();let cur=topicById(id),guard=0;
-    while(cur && guard++<5000){if(cur.id===root)return true;cur=cur.parentId?topicById(cur.parentId):null;}
+    while(cur && guard++<5000){if(cur.id===root)return true;if(cur.boardRoot)return false;cur=cur.parentId?topicById(cur.parentId):null;}
     return false;
   };
   function highlightCopySelection(){
@@ -13393,6 +14171,16 @@ function toggleDoc35Plan(owner,key,block){
     if(!payload||payload.app!=='DIY记录'||payload.format!=='node-subtree-v1'||
        !Array.isArray(payload.nodes)||!Array.isArray(payload.roots)||!payload.nodes.length||payload.nodes.length>1500)
        throw Error('复制数据格式无效');
+    if(Array.isArray(payload.miniItems)&&payload.miniItems.length){
+      const f=selectedPlanFocus&&state.selected===selectedPlanFocus.planId&&planBlockByRef(selectedPlanFocus);
+      const cell=f?{ownerId:f.owner.id,key:f.key,afterId:f.block.id}:v76LastPlanCell?.planId===state.selected&&!selectedPlanAxis?v76LastPlanCell:null;
+      const owner=cell&&topicById(cell.ownerId);
+      if(owner?.kind==='plan'){
+        if(payload.miniItems.length!==payload.nodes.length||payload.miniItems.some(x=>!x||typeof x.id!=='string'||typeof x.text!=='string')||new Set(payload.miniItems.map(x=>x.id)).size!==payload.miniItems.length)throw Error('小节点复制结构无效');
+        planMiniClipboard={rootId:payload.roots[0],roots:payload.roots,items:payload.miniItems};
+        return pastePlanMiniBlock(owner,cell.key,cell.afterId);
+      }
+    }
     if(state.editing)endEditing(true);
     if(state.matrixEditing)settleMatrixEditor(true);
     settlePlanEditor();
@@ -13642,7 +14430,7 @@ function toggleDoc35Plan(owner,key,block){
     e.preventDefault();
     try{
       const internal=internalClipboardFromEvent(c);
-      if(internal){internalPaste(internal);return;}
+      if(internal){e.stopImmediatePropagation();internalPaste(internal);return;}
     }catch(error){notify('完整节点粘贴失败：'+error.message);return;}
     fromExternalClipboard(c.getData('text/plain'),c.getData('text/html'),Array.from(c.types||[]));
   },true);
@@ -13676,7 +14464,12 @@ function toggleDoc35Plan(owner,key,block){
   },true);
   document.addEventListener('copy',e=>{
     if(!e.clipboardData)return;
+    const mini=!isTextEditingTarget(e.target)&&v116SelectedMiniPayload();
+    if(mini){const plain=v116RememberMini(mini);e.clipboardData.clearData();e.clipboardData.setData('text/plain',plain);
+      e.clipboardData.setData('text/html',v116CopyMarkup(mini,plain));try{e.clipboardData.setData(DIY_NODE_MIME,JSON.stringify(mini));}catch{}
+      e.preventDefault();e.stopImmediatePropagation();notify('已复制选中小节点及其下级，共 '+mini.nodes.length+' 项');return;}
     const chosen=copiedSelectedText(e);
+    if(chosen===null&&state.matrixSelection?.kind==='range'&&!state.matrixEditing){const t=topicById(state.matrixSelection.id),p=v127MatrixPick(t);if(p){const rows=p.mode==='col'?[0,...p.rows]:p.rows,cols=p.mode==='row'?[0,...p.cols]:p.cols;const plain=rows.map(r=>cols.map(c=>'"'+String(tableValue(t,r,c)).replace(/"/g,'""')+'"').join('\t')).join('\n');diyInternalClipboard=null;matrixAxisClipboard=null;planMiniClipboard=null;e.clipboardData.clearData();e.clipboardData.setData('text/plain',plain);e.preventDefault();return;}}
     // Ctrl+C：当真实选中的是行头/列头，优先复制该轴，而非整张表格节点的标题。
     const s=state.matrixSelection,t=topicById(s?.id);
     if(chosen===null&&s?.id===state.selected&&t?.kind==='matrix'&&
@@ -13687,7 +14480,7 @@ function toggleDoc35Plan(owner,key,block){
     }
     if(chosen!==null){
       // 永远优先复制用户选中的原文，保留空格、换行和标点，清掉旧节点缓存。
-      diyInternalClipboard=null;matrixAxisClipboard=null;
+      diyInternalClipboard=null;matrixAxisClipboard=null;planMiniClipboard=null;
       e.clipboardData.clearData();e.clipboardData.setData('text/plain',chosen);
       e.preventDefault();return;
     }
@@ -13695,7 +14488,7 @@ function toggleDoc35Plan(owner,key,block){
     // 真正在编辑的输入框永远按普通文字复制。
     if(isTextEditingTarget(e.target)&&!clipboardTextField(e.target)?.matches('.matrix-cell-input[readonly]'))return;
     const payload=buildInternalCopy();if(!payload)return;
-    matrixAxisClipboard=null;
+    matrixAxisClipboard=null;planMiniClipboard=null;
     const plain=copyTextForInternal(payload);
     const encoded=encodeURIComponent(JSON.stringify(payload));
     e.clipboardData.setData('text/plain',plain);
@@ -13883,6 +14676,183 @@ function toggleDoc35Plan(owner,key,block){
     e.preventDefault();e.stopPropagation();const id=state.selected;hideDeleteContext();v81InsertDrawingAt(id,'sibling');
   });
   $('contextDelete').addEventListener('click',e=>{e.stopPropagation();deleteCurrentSelection();});
+
+  // V121: folders are named, hidden archive boards. Actual nodes move without changing IDs.
+  let v121Dialog=null,v121Context=null;
+  const v121Icon='<svg viewBox="0 0 36 30" aria-hidden="true"><path d="M2 5a3 3 0 0 1 3-3h9l4 4h13a3 3 0 0 1 3 3v15a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3Z" fill="#e9b95b" stroke="#c99a42"/><path d="M3 10h30v14a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3Z" fill="#f4d28a"/></svg>';
+  function v121Close(){v121Dialog?.remove();v121Dialog=null;}
+  function v121CloseContext(){v121Context?.remove();v121Context=null;}
+  function v121CreateFolder(name){
+    name=String(name||'').trim().slice(0,80);if(!name)return null;
+    if(boards().length>=50){notify('画布和文件夹合计最多50个');return null;}
+    if(boards().some(b=>b.folder&&b.name===name)){notify('已有同名文件夹');return null;}
+    if(data.topics.length>=4000){notify('节点数量达到上限');return null;}
+    const list=boardMeta(),id='folder_'+makeId(),rootId='board_root_'+makeId(),b={id,rootId,name,folder:true};
+    data.topics.push({id:rootId,parentId:ROOT_ID,text:name,boardRoot:true});list.push(b);
+    scheduleSave('文件管理 · 新建 '+name);render();return b;
+  }
+  function v121TopicSelection(){
+    const ids=multiCopyIds.size?[...multiCopyIds]:[state.selected];
+    const valid=ids.filter(id=>{const n=topicById(id);return n&&id!==ROOT_ID&&id!==activeRootId()&&!n.boardRoot&&insideActiveBoard(id);});
+    const set=new Set(valid);const roots=valid.filter(id=>{let p=topicById(id)?.parentId;while(p){if(set.has(p))return false;p=topicById(p)?.parentId;}return true;});
+    return {type:'topics',roots,boardId:activeBoard()?.id,count:roots.length};
+  }
+  function v121MiniSelection(owner,key,block){
+    const ref=v54Ref(owner.id,key,block.id),refs=v54SelectedPlanBlocks.has(ref)?[...v54SelectedPlanBlocks]:[ref];
+    return {type:'mini',refs,boardId:activeBoard()?.id,count:refs.length};
+  }
+  function v121ColumnSelection(t,id){
+    const axis=planAxes(t).colAxis,ids=v118ColumnSelection.tableId===t.id&&v118ColumnSelection.axis===axis&&v118ColumnSelection.ids.has(id)?[...v118ColumnSelection.ids]:[id];
+    return {type:'columns',tableId:t.id,axis,ids,boardId:activeBoard()?.id,count:ids.length};
+  }
+  function v121Move(pick,destId){
+    const dest=boards().find(b=>b.id===destId);if(!dest||!topicById(dest.rootId)||pick.boardId!==activeBoard()?.id||dest.id===pick.boardId)throw Error('来源或目标已改变，请重新选择');
+    const backup=JSON.parse(JSON.stringify(data.topics));let count=0;
+    try{
+      if(pick.type==='topics'){
+        const roots=pick.roots.map(topicById);if(!roots.length||roots.some(n=>!n||n.boardRoot||n.id===ROOT_ID||!insideActiveBoard(n.id)||descendantsOf(n.id).has(dest.rootId)))throw Error('所选分支已改变');
+        for(const n of roots){n.parentId=dest.rootId;delete n.detached;delete n.freeX;delete n.freeY;delete n.freeBend;count+=descendantsOf(n.id).size;}
+      }else if(pick.type==='mini'){
+        // Use real plan blocks, including drawings, not a lossy text conversion.
+        const entries=pick.refs.map(v54ByRef);if(!entries.length||entries.some(x=>!x))throw Error('部分选中事项已不存在');
+        const grouped=new Map();for(const e of entries){const k=JSON.stringify([e.owner.id,e.key]);if(!grouped.has(k))grouped.set(k,{owner:e.owner,key:e.key,roots:new Set()});grouped.get(k).roots.add(e.block.id);}
+        if(data.topics.length+grouped.size>4000)throw Error('归档表格超过节点上限');
+        for(const {owner,key,roots} of grouped.values()){
+          const list=planBlockList(owner,key),ids=new Set();for(const id of roots)for(const d of v54PlanDescendants(list,id))ids.add(d);
+          const items=list.filter(x=>ids.has(x.id));if(!items.length)throw Error('没有可归档事项');
+          const [cid,pid]=key.split('|'),cat=owner.plan.categories.find(c=>c.id===cid),period=owner.plan.periods.find(p=>p.id===pid);
+          const title=String(owner.text||'计划')+' · '+(cat?.name||'分类')+' / '+(period?.name||(pid==='__categoryMemo__'?'分类事项':'月计划'));
+          const table={id:makeId(),parentId:dest.rootId,text:title.slice(0,100),kind:'plan',plan:createPlanData('month')};
+          table.plan.archiveStorage=true;table.plan.categories=[{id:'c0',name:cat?.name||'归档事项'}];table.plan.periods=[{id:'p0',name:period?.name||'历史记录'}];table.plan.blockCells={'c0|p0':items};
+          for(const item of items)if(item.groupParentId&&!ids.has(item.groupParentId))delete item.groupParentId;
+          owner.plan.blockCells[key]=list.filter(x=>!ids.has(x.id));planSyncCellTextFromBlocks(owner,key,false);planSyncCellTextFromBlocks(table,'c0|p0',false);data.topics.push(table);count+=items.length;
+        }
+      }else if(pick.type==='matrixRange'){
+        count=v127MoveMatrix(pick,dest);
+      }else if(pick.type==='columns'){
+        const source=topicById(pick.tableId);if(!source?.plan||!insideActiveBoard(source.id)||planAxes(source).colAxis!==pick.axis)throw Error('原表格已改变');
+        if(data.topics.length>=4000)throw Error('节点数量达到上限');
+        const plan=createPlanData(source.plan.periodKind);plan.archiveStorage=true;plan.group=source.plan.group;plan[pick.axis]=[{id:'archive_anchor',name:'归档列'}];plan[pick.axis==='periods'?'categories':'periods']=[];
+        const table={id:makeId(),parentId:dest.rootId,text:String(source.text||'计划')+' · 历史列',kind:'plan',plan};
+        const moved=v119MoveColumns(source,table,pick.axis,new Set(pick.ids),'archive_anchor',true);if(!moved.ok)throw Error(moved.message);
+        data.topics.push(table);count=moved.newIds.length;
+      }else throw Error('无法识别所选内容');
+      if(!count||!normalize({version:1,topics:data.topics}))throw Error('归档数据校验失败，未移动任何内容');
+    }catch(err){data.topics=backup;render();throw err;}
+    v127TouchMode=null;v127TouchAnchor=null;state.selected=null;state.matrixSelection=null;selectedPlanFocus=null;selectedPlanAxis=null;stagedPlanBlockSource=null;activePlanLinkId=null;clearCopySelection();v54ClearSelection();v118ClearColumns();
+    scheduleSave('文件管理 · 移入 '+dest.name+' · '+count+' 项');render();notify('已移入「'+dest.name+'」，共 '+count+' 项');return count;
+  }
+  function v121Choose(pick){if(!pick?.count){notify('请先选中需要归档的节点或列');return;}v121Open(pick);}
+  function v121Open(pick=null){
+    v121Close();v121CloseContext();setMenu(false);hideDeleteContext();hidePlanBlockMenu();hidePlanViewMenu();
+    const overlay=document.createElement('div');overlay.className='v121-overlay';v121Dialog=overlay;
+    const panel=document.createElement('section');panel.className='v121-dialog';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',pick?'选择文件夹':'文件管理');
+    const btn=(text,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;return b;};
+    const head=document.createElement('header');head.className='v121-head';const title=document.createElement('div'),strong=document.createElement('strong'),sub=document.createElement('small');strong.textContent=pick?'移动到文件夹 / 画布':'文件管理';sub.textContent=pick?'已选 '+pick.count+' 项（下级内容一起移动）':'历史归档 · 点击文件夹打开';title.append(strong,sub);head.append(title,btn('关闭',v121Close));
+    const tools=document.createElement('div');tools.className='v121-toolbar';tools.append(btn('＋ 新建文件夹',()=>{const name=prompt('文件夹名称','历史记录');if(name===null)return;if(v121CreateFolder(name))v121Open(pick);}));
+    const list=document.createElement('div');list.className='v121-list';
+    const targets=boards().filter(b=>pick?b.id!==pick.boardId&&(b.folder||boards().find(x=>x.id===pick.boardId)?.folder):b.folder);
+    if(!targets.length){const empty=document.createElement('div');empty.className='v121-empty';empty.textContent='还没有文件夹，点击上方新建。';list.append(empty);}
+    for(const b of targets){
+      const row=document.createElement('div');row.className='v121-row';const open=btn('',()=>{if(pick){const shared=pick.type==='mini'||pick.type==='columns';if(!confirm((pick.type==='matrixRange'?'将选中表格内容移动到「'+b.name+'」？未选中内容保留，格子归档会复制行列标题作为索引。':'将选中内容及下级移动到「'+b.name+'」？原位置将移除。')+(shared?' 若事项由年月周表共享，对应显示入口也会变化。':'')))return;try{v121Move(pick,b.id);v121Close();}catch(err){notify('未完成移动：'+err.message);}return;}v121Close();switchBoard(b.id);});open.className='v121-folder-open';open.innerHTML=v121Icon;const name=document.createElement('span');name.textContent=b.name;const meta=document.createElement('small');meta.textContent=children(b.rootId).length+' 个顶层条目'+(b.folder?' · 文件夹':' · 普通画布');name.append(meta);open.append(name);row.append(open);
+      if(!pick){row.append(btn('重命名',()=>{const next=prompt('文件夹名称',b.name)?.trim().slice(0,80);if(!next||next===b.name)return;if(boards().some(x=>x.id!==b.id&&x.folder&&x.name===next)){notify('已有同名文件夹');return;}b.name=next;topicById(b.rootId).text=next;scheduleSave('文件夹重命名 · '+next);render();v121Open();}),btn('删除',()=>{if(children(b.rootId).length){notify('请先移出文件夹内的内容，仅允许删除空文件夹');return;}if(!confirm('删除空文件夹「'+b.name+'」？'))return;if(activeBoard()?.id===b.id)switchBoard(boards().find(x=>!x.folder).id);topicById(ROOT_ID).boards=boards().filter(x=>x.id!==b.id);data.topics=data.topics.filter(n=>n.id!==b.rootId);scheduleSave('删除空文件夹 · '+b.name);render();v121Open();}));}
+      list.append(row);
+    }
+    const foot=document.createElement('div');foot.className='v121-foot';foot.textContent=pick?'移动不是复制或删除。可在文件夹内重新选中内容，移动回普通画布；也可立即撤销。':'文件夹与原记录一起保存、导出和云同步。进入文件夹后可以继续编辑，也能将内容移回普通画布。';panel.append(head,tools,list,foot);overlay.append(panel);overlay.onclick=e=>{if(e.target===overlay)v121Close();};document.body.append(overlay);head.querySelector('button').focus({preventScroll:true});
+  }
+  // V127 ordinary matrix range selection and lossless folder transfer.
+  let v127Gesture=null,v127SuppressClick=0,v127TouchMode=null,v127TouchAnchor=null;
+  function v127Range(t,a,b){
+    const mode=a.r===0?'col':a.c===0?'row':'cell';
+    const r1=mode==='col'?0:Math.max(1,Math.min(a.r,b.r)),r2=mode==='col'?tableAxes(t).rowNames.length:Math.max(1,a.r,b.r);
+    const c1=mode==='row'?0:Math.max(1,Math.min(a.c,b.c)),c2=mode==='row'?matrixVisibleColCount(t):Math.max(1,a.c,b.c);
+    return {id:t.id,kind:'range',mode,row:mode==='col'?0:r1,col:mode==='row'?0:c1,r1,r2,c1,c2};
+  }
+  function v127MatrixPointer(e,t,wrap,r,c){
+    if(e.button!==0||state.matrixEditing||e.altKey)return false;
+    if(e.pointerType==='touch'&&v127TouchMode!==t.id)return false;
+    if(v127TouchMode===t.id){
+      e.preventDefault();v127SuppressClick=Date.now()+650;
+      if(!v127TouchAnchor){v127TouchAnchor={r,c};selectInteractive(t.id,matrixTarget(t.id,r,c));notify('已选起点，再点终点');}
+      else{selectInteractive(t.id,v127Range(t,v127TouchAnchor,{r,c}));v127TouchAnchor=null;v127TouchMode=null;wrap.querySelector('.v127-select-mode')?.setAttribute('aria-pressed','false');notify('已选中范围，可右键或点击归档选区');}
+      return true;
+    }
+    const old=state.matrixSelection;
+    if(e.shiftKey&&old?.id===t.id){selectInteractive(t.id,v127Range(t,{r:old.row,c:old.col},{r,c}));e.preventDefault();v127SuppressClick=Date.now()+400;return true;}
+    v127Gesture={id:e.pointerId,t,wrap,a:{r,c},x:e.clientX,y:e.clientY,active:false};
+    return true;
+  }
+  window.addEventListener('pointermove',e=>{
+    const g=v127Gesture;if(!g||g.id!==e.pointerId)return;
+    if(!g.wrap.isConnected||e.pointerType==='mouse'&&!(e.buttons&1)){v127Gesture=null;return;}
+    if(!g.active&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<6)return;
+    g.active=true;e.preventDefault();e.stopImmediatePropagation();
+    const table=g.wrap.querySelector('.matrix-table');if(!table)return;
+    const rows=[...table.rows],closest=(items,coord,axis)=>{let idx=0,d=Infinity;items.forEach((el,i)=>{const b=el.getBoundingClientRect(),n=axis==='x'?Math.max(b.left-coord,0,coord-b.right):Math.max(b.top-coord,0,coord-b.bottom);if(n<d){d=n;idx=i;}});return idx;};
+    const r=closest(rows,e.clientY,'y'),c=closest([...rows[0].cells],e.clientX,'x');
+    const sel=v127Range(g.t,g.a,{r,c}),prev=state.matrixSelection;
+    if(!prev||prev.id!==sel.id||prev.kind!=='range'||['r1','r2','c1','c2'].some(k=>prev[k]!==sel[k]))selectInteractive(g.t.id,sel);
+  },{capture:true,passive:false});
+  window.addEventListener('pointerup',e=>{const g=v127Gesture;if(!g||g.id!==e.pointerId)return;v127Gesture=null;if(g.active){e.preventDefault();e.stopImmediatePropagation();v127SuppressClick=Date.now()+400;notify('已选中范围，右键移动到文件夹');}},true);
+  window.addEventListener('pointercancel',()=>{v127Gesture=null;},true);window.addEventListener('blur',()=>{v127Gesture=null;});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){v127Gesture=null;v127TouchMode=null;v127TouchAnchor=null;}},true);
+  function v127MatrixPick(t,s=state.matrixSelection){
+    if(!t?.matrix||s?.id!==t.id||!insideActiveBoard(t.id))return null;
+    const a=tableAxes(t),nr=a.rowNames.length,nc=a.colNames.length,mode=s.kind==='range'?s.mode:s.kind;
+    const seq=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+    let rows,cols;
+    if(mode==='col'){rows=seq(1,nr);cols=s.kind==='range'?seq(s.c1,s.c2):[s.col];}
+    else if(mode==='row'){rows=s.kind==='range'?seq(s.r1,s.r2):[s.row];cols=seq(1,nc);}
+    else if(mode==='cell'){rows=s.kind==='range'?seq(s.r1,s.r2):[s.row];cols=s.kind==='range'?seq(s.c1,s.c2):[s.col];}
+    else return null;
+    if(!rows.length||!cols.length||rows.some(r=>!Number.isInteger(r)||r<1||r>nr)||cols.some(c=>!Number.isInteger(c)||c<1||c>nc))return null;
+    return {type:'matrixRange',tableId:t.id,boardId:activeBoard()?.id,mode,rows,cols,count:mode==='col'?cols.length:mode==='row'?rows.length:rows.length*cols.length,signature:JSON.stringify([t.text,t.matrix])};
+  }
+  function v127MatrixSlice(t,displayRows,displayCols){
+    const m=t.matrix,a=tableAxes(t),rows=a.trans?displayCols:displayRows,cols=a.trans?displayRows:displayCols;
+    const map=(list,old,fallback)=>[old?.[0]??fallback,...list.map(i=>i==null?fallback:old?.[i]??fallback)];
+    const richMap={};[0,...rows].forEach((r,ri)=>[0,...cols].forEach((c,ci)=>{if(r==null||c==null)return;const marks=m.richMap?.[r+','+c];if(marks?.length)richMap[ri+','+ci]=JSON.parse(JSON.stringify(marks));}));
+    return {...m,richMap,rowHeaders:rows.map(r=>r==null?'':m.rowHeaders[r-1]),colHeaders:cols.map(c=>c==null?'':m.colHeaders[c-1]),cells:rows.map(r=>cols.map(c=>r==null||c==null?'':m.cells[r-1][c-1])),
+      colWidthsNormal:map(cols,m.colWidthsNormal,MATRIX_CONTENT_WIDTH),colWidthsTranspose:map(rows,m.colWidthsTranspose,MATRIX_CONTENT_WIDTH),rowHeightsNormal:map(rows,m.rowHeightsNormal,0),rowHeightsTranspose:map(cols,m.rowHeightsTranspose,0)};
+  }
+  function v127MoveMatrix(pick,dest){
+    const t=topicById(pick.tableId);if(!t?.matrix||!insideActiveBoard(t.id)||JSON.stringify([t.text,t.matrix])!==pick.signature)throw Error('原表格已变化，请重新选取');
+    if(data.topics.length>=4000)throw Error('节点数量达到上限');
+    ensuredMatrixWidths(t);ensuredMatrixHeights(t);
+    const a=tableAxes(t),rows=a.rowNames.map((_,i)=>i+1),cols=a.colNames.map((_,i)=>i+1);
+    const fresh={id:makeId(),parentId:dest.rootId,text:t.text,kind:'matrix',matrix:v127MatrixSlice(t,pick.rows,pick.cols)};
+    fresh.matrix.colsExpanded=pick.cols.length>3;
+    if(pick.mode==='col'){const keep=cols.filter(c=>!pick.cols.includes(c));t.matrix=v127MatrixSlice(t,rows,keep.length?keep:[null]);}
+    else if(pick.mode==='row'){const keep=rows.filter(r=>!pick.rows.includes(r));t.matrix=v127MatrixSlice(t,keep.length?keep:[null],cols);}
+    else for(const r of pick.rows)for(const c of pick.cols){setTableValue(t,r,c,'');putMarks(t,r,c,[]);}
+    data.topics.push(fresh);return pick.count;
+  }
+  // Preserve range when opening its context menu (including readonly textarea targets).
+  document.addEventListener('contextmenu',e=>{
+    const field=e.target.closest('.matrix-cell-input[readonly]');if(!field)return;
+    const td=field.closest('td'),wrap=field.closest('.matrix-node'),t=topicById(wrap?.dataset.id);if(!td||!t)return;
+    const r=td.parentElement.rowIndex,c=td.cellIndex,s=state.matrixSelection;
+    if(!r&&!c)return;
+    const hit=s?.id===t.id&&s.kind==='range'&&r>=s.r1&&r<=s.r2&&c>=s.c1&&c<=s.c2;
+    if(!hit)return;
+    const pick=v127MatrixPick(t,s);if(!pick)return;e.preventDefault();e.stopImmediatePropagation();v121CloseContext();hideDeleteContext();hidePlanViewMenu();
+    const menu=document.createElement('div');menu.className='v121-context';const btn=document.createElement('button');btn.type='button';btn.textContent='移动所选 '+pick.count+' '+(pick.mode==='col'?'列':pick.mode==='row'?'行':'格')+' 到文件夹…';btn.onclick=()=>{v121CloseContext();v121Choose(pick);};menu.append(btn);document.body.append(menu);v121Context=menu;menu.style.left=Math.max(5,Math.min(e.clientX,innerWidth-menu.offsetWidth-5))+'px';menu.style.top=Math.max(5,Math.min(e.clientY,innerHeight-menu.offsetHeight-5))+'px';
+  },true);
+  // Right-click on a selected branch must not call selectInteractive and destroy the multi-selection.
+  document.addEventListener('contextmenu',e=>{
+    if(e.target.closest('input,textarea,[contenteditable],button,.v121-overlay,.plan-link-child'))return;
+    const mini=e.target.closest('.plan-mini-block[data-block-id]'),head=e.target.closest('th[data-v118-col]'),node=e.target.closest('.topic[data-id],.matrix-node[data-id],.plan-node[data-id],.quadrant-node[data-id],.drawing-node[data-id],.inline-outline-node[data-id]');let pick=null;
+    if(mini&&v54SelectedPlanBlocks.has(v54RefFromRow(mini))&&v54SelectedPlanBlocks.size>1){const entry=v54ByRef(v54RefFromRow(mini));if(entry)pick=v121MiniSelection(entry.owner,entry.key,entry.block);}
+    else if(head&&v118ColumnSelection.ids.size>1&&v118ColumnSelection.ids.has(head.dataset.v118Col)&&v118ColumnSelection.tableId===node?.dataset.id)pick=v121ColumnSelection(topicById(node.dataset.id),head.dataset.v118Col);
+    else if(node&&multiCopyIds.has(node.dataset.id)&&multiCopyIds.size>1)pick=v121TopicSelection();
+    if(!pick?.count)return;e.preventDefault();e.stopImmediatePropagation();v121CloseContext();hideDeleteContext();hidePlanBlockMenu();hidePlanViewMenu();
+    const menu=document.createElement('div');menu.className='v121-context';const action=document.createElement('button');action.type='button';action.textContent='移动所选 '+pick.count+' 项到文件夹…';action.onclick=()=>{v121CloseContext();v121Choose(pick);};menu.append(action);document.body.append(menu);v121Context=menu;menu.style.left=Math.max(5,Math.min(e.clientX,innerWidth-menu.offsetWidth-5))+'px';menu.style.top=Math.max(5,Math.min(e.clientY,innerHeight-menu.offsetHeight-5))+'px';
+  },true);
+  document.addEventListener('pointerdown',e=>{if(v121Context&&!v121Context.contains(e.target))v121CloseContext();},true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){v121Close();v121CloseContext();}else if(v121Dialog&&!e.target.closest('input,textarea,[contenteditable]'))e.stopImmediatePropagation();},true);
+  $('archiveMenuItem').addEventListener('click',e=>{e.stopPropagation();v121Open();});
+  $('contextArchiveNode').addEventListener('click',e=>{e.stopPropagation();const pick=v127MatrixPick(topicById(state.selected))||v121TopicSelection();hideDeleteContext();v121Choose(pick);});
+
   $('deleteContext').addEventListener('pointerdown',e=>e.stopPropagation());
   $('newBtn').addEventListener('click',createBoard);
   $('newBtn').textContent='新建画布';
