@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5">
 <meta name="theme-color" content="#333436">
-<title>DIY记录 V112</title>
+<title>DIY记录 V115</title>
 <style>
   :root {
     color-scheme: dark;
@@ -953,7 +953,7 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="apple-mobile-web-app-title" content="DIY记录">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.112">
+<meta name="app-build" content="1.0.115">
 
 <style>
 /* PWA 安装 / 更新提示，仅添加样式，不改变导图已有样式。 */
@@ -2227,6 +2227,35 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
 .topic.v110-topic-related{box-shadow:0 0 0 2px #6cb5f988;}
 </style>
 <style>
+/* V113: ordinary matrix long-text paint; the rich display owns layout, not the textarea. */
+.matrix-node .matrix-table, .v113-matrix-measure { -webkit-text-size-adjust:none; text-size-adjust:none; }
+.matrix-node .matrix-table td {vertical-align:top;}
+.matrix-node .matrix-table .matrix-cell-visual {
+  position:relative;inset:auto;z-index:auto;display:block;width:100%;height:auto;min-height:0;
+  overflow:visible;max-height:none;box-sizing:border-box;pointer-events:none;
+}
+.matrix-node .matrix-table textarea.matrix-cell-input {
+  position:absolute;inset:0;z-index:1;width:100%;height:100%!important;
+  box-sizing:border-box;min-height:0;margin:0;max-height:none;scrollbar-width:none;
+  -webkit-text-size-adjust:none;text-size-adjust:none;
+}
+.matrix-node .matrix-table textarea.matrix-cell-input[readonly] {opacity:0!important;}
+.matrix-node .matrix-table textarea.matrix-cell-input[readonly]::selection {background:transparent!important;}
+.matrix-node .matrix-table td.editing-cell {overflow:hidden;}
+@media(pointer:coarse){
+  .world {will-change:auto;}
+  /* Native editor paints its own text while active, eliminating overlapping text layers on Android.
+     Rich marks remain in data and the in-flow preview is restored on completion. */
+  .matrix-node .matrix-table td:has(textarea.matrix-cell-input:not([readonly])) .matrix-cell-visual {visibility:hidden;}
+  .matrix-node .matrix-table textarea.matrix-cell-input:not([readonly]) {
+    color:var(--matrix-ink,#222)!important;-webkit-text-fill-color:var(--matrix-ink,#222)!important;
+    background:transparent!important;
+  }
+  .matrix-node .matrix-table textarea.matrix-cell-input:not([readonly])::selection {
+    color:var(--matrix-ink,#222)!important;background:#48a4f077!important;
+  }
+}
+
 /* V112: preset management and gesture isolation */
 .rich-popover .rich-preset{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;}
 .rich-popover .v112-preset-grip{margin-left:auto;color:#a4adba;font-size:18px;flex:none;}
@@ -2238,7 +2267,10 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
 .plan-mini-block:not(.is-editing) .plan-mini-text,.plan-mini-block:not(.is-editing) .plan-mini-text *,.topic:not(.editing) .topic-text,.topic:not(.editing) .topic-text *{user-select:none!important;-webkit-user-select:none!important;}
 .plan-mini-block:not(.is-editing) .plan-mini-text{cursor:inherit;}
 </style>
-</head>
+<style>
+.plan-node.v115-year-plan .plan-table-live .plan-corner,.plan-node.v115-year-plan .plan-table-live tbody th.plan-category-summary-head{background:color-mix(in srgb,var(--matrix-bg,#fff) 65%,var(--matrix-ink,#333) 35%)!important;}
+.plan-node.v115-year-plan .plan-table-live th.v115-bound-month .plan-axis-target::after{content:' · 已关联';font-size:11px;font-weight:400;color:var(--blue,#238ee7);}
+</style></head>
 <body>
 <div class="app">
   <header class="topbar">
@@ -2273,6 +2305,7 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
         <button type="button" class="menu-entry" id="insertPictureItem">▧ 图片（插入到选中节点）</button>
         <button type="button" class="menu-entry" id="insertQuadrantItem">重要紧急四象限</button>
         <button type="button" class="menu-entry" id="insertWeeklyPlan">周计划横纵表格</button>
+        <button type="button" class="menu-entry" id="insertYearlyPlan">年计划横纵表格</button>
         <button type="button" class="menu-entry" id="insertMonthlyPlan">月计划横纵表格</button>
       </div>
     </div>
@@ -3244,7 +3277,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         // V85：月、周计划的分类表头都可以拆成独立小块；该专属单元格必须经过导入/保存校验。
         for(const c of categories){
           validKeys.add(c.id+'|__categoryMemo__');
-          if(p.periodKind!=='month')validKeys.add(c.id+'|__monthMemo__');
+          if(!['month','year'].includes(p.periodKind))validKeys.add(c.id+'|__monthMemo__');
         }
         const cells={};
         for(const [k,v] of Object.entries(p.cells))if(validKeys.has(k)&&typeof v==='string')cells[k]=v.slice(0,30000);
@@ -3273,7 +3306,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             }));
           }
         }
-        node.kind='plan';node.plan={periodKind:p.periodKind==='month'?'month':'week',
+        node.kind='plan';node.plan={periodKind:['year','month'].includes(p.periodKind)?p.periodKind:'week',
           layout:p.layout==='cards'?'cards':'table',group:p.group==='category'?'category':'date',
           categories,periods,cells,blockCells,richMap:readPlanRichMap(p.richMap,categories,periods,cells),
           // 行列宽高以 axisId 存储，排序切换后始终跟随原分类/日期。
@@ -3289,7 +3322,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                   categories.some(v=>v.id===cat)&&typeof wcat==='string'&&wcat.length<=100).slice(0,20))}])):{},
           monthRef:p.periodKind==='week'&&p.monthRef&&typeof p.monthRef.monthId==='string'&&typeof p.monthRef.periodId==='string'
             ?{monthId:p.monthRef.monthId.slice(0,100),periodId:p.monthRef.periodId.slice(0,100)}:null,
-          integratedMonthRef:p.periodKind!=='month'&&p.integratedMonthRef&&typeof p.integratedMonthRef.monthId==='string'
+          yearLinks:p.periodKind==='year'&&p.yearLinks&&typeof p.yearLinks==='object'&&!Array.isArray(p.yearLinks)?Object.fromEntries(Object.entries(p.yearLinks).filter(([pid,l])=>periods.some(v=>v.id===pid)&&l&&typeof l.monthId==='string'&&l.categoryMap&&typeof l.categoryMap==='object').slice(0,40).map(([pid,l])=>[pid,{monthId:l.monthId.slice(0,100),categoryMap:Object.fromEntries(Object.entries(l.categoryMap).filter(([yc,mc])=>categories.some(c=>c.id===yc)&&typeof mc==='string').slice(0,20))}])):{},
+          integratedMonthRef:!['month','year'].includes(p.periodKind)&&p.integratedMonthRef&&typeof p.integratedMonthRef.monthId==='string'
             ?{monthId:p.integratedMonthRef.monthId.slice(0,100),categoryMap:Object.fromEntries(Object.entries(p.integratedMonthRef.categoryMap||{}).filter(([wc,mc])=>categories.some(c=>c.id===wc)&&typeof mc==='string').slice(0,20))}:null};
         recoveredPlanGroups+=restorePlanGroupsToNode(node,p,options.restorePlanGroupShadow===true);
         if(p.groupSchemaVersion===57)node.plan.groupSchemaVersion=57;
@@ -3346,6 +3380,16 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       if(node.kind!=='plan'||node.plan.periodKind!=='week'||!node.plan.monthRef)continue;
       const ref=node.plan.monthRef,month=nodeLookup.get(ref.monthId);
       if(month?.plan?.weekLinks?.[ref.periodId]?.weekId!==node.id)node.plan.monthRef=null;
+    }
+    const yearMonthOwners=new Set();
+    for(const node of nodes){if(node.plan?.periodKind!=='year')continue;
+      for(const [pid,link] of Object.entries(node.plan.yearLinks||{})){
+        const month=nodeLookup.get(link.monthId);
+        if(month?.plan?.periodKind!=='month'||yearMonthOwners.has(month.id)){delete node.plan.yearLinks[pid];continue;}
+        const used=new Set();link.categoryMap=Object.fromEntries(Object.entries(link.categoryMap).filter(([yc,mc])=>{
+          if(!node.plan.categories.some(c=>c.id===yc)||!month.plan.categories.some(c=>c.id===mc)||used.has(mc))return false;used.add(mc);return true;
+        }));yearMonthOwners.add(month.id);
+      }
     }
     const roots = nodes.filter(n => n.parentId===null);
     if (roots.length!==1 || roots[0].id!==ROOT_ID) return null;
@@ -3734,7 +3778,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     }
   }
   function outlineTitle(t){
-    if(t.kind==='plan')return (t.text&&t.text!=='新主题'?t.text:(t.plan?.periodKind==='month'?'月计划':'周计划'));
+    if(t.kind==='plan')return (t.text&&t.text!=='新主题'?t.text:(t.plan?.periodKind==='year'?'年计划':t.plan?.periodKind==='month'?'月计划':'周计划'));
     if(t.kind==='matrix')return (t.text&&t.text!=='新主题'?t.text:'横纵表格');
     return String(t.text||'新主题');
   }
@@ -4320,6 +4364,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   }
   function switchBoard(id){
     if(!boards().some(b=>b.id===id)||activeBoard()?.id===id)return;
+    v114CancelBlockGestures();
     if(state.editing)endEditing(true);if(state.matrixEditing)settleMatrixEditor(true);settlePlanEditor();
     if(topicDrag||freeNodeDrag||freeWireDrag||axisDrag||columnResize||rowResize)return;
     if(expandedPlanId)closeExpandedPlan();
@@ -4360,10 +4405,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if(b.rootId===ROOT_ID){
       const protectedIds=new Set([ROOT_ID]);
       for(const other of remaining)for(const id of descendantsOf(other.rootId))protectedIds.add(id);
-      data.topics=data.topics.filter(n=>protectedIds.has(n.id));
+      v115BeforeDeleteTopics(new Set(data.topics.filter(n=>!protectedIds.has(n.id)).map(n=>n.id)));data.topics=data.topics.filter(n=>protectedIds.has(n.id));
       topicById(ROOT_ID).text='自由主题';
     }else{
-      const remove=descendantsOf(b.rootId);data.topics=data.topics.filter(n=>!remove.has(n.id));
+      const remove=descendantsOf(b.rootId);v115BeforeDeleteTopics(remove);data.topics=data.topics.filter(n=>!remove.has(n.id));
     }
     topicById(ROOT_ID).boards=remaining;
     if(state.activeBoardId===b.id)state.activeBoardId=remaining[0].id;
@@ -4424,9 +4469,33 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     return total>3&&t.matrix.colsExpanded!==true?3:total;
   }
   // 动态文字高度始终是下限，手动缩小不会裁剪已记录的长文本。
+  let v113MatrixMeasure=null;
+  function v113MatrixCellHeight(t,r,c,width){
+    if(!v113MatrixMeasure){
+      v113MatrixMeasure=document.createElement('div');
+      v113MatrixMeasure.className='v113-matrix-measure';
+      v113MatrixMeasure.setAttribute('aria-hidden','true');
+      Object.assign(v113MatrixMeasure.style,{
+        position:'absolute',left:'-100000px',top:'0',visibility:'hidden',pointerEvents:'none',
+        whiteSpace:'pre-wrap',overflowWrap:'anywhere',wordBreak:'break-word',
+        fontFamily:getComputedStyle(document.body).fontFamily,fontSize:'15px',lineHeight:'1.5',
+        boxSizing:'border-box',height:'auto',overflow:'visible'
+      });
+      document.body.append(v113MatrixMeasure);
+    }
+    const probe=v113MatrixMeasure, header=r===0||c===0;
+    probe.style.width=Math.max(1,width-2)+'px';
+    probe.style.fontWeight=header?'650':'500';
+    probe.style.padding=r===0&&c===3&&tableAxes(t).colNames.length>3?'10px 34px 10px 12px':'10px 12px';
+    const value=String(tableValue(t,r,c)||'');
+    renderMarkedText(probe,value,activeMarks(t,r,c),'输入内容');
+    // Keep explicit trailing blank lines and provide a small rounding allowance at fractional zoom.
+    probe.append(document.createTextNode('\u200b'));
+    return Math.ceil(probe.getBoundingClientRect().height)+8;
+  }
   function matrixAutoRowHeight(t,r,widths){
     let height=r===0?MATRIX_MIN_HEAD_HEIGHT:MATRIX_MIN_ROW_HEIGHT;
-    for(let c=0;c<widths.length;c++)height=Math.max(height,measureCellHeight(tableValue(t,r,c),widths[c],r===0||c===0));
+    for(let c=0;c<widths.length;c++)height=Math.max(height,v113MatrixCellHeight(t,r,c,widths[c]));
     return height;
   }
   function getMatrixMetrics(t){
@@ -4623,7 +4692,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       }
       for(const row of axes.rows){
         const cat=group==='date'?row:col,period=group==='date'?col:row;
-        const slot=period.id===MONTH_MEMO_PERIOD.id?integratedMonthSlot(t,cat):{owner:t,cat,period};
+        const slot=period.id===MONTH_MEMO_PERIOD.id?integratedMonthSlot(t,cat):planPeriodSlot(t,cat,period);
         widths[j+1]=Math.max(widths[j+1],desiredCellWidth(slot.owner,planCellKey(slot.cat,slot.period)));
       }
     }
@@ -4659,7 +4728,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         const col=axes.cols[c];
         const cat=group==='date'?row:col,period=group==='date'?col:row;
         // 内容高度由“可见节点”决定，折叠的子节点不再占表格行高。
-        const slot=period.id===MONTH_MEMO_PERIOD.id?integratedMonthSlot(t,cat):{owner:t,cat,period};
+        const slot=period.id===MONTH_MEMO_PERIOD.id?integratedMonthSlot(t,cat):planPeriodSlot(t,cat,period);
         const key=planCellKey(slot.cat,slot.period);
         autoHeight=Math.max(autoHeight,planBlockAutoHeight(slot.owner,key,widths[c+1],period.id===MONTH_MEMO_PERIOD.id));
         if(planVisibleBlockInfo(slot.owner,key).hasHiddenChildren)rowFolded=true;
@@ -5342,6 +5411,17 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if(!node||node.kind!=='matrix')return;
     if(!commit)setTableValue(node,ed.row,ed.col,ed.original);
     const updated=tableValue(node,ed.row,ed.col);
+    // Explicitly settle the actual editor, even when selection changes without a blur event.
+    const wrap=[...topicLayer.children].find(el=>el.dataset.id===ed.id);
+    const td=wrap?.querySelectorAll('tbody tr')[ed.row]?.children[ed.col];
+    const field=td?.querySelector('.matrix-cell-input');
+    if(field){
+      field.readOnly=true;field.value=updated;field.scrollTop=0;field.scrollLeft=0;
+      field.setSelectionRange(0,0);td.classList.remove('editing-cell');
+      const visual=td.querySelector('.matrix-cell-visual');
+      if(visual)renderMarkedText(visual,updated,activeMarks(node,ed.row,ed.col),ed.row===0&&ed.col===0?'主题':ed.row===0?'标签 '+ed.col:ed.col===0?'分支主题 '+ed.row:'输入内容');
+    }
+    scheduleMatrixReflow();
     if(commit&&updated!==ed.original){
       scheduleSave('编辑横纵表格 · '+(updated||'空白单元格').slice(0,18));
     }else persist();
@@ -5721,7 +5801,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     const weeks=['第1周','第2周','第3周','第4周','第5周'];
     return {periodKind:kind,layout:'table',group:'date',
       categories:['分类1','分类2','分类3'].map((name,i)=>({id:'c'+i,name})),
-      periods:(kind==='month'?weeks:days).map((name,i)=>({id:'p'+i,name})),cells:{},richMap:{},
+      periods:(kind==='year'?Array.from({length:12},(_,i)=>(i+1)+'月'):kind==='month'?weeks:days).map((name,i)=>({id:'p'+i,name})),cells:{},richMap:{},
       colSizes:{date:{},category:{}},rowSizes:{date:{},category:{}}};
   }
   function insertPlan(kind){
@@ -5730,7 +5810,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     settlePlanEditor();
     const selected=topicById(state.selected);
     const parent=selected?.kind==='plan'?(selected.parentId||activeRootId()):(selected?.id||activeRootId());
-    const t={id:makeId(),parentId:parent,text:kind==='month'?'月计划':'周计划',kind:'plan',plan:createPlanData(kind)};
+    const t={id:makeId(),parentId:parent,text:kind==='year'?'年计划':kind==='month'?'月计划':'周计划',kind:'plan',plan:createPlanData(kind)};
     data.topics.splice(subtreeLastIndex(parent)+1,0,t);
     state.selected=t.id;state.matrixSelection=null;
     scheduleSave('插入计划横纵表格 · '+t.text);render();
@@ -6041,6 +6121,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if(!confirm('删除「'+name+'」以及该行/列所有事项？'))return;
     // 删除绑定周次前解除链接；删除绑定分类时只清理映射，不删除另一张表的原数据。
     if(axis==='periods'&&t.plan.periodKind==='month')unlinkMonthPeriod(t,id);
+    if(t.plan.periodKind==='year'){if(axis==='periods')unlinkYearMonth(t,id);else for(const l of Object.values(t.plan.yearLinks||{}))delete l.categoryMap[id];}
+    if(axis==='categories'&&t.plan.periodKind==='month'){const b=yearBindingForMonth(t);if(b)for(const [yc,mc] of Object.entries(b.link.categoryMap))if(mc===id){copyPlanCell(t,mc+'|__categoryMemo__',b.year,yc+'|'+b.period.id);delete b.link.categoryMap[yc];}}
     if(axis==='categories'){
       if(t.plan.periodKind==='month'){
         for(const p of t.plan.periods){const b=monthWeekBinding(t,p.id);if(b)delete b.link.categoryMap[id];}
@@ -7431,6 +7513,9 @@ function toggleDoc35Plan(owner,key,block){
       for(const property of from)to.setProperty(property,from.getPropertyValue(property));
       clones[i].removeAttribute('id');
       clones[i].removeAttribute('tabindex');
+      // V114: visual copies are never eligible for real node selection or drop lookup.
+      for(const attr of [...clones[i].attributes])if(attr.name.startsWith('data-'))clones[i].removeAttribute(attr.name);
+      clones[i].removeAttribute('title');
       to.setProperty('pointer-events','none','important');
     }
     // 先取得克隆，再让原位置变成半透明占位；样式来自拖动前的真实外观。
@@ -7438,6 +7523,7 @@ function toggleDoc35Plan(owner,key,block){
     const scale=localWidth?rect.width/localWidth:1;
     const localHeight=scale?rect.height/scale:(source.offsetHeight||rect.height);
     ghost.setAttribute('aria-hidden','true');
+    ghost.inert=true;
     ghost.classList.add('diy-exact-block-ghost');
     ghost.style.setProperty('position','fixed','important');
     ghost.style.setProperty('box-sizing','border-box','important');
@@ -7455,7 +7541,7 @@ function toggleDoc35Plan(owner,key,block){
     ghost.style.setProperty('z-index','99999','important');
     const result={element:ghost,offsetX:grabX-rect.left,offsetY:grabY-rect.top};
     document.body.append(ghost);
-    moveExactBlockDragGhost(ghost,grabX,grabY,result.offsetX,result.offsetY);
+    try{moveExactBlockDragGhost(ghost,grabX,grabY,result.offsetX,result.offsetY);}catch(err){ghost.remove();throw err;}
     return result;
   }
   function moveExactBlockDragGhost(ghost,pointerX,pointerY,offsetX,offsetY){
@@ -7583,6 +7669,7 @@ function toggleDoc35Plan(owner,key,block){
     window.removeEventListener('pointerup',d.onUp,true);
     window.removeEventListener('pointercancel',d.onCancel,true);
     if(d.frame)cancelAnimationFrame(d.frame);
+    v114ReleaseCapture(d.row,d.pointerId);
     d.lastGhostRect=d.ghost?.getBoundingClientRect();
     d.ghost?.remove();clearPlanGroupWire();d.row.classList.remove('plan-mini-dragging');clearPlanMiniDropHint();clearQuadrantDropHints();
     topicLayer.querySelectorAll('.drop-child,.drop-before,.drop-after').forEach(el=>el.classList.remove('drop-child','drop-before','drop-after'));
@@ -7679,6 +7766,7 @@ function toggleDoc35Plan(owner,key,block){
     const begin=()=>{
       if(planMiniDrag!==d||anySurfacePinch||!row.isConnected)return;
       d.active=true;planMiniIgnoreClickUntil=Date.now()+750;
+      v114Capture(row,d.pointerId);
       const preview=makeExactBlockDragGhost(row,d.startX,d.startY);
       d.ghost=preview.element;d.ghostOffsetX=preview.offsetX;d.ghostOffsetY=preview.offsetY;
       row.classList.add('plan-mini-dragging');
@@ -7686,6 +7774,7 @@ function toggleDoc35Plan(owner,key,block){
       // 靠近画布边缘继续长按拖动时缓慢平移画布，方便拖入屏幕外的日期/分类格。
       const edgePan=()=>{
         if(planMiniDrag!==d||!d.active)return;
+        if(!row.isConnected){cancelPlanMiniDrag();return;}
         if(d.hasMoved){
           const r=stage.getBoundingClientRect(),pad=48;
           if(d.x>=r.left&&d.x<=r.right&&d.y>=r.top&&d.y<=r.bottom){
@@ -7812,9 +7901,14 @@ function toggleDoc35Plan(owner,key,block){
     };
     d.onUp=ev=>{
       if(ev.pointerId!==d.pointerId)return;
-      if(d.active){d.x=ev.clientX;d.y=ev.clientY;reposition();if(ev.cancelable)ev.preventDefault();ev.stopPropagation();planMiniIgnoreClickUntil=Date.now()+700;}
-      endPlanMiniDrag(true);
-      settleRemoteAfterDrag();
+      let commit=false;
+      try{
+        if(d.active){d.x=ev.clientX;d.y=ev.clientY;reposition();if(ev.cancelable)ev.preventDefault();ev.stopPropagation();planMiniIgnoreClickUntil=Date.now()+700;}
+        commit=true;
+      }finally{
+        if(planMiniDrag===d)endPlanMiniDrag(commit);
+        settleRemoteAfterDrag();
+      }
     };
     d.onCancel=ev=>{if(ev.pointerId===d.pointerId)endPlanMiniDrag(false);};
     window.addEventListener('pointermove',d.onMove,true);
@@ -8158,9 +8252,71 @@ function toggleDoc35Plan(owner,key,block){
     requestAnimationFrame(()=>{if(wrap.isConnected)refreshPlanBlockHighlights();});
     return wrap;
   }
+  // V115: 年表月份与独立月表的分类事项共用真实 owner/key/ID。
+  function yearMonthBinding(year,pid){
+    if(year?.plan?.periodKind!=='year')return null;
+    const link=year.plan.yearLinks?.[pid],month=link&&topicById(link.monthId);
+    return month?.plan?.periodKind==='month'?{year,month,link,period:year.plan.periods.find(p=>p.id===pid)}:null;
+  }
+  function yearBindingForMonth(month){
+    for(const year of data.topics.filter(t=>t.plan?.periodKind==='year'))for(const pid of Object.keys(year.plan.yearLinks||{})){
+      const b=yearMonthBinding(year,pid);if(b?.month.id===month.id)return b;
+    }return null;
+  }
+  function planPeriodSlot(t,cat,period){
+    const b=yearMonthBinding(t,period.id),mc=b?.month.plan.categories.find(c=>c.id===b.link.categoryMap[cat.id]);
+    return mc?{...planCategoryHeaderSlot(b.month,mc),linked:true}:{owner:t,cat,period,linked:false};
+  }
+  function bindYearMonth(year,pid,month){
+    settlePlanEditor();
+    if(year?.plan?.periodKind!=='year'||month?.plan?.periodKind!=='month'||!year.plan.periods.some(p=>p.id===pid))return false;
+    const prior=yearBindingForMonth(month),occupied=yearMonthBinding(year,pid);
+    if(prior&&(prior.year.id!==year.id||prior.period.id!==pid)||occupied&&occupied.month.id!==month.id){notify('请先解除已有的年月关联');return false;}
+    if(occupied){notify('已关联此月计划');return true;}
+    const map=matchPlanCategories(year,month),pairs=[];
+    if(!Object.keys(map).length){notify('没有对应分类');return false;}
+    for(const [yc,mc] of Object.entries(map)){
+      const yk=yc+'|'+pid,mk=mc+'|__categoryMemo__',cat=month.plan.categories.find(c=>c.id===mc);
+      const ys=planBlockList(year,yk),ms=planBlockList(month,mk);
+      const seed=ms.length===1&&ms[0].text===cat.name&&!ms[0].linkId&&Object.keys(ms[0]).every(k=>['id','text','linkId'].includes(k));
+      if(ys.length&&ms.length&&!seed){notify('对应分类两边均有内容，请先合并或清空其中一边，避免覆盖节点');return false;}
+      pairs.push({yk,mk,ys,ms,cat,seed});
+    }
+    if(!confirm('按同名分类优先、其余按行序对应，共 '+pairs.length+' 个分类。确认共享？'))return false;
+    for(const {yk,mk,ys,ms,cat,seed} of pairs){
+      if(ys.length){month.plan.blockCells[mk]=ys;planSyncCellTextFromBlocks(month,mk,false);putPlanMarks(month,planCellMarkKey(mk),planMarks(year,planCellMarkKey(yk)));}
+      else if(!ms.length){ // retain the month header's normal initial category label
+        delete month.plan.blockCells[mk];if(!Object.hasOwn(month.plan.cells,mk))planCategoryHeaderSlot(month,cat);
+      }
+      delete year.plan.blockCells[yk];delete year.plan.cells[yk];delete year.plan.richMap?.[planCellMarkKey(yk)];
+    }
+    year.plan.yearLinks||={};year.plan.yearLinks[pid]={monthId:month.id,categoryMap:map};
+    scheduleSave('年月计划共享');render();notify('已关联：月计划事项双向共享');return true;
+  }
+  function unlinkYearMonth(year,pid){
+    const b=yearMonthBinding(year,pid);if(!b)return false;
+    for(const [yc,mc] of Object.entries(b.link.categoryMap))copyPlanCell(b.month,mc+'|__categoryMemo__',year,yc+'|'+pid);
+    delete year.plan.yearLinks[pid];return true;
+  }
+  function v115BeforeDeleteTopics(ids){
+    for(const year of data.topics.filter(t=>t.plan?.periodKind==='year'&&!ids.has(t.id)))for(const [pid,l] of Object.entries(year.plan.yearLinks||{}))if(ids.has(l.monthId))unlinkYearMonth(year,pid);
+  }
+  function openYearMonthPicker(source,pid,x,y){
+    hidePlanViewMenu();settlePlanEditor();const menu=document.createElement('div');menu.className='plan-view-menu';menu.style.maxHeight='85dvh';menu.style.overflowY='auto';
+    const title=document.createElement('div');title.className='plan-view-menu-caption';title.textContent='关联年 / 月计划（共享月计划分类事项）';menu.append(title);
+    const add=(label,fn)=>menu.append(makePlanButton(label,()=>{hidePlanViewMenu();fn();},label,'plan-linked-item'));
+    const bound=source.plan.periodKind==='year'?yearMonthBinding(source,pid):yearBindingForMonth(source);
+    if(bound)add('× 解除 '+bound.period.name+' ↔ '+bound.month.text,()=>{if(confirm('解除后两边分别保留当前内容？')){unlinkYearMonth(bound.year,bound.period.id);scheduleSave('解除年月关联');render();}});
+    if(source.plan.periodKind==='year'){
+      for(const m of data.topics.filter(t=>t.plan?.periodKind==='month')){const old=yearBindingForMonth(m);if(old&&(old.year.id!==source.id||old.period.id!==pid))continue;add((bound?.month.id===m.id?'✓ ':'＋ ')+m.text+' · '+m.id.slice(-5),()=>bindYearMonth(source,pid,m));}
+    }else for(const y of data.topics.filter(t=>t.plan?.periodKind==='year'))for(const p of y.plan.periods){const old=yearMonthBinding(y,p.id);if(old&&old.month.id!==source.id)continue;add(y.text+' · '+y.id.slice(-5)+' / '+p.name,()=>bindYearMonth(y,p.id,source));}
+    if(menu.children.length===1){const msg=document.createElement('div');msg.textContent='请先插入另一张计划表，或解除已占用的关联';menu.append(msg);}
+    add('← 返回',()=>openPlanViewMenu(source,x,y));document.body.append(menu);planViewMenu=menu;const rect=menu.getBoundingClientRect();menu.style.left=Math.max(8,Math.min(x,innerWidth-rect.width-8))+'px';menu.style.top=Math.max(8,Math.min(y,innerHeight-rect.height-8))+'px';
+  }
   function planNote(t,cat,period,width=null){
-    const key=planCellKey(cat,period);
-    return renderPlanBlockCell(t,key,period.name+' · '+cat.name+' 事项',false,{planId:t.id,categoryId:cat.id,role:'progress',columnWidth:width});
+    const slot=planPeriodSlot(t,cat,period),key=planCellKey(slot.cat,slot.period);
+    const el=renderPlanBlockCell(slot.owner,key,period.name+' · '+cat.name+' 事项',false,{planId:t.id,categoryId:cat.id,role:'progress',columnWidth:width});
+    if(slot.linked)el.title='与独立月计划共享同一事项';return el;
   }
   function planLinkedMonthNote(month,cat,period,width=null){return planNote(month,cat,period,width);}
   function planCategoryHeaderMemo(t,cat,width=200){
@@ -8169,7 +8325,7 @@ function toggleDoc35Plan(owner,key,block){
     const wrap=document.createElement('div');wrap.className='plan-linked-week-memo plan-category-memo';
     wrap.dataset.weekCategoryId=cat.id;wrap.dataset.planCategoryId=cat.id;
     const key=planCellKey(slot.cat,slot.period);
-    const area=renderPlanBlockCell(slot.owner,key,(t.plan.periodKind==='month'?'月计划':'周计划')+'分类 · '+cat.name,true,
+    const area=renderPlanBlockCell(slot.owner,key,(t.plan.periodKind==='year'?'年计划':t.plan.periodKind==='month'?'月计划':'周计划')+'分类 · '+cat.name,true,
       {planId:t.id,categoryId:cat.id,role:'category',columnWidth:width});
     area.classList.add('linked-note');wrap.append(area);
     wrap.title=slot.linked?'分类事项 · 与月计划对应周格共享':'分类表头 · 可独立新增、编辑、删除、拖动并关联其他小块';
@@ -8194,7 +8350,12 @@ function toggleDoc35Plan(owner,key,block){
     const separator=document.createElement('div');separator.className='plan-menu-divider';menu.append(separator);
     const sub=document.createElement('div');sub.className='plan-menu-subtitle';sub.textContent='关联月 / 周计划（仅共享分类事项）';menu.append(sub);
     const add=(text,action)=>menu.append(makePlanButton(text,()=>{hidePlanViewMenu();action();},text,'plan-linked-item'));
-    if(t.plan.periodKind==='month'){
+    menu.style.maxHeight='85dvh';menu.style.overflowY='auto';
+    if(t.plan.periodKind==='year'){
+      sub.textContent='关联年 / 月计划（共享分类事项）';
+      for(const period of t.plan.periods){const b=yearMonthBinding(t,period.id);add((b?'✓ ':'＋ ')+period.name+' · '+(b?b.month.text:'选择月计划'),()=>openYearMonthPicker(t,period.id,x,y));}
+    }else if(t.plan.periodKind==='month'){
+      const yb=yearBindingForMonth(t);add(yb?'✓ 年计划 · '+yb.period.name:'＋ 选择年计划与月份',()=>openYearMonthPicker(t,null,x,y));
       const candidates=data.topics.filter(n=>n.kind==='plan'&&n.plan?.periodKind==='week');
       for(const period of t.plan.periods){
         const b=monthWeekBinding(t,period.id);
@@ -8577,7 +8738,7 @@ function toggleDoc35Plan(owner,key,block){
     const values=[String(header||'')];
     for(const row of planDisplayAxes(t).rows){
       const cat=t.plan.group==='date'?row:column,period=t.plan.group==='date'?column:row;
-      values.push(String(planValue(t,planCellKey(cat,period))||''));
+      const slot=period.id===MONTH_MEMO_PERIOD.id?integratedMonthSlot(t,cat):planPeriodSlot(t,cat,period);values.push(String(planValue(slot.owner,planCellKey(slot.cat,slot.period))||''));
     }
     return {label:column.name,index:index+2+(hasIntegratedMonth(t)&&t.plan.group==='date'?1:0),values};
   }
@@ -8607,12 +8768,14 @@ function toggleDoc35Plan(owner,key,block){
     // 浏览器禁止系统剪贴板写入时，不虚报复制成功。
     notify(copied?'已复制「'+snapshot.label+'」整列，共 '+(snapshot.values.length-1)+' 格':'系统拒绝剪贴板访问，请使用 HTTPS 或允许剪贴板权限');
   }
+  function axesPeriodColumn(t,column){return planAxes(t).colAxis==='periods'&&t.plan.periods.some(p=>p.id===column.id);}
   function v100OpenPlanColumnMenu(t,column,x,y){
     hideDeleteContext();hidePlanViewMenu();
     const snapshot=v100PlanColumnSnapshot(t,column);if(!snapshot)return;
     const menu=document.createElement('div');menu.className='plan-view-menu matrix-axis-copy-menu';menu.setAttribute('role','menu');
     const title=document.createElement('div');title.className='plan-view-menu-caption';
     title.textContent='第 '+snapshot.index+' 列 · '+column.name;menu.append(title);
+    if(t.plan.periodKind==='year'&&axesPeriodColumn(t,column)){const b=yearMonthBinding(t,column.id);menu.append(makePlanButton(b?'✓ '+b.month.text+' · 管理关联':'＋ 关联月计划',()=>{hidePlanViewMenu();openYearMonthPicker(t,column.id,x,y);}));}
     if(column.id!==MONTH_MEMO_PERIOD.id)menu.append(makePlanButton('＋ 在此列后插入新列',()=>{hidePlanViewMenu();planAddAxis(t,planAxes(t).colAxis,column.id);}));
     else {const hint=document.createElement('div');hint.className='plan-menu-subtitle';hint.textContent='月计划、周计划为固定共享列；从周计划列后插入普通列。';menu.append(hint);}
     menu.append(makePlanButton('复制整列',()=>{hidePlanViewMenu();void v100CopyPlanColumn(t,column);},
@@ -8878,13 +9041,14 @@ function toggleDoc35Plan(owner,key,block){
     });
     const body=document.createElement('div');body.className='plan-scroll';
     const table=document.createElement('table');table.className='plan-table plan-table-live';
-    table.setAttribute('aria-label',plan.periodKind==='month'?'月计划横纵表格':'周计划横纵表格');
+    table.setAttribute('aria-label',plan.periodKind==='year'?'年计划横纵表格':plan.periodKind==='month'?'月计划横纵表格':'周计划横纵表格');if(plan.periodKind==='year')wrap.classList.add('v115-year-plan');
     const cg=document.createElement('colgroup');
     for(const width of d.widths){const col=document.createElement('col');col.style.width=width+'px';cg.append(col);}
     table.append(cg);
     const thead=document.createElement('thead');const head=document.createElement('tr');head.style.height=d.heights[0]+'px';
     const corner=document.createElement('th');corner.className='plan-corner';
     const cornerLabel=document.createElement('span');cornerLabel.textContent=byDate?(plan.periodKind==='month'?'分类 / 周':'分类 / 日期'):(plan.periodKind==='month'?'周 / 分类':'日期 / 分类');
+    if(plan.periodKind==='year')cornerLabel.textContent='年计划';
     corner.append(cornerLabel);corner.title='在这里右键：切换横纵';
     corner.title='拖动整张计划表；右键或手机静止长按：切换横纵';
     corner.addEventListener('pointerdown',e=>{
@@ -8921,7 +9085,7 @@ function toggleDoc35Plan(owner,key,block){
         th.classList.add('plan-category-summary-head');
         th.append(planCategoryHeaderMemo(t,col,d.widths[axes.cols.indexOf(col)+1+offset]));
         registerPlanMiniDropCell(th);
-      }else th.append(makePlanAxisLabel(t,axes.colAxis,col,'span'));
+      }else {th.append(makePlanAxisLabel(t,axes.colAxis,col,'span'));if(yearMonthBinding(t,col.id)){th.classList.add('v115-bound-month');th.dataset.yearMonthBound='true';}}
       if(axes.colAxis==='categories')attachPlanCategoryControls(t,col,th);
       v100AttachPlanColumnHold(th,t,col);
       // Always anchor the tiny toggle on the trailing edge of the third column,
@@ -9146,12 +9310,14 @@ function toggleDoc35Plan(owner,key,block){
     const begin=()=>{
       if(quadrantDrag!==d||!chip.isConnected||anySurfacePinch)return;
       d.active=true;planMiniIgnoreClickUntil=Date.now()+700;
+      v114Capture(chip,d.pointerId);
       const preview=makeExactBlockDragGhost(chip,d.startX,d.startY);
       d.ghost=preview.element;d.ghostOffsetX=preview.offsetX;d.ghostOffsetY=preview.offsetY;
       chip.classList.add('quadrant-moving');moveVisual();
       // 与计划拖动一样，边缘处可自动平移导图到屏幕外的格子。
       const frame=()=>{
         if(quadrantDrag!==d||!d.active)return;
+        if(!chip.isConnected){cleanup();return;}
         if(d.hasMoved){const r=stage.getBoundingClientRect(),pad=46;
           const dx=d.x<r.left+pad?Math.min(10,(r.left+pad-d.x)*.2):d.x>r.right-pad?-Math.min(10,(d.x-(r.right-pad))*.2):0;
           const dy=d.y<r.top+pad?Math.min(10,(r.top+pad-d.y)*.2):d.y>r.bottom-pad?-Math.min(10,(d.y-(r.bottom-pad))*.2):0;
@@ -9178,7 +9344,9 @@ function toggleDoc35Plan(owner,key,block){
       }
     };
     const cleanup=()=>{
+      if(quadrantDrag!==d)return;
       clearTimeout(d.timer);if(d.frame)cancelAnimationFrame(d.frame);
+      v114ReleaseCapture(chip,d.pointerId);
       window.removeEventListener('pointermove',onMove,true);window.removeEventListener('pointerup',onUp,true);window.removeEventListener('pointercancel',onCancel,true);
       d.ghost?.remove();d.chip.classList.remove('quadrant-moving');quadrantDrag=null;clearQuadrantDropHints();clearPlanMiniDropHint();
     };
@@ -9208,6 +9376,7 @@ function toggleDoc35Plan(owner,key,block){
     };
     const onCancel=ev=>{if(ev.pointerId===d.pointerId)cleanup();};
     window.addEventListener('pointermove',onMove,true);window.addEventListener('pointerup',onUp,true);window.addEventListener('pointercancel',onCancel,true);
+    d.cancel=cleanup;
     d.timer=setTimeout(begin,e.pointerType==='touch'?430:420);
   }
   function renderQuadrantNode(t,p){
@@ -9515,6 +9684,7 @@ function toggleDoc35Plan(owner,key,block){
     data.topics=remaining;return true;
   }
   function settleRemoteAfterDrag(){
+    if(planMiniDrag||quadrantDrag||v54GroupDrag)return;
     if(!cloud.externalRow||cloud.sending||state.editing||state.matrixEditing||inlineEditing||inlineDragging?.active||freeNodeDrag||freeWireDrag||topicDrag||axisDrag||columnResize||rowResize)return;
     const row=cloud.externalRow;cloud.externalRow=null;
     if(Number(row.revision)>Number(cloud.revision)){
@@ -11649,6 +11819,8 @@ function toggleDoc35Plan(owner,key,block){
     }
   }
   function render() {
+    // A full render replaces the source DOM. Never keep its drag gesture alive.
+    v114CancelBlockGestures();
     v110WireObserver?.disconnect();
     ensureBoardValid();
     v98ClearDrawingOverlay();
@@ -11940,7 +12112,7 @@ function toggleDoc35Plan(owner,key,block){
     while(changed){changed=false;for(const t of data.topics)if(t.parentId&&descendants.has(t.parentId)&&!descendants.has(t.id)){descendants.add(t.id);changed=true;}}
     // 单个主题直接删除；若附带下级主题，则先确认，防止误删整条分支。
     if(descendants.size>1&&!confirm(`删除“${n.text}”及它的 ${descendants.size-1} 个子主题吗？`))return;
-    data.topics=data.topics.filter(n=>!descendants.has(n.id));state.selected=n.parentId;state.matrixSelection=null;state.editing=null;
+    v115BeforeDeleteTopics(descendants);data.topics=data.topics.filter(n=>!descendants.has(n.id));state.selected=n.parentId;state.matrixSelection=null;state.editing=null;
     scheduleSave('删除主题 · '+n.text.slice(0,28));render();
   }
   function applyTransform() {
@@ -12264,7 +12436,7 @@ function toggleDoc35Plan(owner,key,block){
           const sh=getShadow(id);
           if(sh&&sameTopics(sh.topics,row.topics))return;
         }
-        if(state.editing||state.matrixEditing||state.planEditing||document.body.classList.contains('plan-is-dragging')||document.body.classList.contains('plan-resize-active')||planMiniDrag||topicDrag?.moved||freeNodeDrag||freeWireDrag||axisDrag?.moved||columnResize||rowResize||boardTabDrag||outlineDrag?.active||outlineRenaming||inlineEditing||inlineDragging?.active){
+        if(state.editing||state.matrixEditing||state.planEditing||document.body.classList.contains('plan-is-dragging')||document.body.classList.contains('plan-resize-active')||planMiniDrag||quadrantDrag||v54GroupDrag||topicDrag?.moved||freeNodeDrag||freeWireDrag||axisDrag?.moved||columnResize||rowResize||boardTabDrag||outlineDrag?.active||outlineRenaming||inlineEditing||inlineDragging?.active){
           // 编辑或拖动期间不替换 DOM，也不弹窗抢焦点；结束编辑后再处理新版。
           if(!cloud.externalRow||Number(row.revision)>Number(cloud.externalRow.revision))cloud.externalRow=row;
           return;
@@ -12372,7 +12544,7 @@ function toggleDoc35Plan(owner,key,block){
   $('cloudUseRemote').addEventListener('click',()=>void useRemote());
   $('cloudUseLocal').addEventListener('click',()=>void useLocal());
   // V107: one recovery loop for startup, foreground, bfcache and changing networks.
-  function v107CloudBusy(){return cloud.sending||state.editing||state.matrixEditing||state.planEditing||quadrantEditing||doc35Active&&doc35Saving||document.body.classList.contains('plan-is-dragging')||document.body.classList.contains('plan-resize-active')||document.querySelector('.plan-mini-resizer.resizing,.topic-resize-handle.dragging')||topicDrag||freeNodeDrag||freeWireDrag||axisDrag||columnResize||rowResize||boardTabDrag||outlineDrag?.active||outlineRenaming||inlineEditing||inlineDragging?.active;}
+  function v107CloudBusy(){return planMiniDrag||quadrantDrag||v54GroupDrag||cloud.sending||state.editing||state.matrixEditing||state.planEditing||quadrantEditing||doc35Active&&doc35Saving||document.body.classList.contains('plan-is-dragging')||document.body.classList.contains('plan-resize-active')||document.querySelector('.plan-mini-resizer.resizing,.topic-resize-handle.dragging')||topicDrag||freeNodeDrag||freeWireDrag||axisDrag||columnResize||rowResize||boardTabDrag||outlineDrag?.active||outlineRenaming||inlineEditing||inlineDragging?.active;}
   function v107WakeCloud(force=false){
     if(!navigator.onLine||document.hidden||v107Connecting||v107Opening||v107CloudBusy()||cloud.conflict)return;
     if(v107WakePromise)return v107WakePromise;
@@ -12914,7 +13086,7 @@ function toggleDoc35Plan(owner,key,block){
     if(e.cancelable)e.preventDefault();e.stopPropagation();
     if(!d.active&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<5)return;
     if(!d.active){
-      d.active=true;const ghost=makeExactBlockDragGhost(d.row,d.x,d.y);
+      d.active=true;v114Capture(d.row,d.pointerId);const ghost=makeExactBlockDragGhost(d.row,d.x,d.y);
       d.ghost=ghost.element;d.offsetX=ghost.offsetX;d.offsetY=ghost.offsetY;
       d.badge=document.createElement('div');d.badge.className='v54-count-badge';
       d.badge.textContent='×'+d.count;document.body.append(d.badge);
@@ -12941,6 +13113,7 @@ function toggleDoc35Plan(owner,key,block){
   function v54FinishDrag(e,commit=false){
     const d=v54GroupDrag;if(!d||e.pointerId!==d.pointerId)return;
     v54GroupDrag=null;
+    v114ReleaseCapture(d.row,d.pointerId);
     window.removeEventListener('pointermove',v54DragMove,true);
     window.removeEventListener('pointerup',v54DragEnd,true);
     window.removeEventListener('pointercancel',v54DragCancel,true);
@@ -12969,6 +13142,54 @@ function toggleDoc35Plan(owner,key,block){
     if(Date.now()<v54PlanIgnoreClickUntil&&e.target.closest('.plan-mini-block')&&!e.target.closest('button')){
       e.preventDefault();e.stopImmediatePropagation();
     }
+  },true);
+
+  // V114: exact block previews are body-level DOM, not persisted nodes.
+  // Cancel only unfinished gestures; an ordinary pointerup still uses its own drop handler.
+  function v114Capture(el,id){try{el.setPointerCapture(id);}catch{}}
+  function v114ReleaseCapture(el,id){try{if(el.hasPointerCapture(id))el.releasePointerCapture(id);}catch{}}
+  function v114BlockGestures(){return [planMiniDrag,v54GroupDrag,quadrantDrag].filter(Boolean);}
+  function v114SweepPreviews(){
+    const live=v114BlockGestures();
+    const keep=new Set(live.flatMap(d=>[d.ghost,d.badge]).filter(Boolean));
+    document.querySelectorAll('.diy-exact-block-ghost,.v54-count-badge').forEach(el=>{if(!keep.has(el))el.remove();});
+    if(!live.length){
+      clearPlanGroupWire();
+      document.querySelectorAll('.plan-group-wire-preview').forEach(el=>el.remove());
+    }
+  }
+  function v114CancelBlockGestures(only=null){
+    if(planMiniDrag&&(!only||only.includes(planMiniDrag)))cancelPlanMiniDrag();
+    if(v54GroupDrag&&(!only||only.includes(v54GroupDrag)))v54FinishDrag({pointerId:v54GroupDrag.pointerId},false);
+    if(quadrantDrag&&(!only||only.includes(quadrantDrag)))quadrantDrag.cancel?.();
+    v114SweepPreviews();
+  }
+  function v114CancelInterrupted(){v114CancelBlockGestures();}
+  // Capture observes releases even if another listener stops bubbling. Defer the
+  // fallback until the normal drop handler has had its chance to commit.
+  function v114CheckRelease(e){
+    const pending=v114BlockGestures().filter(d=>e.type==='mouseup'||d.pointerId===e.pointerId);
+    if(pending.length)setTimeout(()=>{v114CancelBlockGestures(pending);settleRemoteAfterDrag();},0);
+    else v114SweepPreviews();
+  }
+  for(const type of ['pointerup','pointercancel','lostpointercapture','mouseup'])window.addEventListener(type,v114CheckRelease,true);
+  window.addEventListener('pointermove',e=>{
+    if(e.pointerType==='mouse'&&(e.buttons&1)===0){
+      const stale=v114BlockGestures().filter(d=>d.pointerId===e.pointerId);
+      if(stale.length)v114CancelBlockGestures(stale);
+    }
+  },true);
+  window.addEventListener('pointerdown',e=>{
+    // A fresh press using the same pointer proves the previous gesture ended.
+    const stale=v114BlockGestures().filter(d=>d.pointerId===e.pointerId);
+    if(stale.length)v114CancelBlockGestures(stale);
+    else v114SweepPreviews();
+  },true);
+  window.addEventListener('blur',v114CancelInterrupted);
+  window.addEventListener('pagehide',v114CancelInterrupted);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)v114CancelInterrupted();});
+  window.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&v114BlockGestures().length){v114CancelInterrupted();e.preventDefault();e.stopImmediatePropagation();}
   },true);
 
   // V112: a gesture originating in a node is a node gesture, not browser text selection.
@@ -13065,7 +13286,7 @@ function toggleDoc35Plan(owner,key,block){
     const deleting=new Set();
     for(const id of selected)for(const childId of descendantsOf(id))deleting.add(childId);
     if(doc35Active?.kind==='topic'&&deleting.has(doc35Active.id))closeDoc35();
-    data.topics=data.topics.filter(node=>!deleting.has(node.id));
+    v115BeforeDeleteTopics(deleting);data.topics=data.topics.filter(node=>!deleting.has(node.id));
     state.selected=null;state.matrixSelection=null;selectedPlanAxis=null;hideDeleteContext();
     scheduleSave('删除选中主题及其全部子主题 · '+deleting.size+' 项');
     render();notify('已删除所选主题及其全部下级，共 '+deleting.size+' 项；其它主题保留');
@@ -13139,6 +13360,13 @@ function toggleDoc35Plan(owner,key,block){
       }
       snapshot.plan.integratedMonthRef=null;
     }
+    for(const snapshot of nodes){if(snapshot.plan?.periodKind!=='year')continue;
+      const original=topicById(snapshot.id);
+      for(const [pid,l] of Object.entries(snapshot.plan.yearLinks||{})){if(ids.has(l.monthId))continue;
+        const b=yearMonthBinding(original,pid);if(b)for(const [yc,mc] of Object.entries(l.categoryMap))copyPlanCell(b.month,mc+'|__categoryMemo__',snapshot,yc+'|'+pid);
+        delete snapshot.plan.yearLinks[pid];
+      }
+    }
     return {app:'DIY记录',format:'node-subtree-v1',roots,nodes};
   }
   // V94: 文本剪贴板使用用户原始节点文字，而不是自动生成 Markdown 大纲。
@@ -13186,7 +13414,8 @@ function toggleDoc35Plan(owner,key,block){
       if(!n.parentId)throw Error('复制分支含有缺失的父节点');
       delete n.boardRoot;delete n.boards;delete n.formatPresets;delete n.appearancePreset;delete n.appearanceMode;
       if(n.kind==='plan'&&n.plan){
-        if(n.plan.periodKind==='month'){
+        if(n.plan.periodKind==='year'){n.plan.yearLinks=Object.fromEntries(Object.entries(n.plan.yearLinks||{}).filter(([,l])=>map.has(l.monthId)).map(([pid,l])=>[pid,{...l,monthId:map.get(l.monthId)}]));}
+        else if(n.plan.periodKind==='month'){
           const links={};
           for(const [period,link] of Object.entries(n.plan.weekLinks||{})){
             if(map.has(link?.weekId))links[period]={...link,weekId:map.get(link.weekId)};
@@ -13711,6 +13940,7 @@ function toggleDoc35Plan(owner,key,block){
   $('insertPictureItem').addEventListener('click',e=>{e.stopPropagation();setMenu(false);v78InsertPicture();});
   $('insertQuadrantItem').addEventListener('click',e=>{e.stopPropagation();setMenu(false);insertQuadrant();});
   $('insertWeeklyPlan').addEventListener('click',e=>{e.stopPropagation();setMenu(false);insertPlan('week');});
+  $('insertYearlyPlan').addEventListener('click',e=>{e.stopPropagation();setMenu(false);insertPlan('year');});
   $('insertMonthlyPlan').addEventListener('click',e=>{e.stopPropagation();setMenu(false);insertPlan('month');});
   $('historyClose').addEventListener('click',()=>$('historyPanel').hidden=true);
   document.addEventListener('pointerdown',e=>{
@@ -13801,6 +14031,9 @@ window.addEventListener('resize',()=>{
 });
 window.addEventListener('pagehide',doc35Flush);
 window.addEventListener('resize',applyTransform);
+window.addEventListener('resize',scheduleMatrixReflow);
+if(document.fonts?.ready)document.fonts.ready.then(scheduleMatrixReflow);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleMatrixReflow();});
 window.addEventListener('pagehide',()=>{rememberBoardView();flushBoardViews();});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){rememberBoardView();flushBoardViews();}});
 render();flushBoardViews();
