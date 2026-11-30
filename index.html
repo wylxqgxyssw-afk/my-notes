@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5">
 <meta name="theme-color" content="#333436">
-<title>DIY记录 V131</title>
+<title>DIY记录 V132</title>
 <style>
   :root {
     color-scheme: dark;
@@ -988,7 +988,7 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="apple-mobile-web-app-title" content="DIY记录">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.131">
+<meta name="app-build" content="1.0.132">
 
 <style>
 /* PWA 安装 / 更新提示，仅添加样式，不改变导图已有样式。 */
@@ -6243,12 +6243,11 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if(typeof dialog.showModal==='function'){dialog.showModal();cancel.focus();}
     else{dialog.remove();if(confirm(desc.textContent+'\n确定：使用新关联表内容；取消：不关联。'))apply('new');}
   }
-  // V123: one fixed initial overwrite direction: month period -> weekly category.
-  // Once linked, the two display entries still edit the same monthly source.
+  // V132: choose either initial overwrite direction; thereafter both views share the monthly week cell.
   function v123HasCellContent(t,key){
     return !!(String(t.plan.cells?.[key]||'').trim()||t.plan.blockCells?.[key]?.length||t.plan.richMap?.[planCellMarkKey(key)]?.length);
   }
-  function bindMonthPeriod(month,periodId,week){
+  function bindMonthPeriod(month,periodId,week,direction=null){
     if(month?.id===week?.id||month?.plan?.periodKind!=='month'||week?.plan?.periodKind!=='week')return false;
     settlePlanEditor();
     const prior=linkedMonthForWeek(week);
@@ -6264,18 +6263,47 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     const period=month.plan.periods.find(p=>p.id===periodId);
     const result=v124IntegratedMapping(week,month,null,true),map=result.map;
     if(!period||!result.complete){notify('无法完整对应月计划分类（最多20类），请先整理分类');return false;}
-    const weeklyKeys=Object.values(map).map(wc=>wc+'|'+WEEK_CATEGORY_PERIOD.id);
-    const replaced=weeklyKeys.filter(k=>v123HasCellContent(week,k)).length;
-    const hasLocalMonth=Object.keys(week.plan.cells||{}).some(k=>k.endsWith('|__monthMemo__')&&v123HasCellContent(week,k))||Object.keys(week.plan.blockCells||{}).some(k=>k.endsWith('|__monthMemo__')&&v123HasCellContent(week,k));
     const sourceLabel=month.text+' / '+period.name;
-    if((replaced||hasLocalMonth)&&!confirm('固定覆盖方向：月计划 → 周计划\n\n来源：'+sourceLabel+'\n目标：'+week.text+' 的对应分类事项\n\n保留月计划原内容（包括空白格），替换周计划的对应内容；不修改周一至周日。关联前记录历史快照。\n\n确定继续？'))return false;
-    if(replaced||hasLocalMonth)scheduleSave('关联前备份 · '+sourceLabel+' → '+week.text);
+    if(direction===null){
+      if(document.querySelector('.v132-month-week-dialog'))return false;
+      const dialog=document.createElement('dialog');dialog.className='v122-overwrite-dialog v132-month-week-dialog';
+      dialog.setAttribute('aria-labelledby','v132-month-week-title');
+      const title=document.createElement('h3');title.id='v132-month-week-title';title.textContent='月周计划关联 · 选择覆盖方向';
+      const desc=document.createElement('p');desc.textContent='请选择关联时保留哪边的对应分类事项（包括空白格）。关联后两边编辑同一份数据，双向同步。周一至周日、月表其他周次不变。周表左侧月计划仍共享独立月表，关联前保存历史。';
+      const make=(label,detail,value)=>{
+        const button=document.createElement('button');button.type='button';
+        const strong=document.createElement('strong');strong.textContent=label;
+        const sub=document.createElement('span');sub.textContent=detail;button.append(strong,sub);
+        button.addEventListener('click',()=>{
+          close();const m=topicById(month.id),w=topicById(week.id);
+          if(!m||!w){notify('计划表已变更，请重新选择关联');return;}
+          bindMonthPeriod(m,periodId,w,value);
+        });return button;
+      };
+      const close=()=>{if(dialog.open&&typeof dialog.close==='function')dialog.close();dialog.remove();};
+      const cancel=document.createElement('button');cancel.type='button';cancel.className='v122-cancel';cancel.textContent='取消，不建立关联';cancel.onclick=close;
+      dialog.append(title,desc,
+        make('周计划覆盖月计划','保留「'+week.text+'」分类事项 → 替换「'+sourceLabel+'」','week'),
+        make('月计划覆盖周计划','保留「'+sourceLabel+'」→ 替换「'+week.text+'」分类事项','month'),cancel);
+      document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+      dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
+      if(typeof dialog.showModal==='function')dialog.showModal();else{dialog.setAttribute('open','');dialog.style.zIndex='100100';dialog.style.position='fixed';dialog.style.top='20%';}
+      cancel.focus();return false;
+    }
+    if(direction!=='week'&&direction!=='month')return false;
+    const directionLabel=direction==='week'?'周计划覆盖月计划':'月计划覆盖周计划';
+    scheduleSave('关联前备份 · '+sourceLabel+' ↔ '+week.text);
     week.plan.categories=result.rows;
-    for(const wk of weeklyKeys)v122ClearCell(week,wk);
+    for(const [mc,wc] of Object.entries(map)){
+      const wk=wc+'|'+WEEK_CATEGORY_PERIOD.id,mk=mc+'|'+periodId;
+      // Move, not copy: keep block IDs, nested structure, rich marks and association IDs.
+      if(direction==='week')v122MoveCell(week,wk,month,mk);
+      else v122ClearCell(week,wk);
+    }
     attachPlanCategoryBindings(month,period,week,map);
     bindIntegratedMonth(week,month,map,true);
-    scheduleSave('月计划覆盖周计划 · '+sourceLabel+' → '+week.text);
-    render();notify('已关联：月计划内容保留，周计划对应事项已切换到月计划');return true;
+    scheduleSave(directionLabel+' · '+sourceLabel+' ↔ '+week.text);
+    render();notify('已关联：'+directionLabel+'，之后双向同步');return true;
   }
   // 分类名称与新增分类保持各表独立；本阶段只共享分类事项正文。
   function syncPlanCategoryLabels(){}
