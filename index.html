@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5">
 <meta name="theme-color" content="#333436">
-<title>DIY记录 V152 · 关联 V4</title>
+<title>DIY记录 V154 · 计划树居中</title>
 <style>
   :root {
     color-scheme: dark;
@@ -1009,7 +1009,7 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="apple-mobile-web-app-title" content="DIY记录">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.153">
+<meta name="app-build" content="1.0.154">
 
 <style>
 /* PWA 安装 / 更新提示，仅添加样式，不改变导图已有样式。 */
@@ -2453,6 +2453,13 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
 .plan-block-wrap .v148-down-children>.plan-mini-tree-unit{flex:none;}
 .plan-block-wrap .plan-mini-tree-fold>.plan-mini-tree-unit,.plan-block-wrap .plan-mini-tree-branches>.plan-mini-tree-unit{flex:none;}
 </style>
+<style id="v154-plan-anchor-style">
+/* Keep the subtree in normal flow; align the actual parent card, never the whole subtree. */
+.plan-block-wrap .plan-mini-tree-line.v154-side-line{align-items:flex-start!important;}
+.plan-block-wrap .plan-mini-tree-line.v154-side-line>.plan-mini-tree-branches{justify-content:flex-start!important;}
+/* A hover must not displace the card away from its measured connector. */
+.plan-block-wrap .plan-mini-tree-unit .plan-mini-block:hover{transform:none!important;}
+</style>
 </head>
 <body>
 <div class="app">
@@ -2476,7 +2483,7 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
       <button type="button" class="menu-entry" id="archiveMenuItem">文件管理</button>
       <button type="button" class="menu-entry" id="historyMenuItem">历史修改</button>
       <button type="button" class="menu-entry" id="restorePlanGroupsMenuItem">仅找回计划小块折叠关系</button>
-      <button type="button" class="menu-entry" id="v147CheckUpdate">检查更新 <span class="menu-shortcut">V148</span></button>
+      <button type="button" class="menu-entry" id="v147CheckUpdate">检查更新 <span class="menu-shortcut">V154</span></button>
       <button type="button" class="menu-entry" id="settingsMenuItem">设置 · 账号与云同步</button>
       <button type="button" class="menu-entry" id="xmindFileMenuItem">导入 XMind 原始文件（保留层级）</button>
       <input id="xmindSourceFile" type="file" accept=".xmind,.zip,application/zip" hidden>
@@ -8988,7 +8995,7 @@ function toggleDoc35Plan(owner,key,block){
       if(branches.length){
         const right=document.createElement('div');right.className='plan-mini-tree-branches';
         for(const child of branches){const unit=makeSubtree(child.id,next);if(unit)right.append(unit);}
-        if(right.childElementCount)obj.line.append(right);
+        if(right.childElementCount){obj.line.classList.add('v154-side-line');obj.line.append(right);}
       }
       if(folded.length){
         const below=document.createElement('div');below.className='plan-mini-tree-fold';
@@ -9007,8 +9014,32 @@ function toggleDoc35Plan(owner,key,block){
     }
   }
 
+  // V154: align the actual card anchors bottom-up. Margins reserve space in flow,
+  // so a branch may grow above/below its anchor without overlapping adjacent branches.
+  // Nothing in the saved block data or relationship IDs is changed.
+  function v154AlignPlanAnchors(listEl){
+    if(!listEl.isConnected||!listEl.offsetWidth)return;
+    const lines=Array.from(listEl.querySelectorAll('.plan-mini-tree-line.v154-side-line')).reverse();
+    const scale=listEl.getBoundingClientRect().width/listEl.offsetWidth;
+    if(!Number.isFinite(scale)||scale<=0)return;
+    for(const line of lines){
+      const main=line.querySelector(':scope > .plan-mini-tree-main');
+      const branch=line.querySelector(':scope > .plan-mini-tree-branches');
+      const parent=main?.querySelector(':scope > .plan-mini-block');
+      if(!parent||!branch)continue;
+      // Remove previous offsets first: no accumulating drift on resize/fold/repaint.
+      main.style.marginTop='0px';branch.style.marginTop='0px';
+      const cards=Array.from(branch.children,unit=>unit.querySelector(':scope > .plan-mini-tree-line > .plan-mini-tree-main > .plan-mini-block')).filter(row=>row&&row.offsetHeight>0);
+      if(!parent.offsetHeight||!cards.length)continue;
+      const center=row=>{const r=row.getBoundingClientRect();return r.top+r.height/2;};
+      const delta=((center(cards[0])+center(cards[cards.length-1]))/2-center(parent))/scale;
+      if(delta>0)main.style.marginTop=delta+'px';
+      else if(delta<0)branch.style.marginTop=(-delta)+'px';
+    }
+  }
   function v110DrawPlanWires(listEl,list){
     if(!listEl.isConnected)return;
+    v154AlignPlanAnchors(listEl);
     let layer=listEl.querySelector(':scope > .v110-plan-wires');
     if(!layer){layer=document.createElementNS('http://www.w3.org/2000/svg','svg');layer.setAttribute('class','v110-plan-wires');layer.setAttribute('aria-hidden','true');listEl.prepend(layer);}
     layer.replaceChildren();
@@ -9026,15 +9057,15 @@ function toggleDoc35Plan(owner,key,block){
       }
       const side=children.filter(c=>mode==='right'||(mode!=='downright'&&c.l>a.r+3)).sort((x,y)=>x.y-y.y),below=children.filter(c=>mode==='downright'||(mode!=='right'&&c.l<=a.r+3)).sort((x,y)=>x.y-y.y);
       if(side.length){const gap=Math.min(...side.map(c=>c.l-a.r)),rail=a.r+gap*.45;const first=side[0],last=side[side.length-1];
-        if(side.length===1){const c=first,dy=c.y-a.y,sg=dy>=0?1:-1,r=Math.min(7,Math.abs(dy)/2,gap*.22);path(`M ${a.r} ${a.y} H ${rail-r} Q ${rail} ${a.y} ${rail} ${a.y+sg*r} V ${c.y-sg*r} Q ${rail} ${c.y} ${rail+r} ${c.y} H ${c.l}`);}
+        if(side.length===1){const c=first,dy=c.y-a.y,sg=dy>=0?1:-1,r=Math.min(7,Math.abs(dy)/2,Math.max(0,gap*.22));if(Math.abs(dy)<.1)path(`M ${a.r} ${a.y} H ${c.l}`);else path(`M ${a.r} ${a.y} H ${rail-r} Q ${rail} ${a.y} ${rail} ${a.y+sg*r} V ${c.y-sg*r} Q ${rail} ${c.y} ${rail+r} ${c.y} H ${c.l}`);}
         else{const r=Math.min(8,(last.y-first.y)/3,gap*.22);path(`M ${a.r} ${a.y} H ${rail} V ${Math.max(first.y,Math.min(last.y,a.y))}`);path(`M ${rail+r} ${first.y} Q ${rail} ${first.y} ${rail} ${first.y+r} V ${last.y-r} Q ${rail} ${last.y} ${rail+r} ${last.y}`);side.forEach((c,i)=>path(`M ${rail+((i===0||i===side.length-1)?r:0)} ${c.y} H ${c.l}`));}}
-      if(below.length){const x=Math.min(a.l+8,...below.map(c=>c.l-4)),last=below[below.length-1];path(`M ${x} ${a.b} V ${last.y-4} Q ${x} ${last.y} ${x+4} ${last.y} H ${last.l}`);for(const c of below.slice(0,-1))path(`M ${x} ${c.y} H ${c.l}`);}
+      if(below.length){const x=Math.min(a.l+8,...below.map(c=>c.l-4)),last=below[below.length-1],r=Math.max(0,Math.min(5,last.y-a.b,last.l-x));path(`M ${x} ${a.b} V ${last.y-r} Q ${x} ${last.y} ${x+r} ${last.y} H ${last.l}`);for(const c of below.slice(0,-1))path(`M ${x} ${c.y} H ${c.l}`);}
     }
   }
   let v110WireObserver=null;
   function v110WatchPlanWires(listEl,list){
     let pending=false;const draw=()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;v110DrawPlanWires(listEl,list);});};
-    requestAnimationFrame(()=>{if(!listEl.isConnected)return;draw();if(!v110WireObserver)v110WireObserver=new ResizeObserver(entries=>{for(const e of entries)e.target.__v110Draw?.();});listEl.__v110Draw=draw;v110WireObserver.observe(listEl);for(const r of listEl.querySelectorAll('.plan-mini-block')){r.__v110Draw=draw;v110WireObserver.observe(r);}});
+    requestAnimationFrame(()=>{if(!listEl.isConnected)return;draw();if(!v110WireObserver)v110WireObserver=new ResizeObserver(entries=>{for(const e of entries)e.target.__v110Draw?.();});listEl.__v110Draw=draw;v110WireObserver.observe(listEl);for(const r of listEl.querySelectorAll('.plan-mini-block,.plan-mini-tree-unit,.plan-link-children')){r.__v110Draw=draw;v110WireObserver.observe(r);}});
   }
 
   function renderPlanBlockCell(owner,key,ariaLabel,compact=false,context=null){
@@ -13427,6 +13458,7 @@ function toggleDoc35Plan(owner,key,block){
       }
       topicLayer.append(el);
     }
+    for(const list of topicLayer.querySelectorAll('.plan-block-list:has(.v154-side-line)'))v154AlignPlanAnchors(list);
     reconcileRenderedPlanHeights();
     if(viewBoardId!==activeBoard()?.id)restoreBoardView();else applyTransform();
     renderBoards();
