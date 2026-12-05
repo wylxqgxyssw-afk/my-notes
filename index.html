@@ -1009,7 +1009,7 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="apple-mobile-web-app-title" content="DIY记录">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.152">
+<meta name="app-build" content="1.0.153">
 
 <style>
 /* PWA 安装 / 更新提示，仅添加样式，不改变导图已有样式。 */
@@ -5397,9 +5397,23 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     const mw=Math.max(0,...sub.map(c=>c.w)),mh=Math.max(0,...sub.map(c=>c.h));
     let w=sz.width,h=sz.height,x=0,y=0,offsets=[];
     if(sub.length){
-      if(down){w=Math.max(w,tw);h+=gY+mh;x=(w-sz.width)/2;let cx=(w-tw)/2;for(const c of sub){offsets.push([cx,sz.height+gY]);cx+=c.w+gX;}}
-      else if(elbow){const indent=Math.max(22,Math.min(40,gX));w=Math.max(w,indent+mw);h+=gY+th;let cy=sz.height+gY;for(const c of sub){offsets.push([indent,cy]);cy+=c.h+gY;}}
-      else{w+=gX+mw;h=Math.max(h,th);y=(h-sz.height)/2;let cy=(h-th)/2;for(const c of sub){offsets.push([sz.width+gX,cy]);cy+=c.h+gY;}}
+      if(down){
+        w=Math.max(w,tw);h+=gY+mh;x=(w-sz.width)/2;
+        let cx=(w-tw)/2;
+        for(const c of sub){offsets.push([cx,sz.height+gY]);cx+=c.w+gX;}
+      }else if(elbow){
+        const indent=Math.max(22,Math.min(40,gX));w=Math.max(w,indent+mw);h+=gY+th;
+        let cy=sz.height+gY;
+        for(const c of sub){offsets.push([indent,cy]);cy+=c.h+gY;}
+      }else{
+        w+=gX+mw;h=Math.max(h,th);
+        let cy=(h-th)/2;
+        for(const c of sub){offsets.push([sz.width+gX,cy]);cy+=c.h+gY;}
+        const first=sub[0],last=sub[sub.length-1],firstOffset=offsets[0],lastOffset=offsets[offsets.length-1];
+        const firstCenter=firstOffset[1]+first.y+first.sz.height/2;
+        const lastCenter=lastOffset[1]+last.y+last.sz.height/2;
+        y=(firstCenter+lastCenter)/2-sz.height/2;
+      }
     }
     return {id,w,h,x,y,sz,sub,offsets};
   }
@@ -5411,6 +5425,34 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   }
   function v146OpenStructure(x,y,current,apply){hidePlanBlockMenu();hideDeleteContext();const menu=document.createElement('div');menu.className='plan-view-menu plan-block-menu';v146ModeMenu(menu,current,apply);document.body.append(menu);planBlockMenu=menu;v146PositionMenu(menu,x,y);}
   function v146PositionMenu(menu,x,y){const v=window.visualViewport,l=v?.offsetLeft||0,t=v?.offsetTop||0,w=v?.width||innerWidth,h=v?.height||innerHeight;menu.style.maxHeight=Math.max(48,h-16)+'px';menu.style.overflowY='auto';const r=menu.getBoundingClientRect();menu.style.left=Math.max(l+8,Math.min(x,l+w-r.width-8))+'px';menu.style.top=Math.max(t+8,Math.min(y,t+h-r.height-8))+'px';}
+  function v146RectIntersects(a,b){return !!(a&&b&&a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top);}
+  function v146ExpandRect(rect,pad=10){return rect?{left:rect.left-pad,top:rect.top-pad,right:rect.right+pad,bottom:rect.bottom+pad,width:rect.width+pad*2,height:rect.height+pad*2}:null;}
+  function v146ClampMenuPoint(width,height,left,top){
+    const v=window.visualViewport,l=v?.offsetLeft||0,t=v?.offsetTop||0,w=v?.width||innerWidth,h=v?.height||innerHeight,margin=8;
+    return {left:Math.max(l+margin,Math.min(left,l+w-width-margin)),top:Math.max(t+margin,Math.min(top,t+h-height-margin))};
+  }
+  function v146PlaceMenuAvoidingRect(menu,anchorX,anchorY,avoidRect,pad=10){
+    const rect=menu.getBoundingClientRect(),width=rect.width||menu.offsetWidth||246,height=rect.height||menu.offsetHeight||200;
+    let pos=v146ClampMenuPoint(width,height,anchorX,anchorY);
+    if(avoidRect){
+      const safe=v146ExpandRect(avoidRect,pad);
+      const first={left:pos.left,top:pos.top,right:pos.left+width,bottom:pos.top+height};
+      if(v146RectIntersects(first,safe)){
+        const v=window.visualViewport,l=v?.offsetLeft||0,t=v?.offsetTop||0,w=v?.width||innerWidth,h=v?.height||innerHeight,margin=8;
+        const candidates=[
+          {left:safe.right+margin,top:safe.top},
+          {left:safe.left-width-margin,top:safe.top},
+          {left:safe.left,top:safe.bottom+margin},
+          {left:safe.left,top:safe.top-height-margin},
+          {left:anchorX+12,top:anchorY+6}
+        ].map(p=>v146ClampMenuPoint(width,height,p.left,p.top));
+        const fit=candidates.find(p=>!v146RectIntersects({left:p.left,top:p.top,right:p.left+width,bottom:p.top+height},safe));
+        pos=fit||candidates[0]||pos;
+      }
+    }
+    menu.style.left=pos.left+'px';menu.style.top=pos.top+'px';
+    return pos;
+  }
   function v146IsEditor(el){return !!el?.closest?.('textarea:not([readonly]):not([aria-hidden="true"]),input:not([readonly]),[contenteditable="true"]');}
   function v146EditingMenuGuard(){if(!matchMedia('(any-pointer:coarse)').matches)return false;return v146IsEditor(document.activeElement)||!!document.querySelector('.plan-mini-block.is-editing,.topic.editing,.matrix-node .editing-cell')||!!quadrantEditing;}
   function v146CloseEditMenus(){hideDeleteContext();hidePlanBlockMenu();hidePlanViewMenu();v145Close();}
@@ -5436,14 +5478,19 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       // 不再按整张导图的深度最大宽度铺设一条条全局对齐线。
       // 子树先按自身内容占用高度分区，避免任何两条分支在垂直方向重叠。
       function place(id,x,top,depth){
-        const s=sizes.get(id),h=subtree.get(id);
-        pos.set(id,{x,y:top+(h-s.height)/2,w:s.width,h:s.height,depth,side:1});
-        const cs=visibleChildren(id),total=cs.reduce((a,c,i)=>a+subtree.get(c.id)+(i?gap.y:0),0);
+        const s=sizes.get(id),h=subtree.get(id),cs=visibleChildren(id),total=cs.reduce((a,c,i)=>a+subtree.get(c.id)+(i?gap.y:0),0);
         let cy=top+(h-total)/2;
         for(const c of cs){
           place(c.id,x+s.width+gap.x,cy,depth+1);
           cy+=subtree.get(c.id)+gap.y;
         }
+        let y=top+(h-s.height)/2;
+        if(cs.length){
+          const first=pos.get(cs[0].id),last=pos.get(cs[cs.length-1].id);
+          const firstCenter=first.y+first.h/2,lastCenter=last.y+last.h/2;
+          y=(firstCenter+lastCenter)/2-s.height/2;
+        }
+        pos.set(id,{x,y,w:s.width,h:s.height,depth,side:1});
       }
       place(rootId,0,-subtree.get(rootId)/2,0);
     }else{
@@ -5462,13 +5509,19 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         function place(id,parentX,parentWidth,depth,subtreeTop){
           const s=sizes.get(id),h=subtree.get(id);
           const x=side===1?parentX+parentWidth+gap.x:parentX-gap.x-s.width;
-          pos.set(id,{x,y:subtreeTop+(h-s.height)/2,w:s.width,h:s.height,depth,side});
           const cs=visibleChildren(id),total=cs.reduce((a,c,i)=>a+subtree.get(c.id)+(i?gap.y:0),0);
           let cy=subtreeTop+(h-total)/2;
           for(const c of cs){
             place(c.id,x,s.width,depth+1,cy);
             cy+=subtree.get(c.id)+gap.y;
           }
+          let y=subtreeTop+(h-s.height)/2;
+          if(cs.length){
+            const first=pos.get(cs[0].id),last=pos.get(cs[cs.length-1].id);
+            const firstCenter=first.y+first.h/2,lastCenter=last.y+last.h/2;
+            y=(firstCenter+lastCenter)/2-s.height/2;
+          }
+          pos.set(id,{x,y,w:s.width,h:s.height,depth,side});
         }
         for(const c of sides[side]){
           place(c.id,-rootSize.width/2,rootSize.width,1,top);
@@ -8316,10 +8369,13 @@ function toggleDoc35Plan(owner,key,block){
       hint.textContent='当前关联起点：'+(source?.block?.text||'已失效');menu.append(hint);
     }
     document.body.append(menu);planBlockMenu=menu;
-    const margin=8,rect=menu.getBoundingClientRect();
-    let left=Math.min(clientX,window.innerWidth-rect.width-margin),top=Math.min(clientY,window.innerHeight-rect.height-margin);
-    if(left<margin)left=margin;if(top<margin)top=margin;
-    menu.style.left=left+'px';menu.style.top=top+'px';v146PositionMenu(menu,left,top);
+    const anchorEl=document.elementFromPoint(clientX,clientY)?.closest('.plan-mini-block,.plan-block-add')||document.querySelector(`.plan-mini-block[data-plan-owner-id="${owner.id}"][data-plan-key="${key}"][data-block-id="${block.id}"]`);
+    const avoidRect=anchorEl?.getBoundingClientRect?.()||null;
+    const placed=v146PlaceMenuAvoidingRect(menu,clientX,clientY,avoidRect,14);
+    v146PositionMenu(menu,placed.left,placed.top);
+    if(avoidRect&&v146RectIntersects(menu.getBoundingClientRect(),v146ExpandRect(avoidRect,10))){
+      v146PlaceMenuAvoidingRect(menu,placed.left,placed.top,avoidRect,20);
+    }
   }
   // V44：每个小块都可以长按后拖到同格其它位置，或拖到其它计划单元格。
   // 拖动的是原对象，textMode/docHTML/linkId/颜色标注不会丢失。
@@ -11235,12 +11291,26 @@ function toggleDoc35Plan(owner,key,block){
     }else {id=field.closest('.topic')?.dataset.id;if(state.editing!==id)return;}
     richSelection={id,row:r,col:c,kind,planKey,planAxis,planAxisId,planBlockId,start,end,field};
     lastRichEditor=field;richMobileHelper.hidden=true;
-    const caret=selectedTextCoordinates(field,end),w=richBar.offsetWidth||90;
-    const left=Math.max(8,Math.min(innerWidth-w-8,caret.x-w/2));
-    let top=caret.y-58;
-    if(top<8)top=Math.min(innerHeight-55,caret.y+25);
-    top=Math.max(8,Math.min(innerHeight-55,top));
-    richBar.style.left=left+'px';richBar.style.top=top+'px';richBar.hidden=false;
+    const caret=selectedTextCoordinates(field,end),barWidth=richBar.offsetWidth||90,barHeight=richBar.offsetHeight||42;
+    const avoidRect=v146ExpandRect(field.getBoundingClientRect(),12);
+    const placeBar=(left,top)=>{
+      left=Math.max(8,Math.min(innerWidth-barWidth-8,left));
+      top=Math.max(8,Math.min(innerHeight-barHeight-8,top));
+      return {left,top,right:left+barWidth,bottom:top+barHeight};
+    };
+    let box=placeBar(caret.x-barWidth/2,caret.y-58);
+    if(box.top<8)box=placeBar(caret.x-barWidth/2,caret.y+25);
+    if(v146RectIntersects(box,avoidRect)){
+      const candidates=[
+        placeBar(avoidRect.left,avoidRect.top-barHeight-10),
+        placeBar(avoidRect.left,avoidRect.bottom+10),
+        placeBar(avoidRect.right+10,avoidRect.top),
+        placeBar(avoidRect.left-barWidth-10,avoidRect.top),
+        placeBar(innerWidth-barWidth-12,8)
+      ];
+      box=candidates.find(candidate=>!v146RectIntersects(candidate,avoidRect))||candidates[candidates.length-1];
+    }
+    richBar.style.left=box.left+'px';richBar.style.top=box.top+'px';richBar.hidden=false;
     // 高亮提示当前选区是否全部已经有删除线。
     const rowTopic=topicById(id);
     let textValue='',marksValue=[];
@@ -11434,11 +11504,18 @@ function toggleDoc35Plan(owner,key,block){
     });
   }
   function placeRichPopover(){const bar=richBar.getBoundingClientRect(),popover=richPopover;
-    const width=Math.min(314,innerWidth-20);
-    popover.style.left=Math.max(8,Math.min(innerWidth-width-8,bar.left))+'px';
-    const height=Math.min(popover.scrollHeight||300,innerHeight*.65),below=bar.bottom+8,above=bar.top-height-8;
-    const top=below+height<=innerHeight-8?below:above>=8?above:Math.max(8,innerHeight-height-8);
-    popover.style.top=top+'px';
+    const width=Math.min(314,innerWidth-20),height=Math.min(popover.scrollHeight||300,innerHeight*.65);
+    const avoidRect=v146ExpandRect((richSelection?.field||lastRichEditor)?.getBoundingClientRect?.(),12);
+    const candidates=[
+      {left:bar.left,top:bar.bottom+8},
+      {left:bar.left,top:bar.top-height-8},
+      {left:Math.min(innerWidth-width-8,bar.right-width),top:bar.bottom+8},
+      {left:Math.min(innerWidth-width-8,bar.right-width),top:bar.top-height-8}
+    ].map(p=>({left:Math.max(8,Math.min(innerWidth-width-8,p.left)),top:Math.max(8,Math.min(innerHeight-height-8,p.top))}));
+    let pos=candidates.find(p=>!v146RectIntersects({left:p.left,top:p.top,right:p.left+width,bottom:p.top+height},avoidRect));
+    if(!pos){const below=bar.bottom+8,above=bar.top-height-8;pos={left:Math.max(8,Math.min(innerWidth-width-8,bar.left)),top:below+height<=innerHeight-8?below:above>=8?above:Math.max(8,innerHeight-height-8)};}
+    popover.style.left=pos.left+'px';
+    popover.style.top=pos.top+'px';
   }
   $('richApply').addEventListener('pointerdown',e=>e.preventDefault());
   $('richApply').addEventListener('click',()=>applyColorPreset(currentPresets()[richLastPreset]||DEFAULT_MARK_PRESETS[0]));
