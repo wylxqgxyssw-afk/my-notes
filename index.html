@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5">
 <meta name="theme-color" content="#333436">
-<title>DIY记录 V154 · 计划树居中</title>
+<title>DIY记录 V155 · 在线更新</title>
 <style>
   :root {
     color-scheme: dark;
@@ -1009,7 +1009,7 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="apple-mobile-web-app-title" content="DIY记录">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.154">
+<meta name="app-build" content="1.0.155">
 
 <style>
 /* PWA 安装 / 更新提示，仅添加样式，不改变导图已有样式。 */
@@ -2483,7 +2483,7 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
       <button type="button" class="menu-entry" id="archiveMenuItem">文件管理</button>
       <button type="button" class="menu-entry" id="historyMenuItem">历史修改</button>
       <button type="button" class="menu-entry" id="restorePlanGroupsMenuItem">仅找回计划小块折叠关系</button>
-      <button type="button" class="menu-entry" id="v147CheckUpdate">检查更新 <span class="menu-shortcut">V154</span></button>
+      <button type="button" class="menu-entry" id="v147CheckUpdate">检查更新 <span class="menu-shortcut">V155</span></button>
       <button type="button" class="menu-entry" id="settingsMenuItem">设置 · 账号与云同步</button>
       <button type="button" class="menu-entry" id="xmindFileMenuItem">导入 XMind 原始文件（保留层级）</button>
       <input id="xmindSourceFile" type="file" accept=".xmind,.zip,application/zip" hidden>
@@ -16187,23 +16187,40 @@ if(data.v56RecoveredPlanGroups){
   $('appUpdateLater').addEventListener('click',()=>{
     banner.hidden=true;if(lastKnownRemote)writeIgnored(lastKnownRemote);
   });
+  async function reloadPublishedVersion(version){
+    if(!version || compareVersion(version,BUILD)!==1)return false;
+    // Read the published HTML itself, not only the independently deployed version.json.
+    const target=new URL('./index.html',location.href);
+    target.searchParams.set('v',version);target.searchParams.set('update',String(Date.now()));
+    try{
+      const resp=await fetch(target.href,{cache:'no-store'});if(!resp.ok)return false;
+      const doc=new DOMParser().parseFromString(await resp.text(),'text/html');
+      const actual=doc.querySelector('meta[name="app-build"]')?.content;
+      if(compareVersion(actual,version)!==0)return false;
+      // Preserve the HTTPS origin, all stored data and authentication. No cache/storage clearing.
+      location.replace(target.href);return true;
+    }catch{return false;}
+  }
   $('appUpdateNow').addEventListener('click',async()=>{
+    if(requestedUpdate)return;
     const info=$('saveStatus')?.textContent||'';
-    if(/待同步|未登录|同步中|保存中/.test(info) &&
-       !window.confirm('当前可能仍有未同步的修改。请先备份或确认同步完成。继续更新吗？'))return;
-    requestedUpdate=true;banner.hidden=true;
-    try{await registration?.update();}catch{}
-    const installing=registration?.installing;
-    if(installing&&installing.state!=='installed')await new Promise(resolve=>{const done=()=>{if(['installed','activated','redundant'].includes(installing.state))resolve();};installing.addEventListener('statechange',done);done();setTimeout(resolve,10000);});
-    const worker=registration?.waiting||(waitingWorker?.state==='installed'?waitingWorker:null);
-    if(worker){worker.postMessage({type:'SKIP_WAITING'});setTimeout(()=>{if(requestedUpdate){requestedUpdate=false;location.reload();}},3500);}
-    else if(navigator.serviceWorker?.controller){requestedUpdate=false;banner.hidden=false;alert('新版本资源尚未准备完成，请稍后再次检查更新。');}
-    else {requestedUpdate=false;location.reload();}
+    const active=document.activeElement;
+    if(active?.matches('textarea,input,[contenteditable="true"]') || /待同步|等待云同步|未登录|同步中|保存中|失败|冲突/.test(info)){
+      if(!window.confirm('请先确认当前编辑已保存，并完成云同步或导出备份。确认更新吗？'))return;
+    }
+    requestedUpdate=true;
+    const version=lastKnownRemote;
+    try{
+      // A missing waiting worker does not prevent a verified online reload.
+      registration?.update().catch(()=>{});
+      const ok=await reloadPublishedVersion(version);
+      if(!ok){banner.hidden=false;alert('新版本网页尚未完整部署或网络异常，请稍后再试。当前数据不会清除。');}
+    }finally{requestedUpdate=false;}
   });
   async function checkLatestVersion(force=false){
     if(!localSite||!navigator.onLine||document.hidden)return null;
     if(checkPromise)return checkPromise;
-    if(!force&&Date.now()-checkedAt<1000*50)return;
+    if(!force&&Date.now()-checkedAt<1000*25)return;
     checkedAt=Date.now();
     checkPromise=(async()=>{
       try{
@@ -16211,7 +16228,7 @@ if(data.v56RecoveredPlanGroups){
         const resp=await fetch(path,{cache:'no-store'});if(!resp.ok)return null;
         const data=await resp.json();const version=String(data?.version||'');
         if(compareVersion(version,BUILD)===1)offerUpdate(version,registration?.waiting);
-        else{banner.hidden=true;waitingWorker=null;lastKnownRemote='';}
+        else{banner.hidden=true;waitingWorker=null;lastKnownRemote='';if(version===BUILD && registration?.waiting)registration.waiting.postMessage({type:'SKIP_WAITING'});}
         return version;
       }catch(err){console.debug('暂不能检查版本',err);return null;}
     })();
@@ -16230,18 +16247,20 @@ if(data.v56RecoveredPlanGroups){
             }
           });
         });
-        navigator.serviceWorker.addEventListener('controllerchange',()=>{
-          if(requestedUpdate){requestedUpdate=false;location.reload();}
-        });
+        navigator.serviceWorker.addEventListener('controllerchange',()=>{void checkLatestVersion(true);});
       }catch(err){console.warn('PWA 离线功能未启用',err);}
       await checkLatestVersion(true);
     });
+  }else if(localSite){
+    window.addEventListener('load',()=>{void checkLatestVersion(true);});
+  }
+  if(localSite){
     document.addEventListener('visibilitychange',()=>{
       if(!document.hidden){registration?.update().catch(()=>{});void checkLatestVersion(true);}
     });
     setInterval(()=>{
       if(!document.hidden){registration?.update().catch(()=>{});void checkLatestVersion();}
-    },60*1000);
+    },30*1000);
     window.addEventListener('online',()=>{registration?.update().catch(()=>{});void checkLatestVersion(true);});
   }
 })();
