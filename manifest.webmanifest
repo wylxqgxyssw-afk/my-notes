@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "DIY记录",
-  "short_name": "DIY记录",
+  "name": "有点空-记录3",
+  "short_name": "有点空-记录3",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
