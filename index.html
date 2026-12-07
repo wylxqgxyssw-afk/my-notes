@@ -1009,7 +1009,14 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="apple-mobile-web-app-title" content="DIY记录">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.161">
+<meta name="app-build" content="1.0.162">
+<style>/* DIY_DUAL_MANUAL_UPDATE_V1 */
+#appUpdateBanner:not([hidden]){top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(420px,calc(100vw - 32px))!important;box-sizing:border-box!important;z-index:2147483000!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:10px!important;padding:18px!important;color:var(--text,#20242b)!important;background:var(--panel,#fff)!important;border:1px solid #8392a455!important;box-shadow:0 16px 48px #0005!important;border-radius:14px!important;}
+#appUpdateBanner .app-update-copy{flex:0 0 100%!important;font-size:13px!important;}
+#appUpdateBanner .app-update-copy strong{font-size:17px!important;margin-bottom:8px!important;}
+#appUpdateBanner button{padding:9px 15px!important;font-size:14px!important;background:#246b99!important;color:white!important;border:1px solid #246b99!important;}
+#appUpdateBanner .later{background:transparent!important;color:inherit!important;border-color:#8392a4!important;}
+</style>
 
 <style>
 /* PWA 安装 / 更新提示，仅添加样式，不改变导图已有样式。 */
@@ -2733,8 +2740,8 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
 <!-- PWA 版本更新提醒：仅用户主动点击时刷新，避免打断编辑。 -->
 <div id="appUpdateBanner" role="status" aria-live="polite" hidden>
   <div class="app-update-copy"><strong>发现 DIY记录 新版本</strong>刷新后使用新功能，当前笔记仍由原有保存与云同步逻辑管理。</div>
-  <button type="button" id="appUpdateNow">更新</button>
-  <button type="button" id="appUpdateLater" class="later">稍后</button>
+  <button type="button" id="appUpdateNow">立即更新</button>
+  <button type="button" id="appUpdateLater" class="later">稍后更新</button>
 </div>
 
 <!-- 按选中文字出现的悬浮标注工具及可复用颜色组合 -->
@@ -16338,7 +16345,7 @@ if(data.v56RecoveredPlanGroups){
     const v=lastKnownRemote;if(autoRunning||!v||!autoReady(v))return;
     autoRunning=true;try{await reloadPublishedVersion(v,true);}finally{autoRunning=false;}
   }
-  if(localSite)setInterval(()=>void autoTick(),3000);
+  // Manual update only: the idle auto-refresh scheduler is disabled.
   $('appUpdateLater').addEventListener('click',()=>{
     banner.hidden=true;if(lastKnownRemote)writeIgnored(lastKnownRemote);
   });
@@ -16359,6 +16366,7 @@ if(data.v56RecoveredPlanGroups){
   }
   $('appUpdateNow').addEventListener('click',async()=>{
     if(requestedUpdate)return;
+    if(window.__diyPublisherReady?.()!==true){alert("请先结束当前编辑，等待保存或同步完成，再点击更新。");return;}
     const info=$('saveStatus')?.textContent||'';
     const active=document.activeElement;
     if(active?.matches('textarea,input,[contenteditable="true"]') || /待同步|等待云同步|未登录|同步中|保存中|失败|冲突/.test(info)){
