@@ -12,3 +12,9 @@
 - 每次发布前核实最新 main 与客户端版本；发布后核对实际提交、Pages 部署、客户端 APK 与 version.json 的一致性。区分源码测试、部署成功和真实设备安装验证。
 - 不得上传签名私钥、密码、令牌、.env、真实用户数据。此仓库公开；签名留在用户电脑。保护仓库写权限，审查每次原生构建来源。SHA256 只能检验完整性，不能独立证明发布者身份。
 - 本次仅添加长期维护文件，不改变网页或 APK 版本。V11 桥接器仍需首次在用户 Windows 电脑运行并验证，不能将预期自动化说成已实测。
+
+## Windows 双软件独立入口 V3（2026-12-08）
+- 电脑最终入口统一使用 YouDianKong-DualDesktop-V3.cmd，取代此前交互电脑 V1/V2；仅安装一次。禁止把 my-notes 与 fourth-tone-web 的 URL 或浏览器配置混用。
+- 固定启动 URL：记录 https://wylxqgxyssw-afk.github.io/my-notes/；交互 https://wylxqgxyssw-afk.github.io/fourth-tone-web/。分别使用独立 Edge user-data-dir：%LOCALAPPDATA%\\YouDianKong\\DualDesktopV3\\Record\\EdgeProfile 和 Interaction\\EdgeProfile；不借用旧 PWA app-id 或对方 profile。不清除原配置及数据；新配置可能需要首次登录。
+- 电脑名称/图标由各自发布仓库的 manifest.webmanifest 决定。每次发布修改名称或图标时同步对应 manifest 和实际 PNG，保留 app id/scope/start_url；本地 V3 计划任务 YouDianKong-DualDesktopV3 每 5 分钟及登录时同步各自名称与按 SHA256 命名的 ICO。只读 HTTPS manifest/PNG，不下载执行远程脚本；网络失败保留缓存并重试。旧桌面入口备份，任务栏旧固定项需用户取消固定，运行中 Edge 分组和 Windows 图标缓存需实测。
+- 网页内容仍沿用各自版本更新流程；手机仍沿用各自原生签名、版本、更新桥接，不因本次 Windows 入口修复重打包。交互的加密入口与 release.json 完整性字段不得为桌面修复而改动。任何跨软件更新均分别核对仓库与目标端。V3 安装、网络、登录、任务栏和热更新必须在真实 Windows 验证。
