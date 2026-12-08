@@ -79,14 +79,48 @@ function manifestInfo(b){
   }throw Error('Manifest root not found');
 }
 function verify(bytes,ticket){if(!ticket||ticket.package!==PKG||!Number.isSafeInteger(ticket.versionCode)||ticket.versionCode<11||!/^([a-f0-9]{64})$/.test(ticket.sha256))throw Error('Invalid release request');if(digest(bytes)!==ticket.sha256)throw Error('APK SHA256 mismatch');const m=manifestInfo(bytes);if(m.package!==PKG||m.versionCode!==ticket.versionCode)throw Error('APK package/version mismatch');return m;}
-async function get(name,optional=false){const r=await fetch(BASE+name+'?t='+Date.now(),{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(20000)});if(optional&&r.status===404)return null;if(!r.ok)throw Error('GitHub '+name+': '+r.status);const b=Buffer.from(await r.arrayBuffer());if(b.length>20*1024*1024)throw Error('Response too large');return b;}
-async function remoteVersion(){const b=await get('version.json');const v=JSON.parse(b.toString('utf8'));if(v.package!==PKG||!Number.isSafeInteger(v.versionCode))throw Error('Invalid published client metadata');return v.versionCode;}
+// V11 network fix: use the Windows system proxy without disabling TLS validation.
+const PAGE_BASE='https://wylxqgxyssw-afk.github.io/my-notes/client/';
+const NETWORK_ROUTES=[{label:'GitHub Raw / Node',base:BASE,mode:'node'},{label:'GitHub Raw / Windows proxy',base:BASE,mode:'windows'},{label:'GitHub Pages / Node',base:PAGE_BASE,mode:'node'},{label:'GitHub Pages / Windows proxy',base:PAGE_BASE,mode:'windows'}];
+let networkRoute=null,lastRemoteVersion=null;
+const MAX_DOWNLOAD=20*1024*1024;
+async function nodeRequest(url){
+  const r=await fetch(url,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+  if(r.status===404)return {status:404};
+  if(!r.ok)throw Error('HTTP '+r.status);
+  if(Number(r.headers.get('content-length'))>MAX_DOWNLOAD)throw Error('Response too large');
+  const bytes=Buffer.from(await r.arrayBuffer());if(bytes.length>MAX_DOWNLOAD)throw Error('Response too large');return {status:r.status,bytes};
+}
+function windowsRequest(url){
+  const dir=fs.mkdtempSync(path.join(require('os').tmpdir(),'diy-native-net-')),file=path.join(dir,'response.bin');
+  const script=`$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; try { [Net.ServicePointManager]::SecurityProtocol=[Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12; $r=Invoke-WebRequest -UseBasicParsing -Uri $env:DIY_BRIDGE_URL -OutFile $env:DIY_BRIDGE_OUT -PassThru -MaximumRedirection 0 -TimeoutSec 20; [Console]::WriteLine([int]$r.StatusCode) } catch { if($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 404){[Console]::WriteLine('404');exit 0}; [Console]::Error.WriteLine($_.Exception.Message);exit 1 }`;
+  try{
+    const r=cp.spawnSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',script],{env:{...process.env,DIY_BRIDGE_URL:url,DIY_BRIDGE_OUT:file},encoding:'utf8',timeout:30000,windowsHide:true,maxBuffer:65536});
+    if(r.error||r.status!==0)throw Error(r.error?.code||String(r.stderr||'Windows request failed').trim().slice(0,240));
+    const status=Number(String(r.stdout||'').trim());if(status===404)return {status};
+    if(status!==200||!fs.existsSync(file))throw Error('Unexpected Windows response '+status);
+    if(fs.statSync(file).size>MAX_DOWNLOAD)throw Error('Response too large');return {status,bytes:fs.readFileSync(file)};
+  }finally{fs.rmSync(dir,{recursive:true,force:true});}
+}
+async function get(name,optional=false){
+  if(!/^(?:version\.json|pending\.json|pending\/DIYRecord-Client-V[1-9]\d*\.unsigned\.apk)$/.test(name))throw Error('Invalid release path');
+  const order=networkRoute?[networkRoute,...NETWORK_ROUTES.filter(r=>r!==networkRoute)]:NETWORK_ROUTES;
+  const errors=[];
+  for(const route of order){try{
+    const url=route.base+name+'?t='+Date.now();
+    const result=route.mode==='node'?await nodeRequest(url):windowsRequest(url);
+    if(result.status===404){if(!optional)throw Error('HTTP 404');if(networkRoute!==route)log('NETWORK READY:',route.label);networkRoute=route;return null;}
+    if(networkRoute!==route)log('NETWORK READY:',route.label);networkRoute=route;return result.bytes;
+  }catch(e){errors.push(route.label+': '+(e.cause?.code||e.code||e.message));}}
+  networkRoute=null;throw Error('All GitHub routes failed for '+name+' | '+errors.join(' | '));
+}
+async function remoteVersion(){const b=await get('version.json');const v=JSON.parse(b.toString('utf8'));if(v.package!==PKG||!Number.isSafeInteger(v.versionCode))throw Error('Invalid published client metadata');if(lastRemoteVersion!==v.versionCode){log('REMOTE CLIENT VERSION:',v.versionCode);lastRemoteVersion=v.versionCode;}return v.versionCode;}
 function checkLock(){const p=path.join(HOME,'publisher.lock');if(!fs.existsSync(p))return;const pid=Number(fs.readFileSync(p,'utf8'));if(!Number.isSafeInteger(pid)||pid<=0)throw Error('Existing publisher lock invalid. Do not delete it while publisher is running.');try{process.kill(pid,0)}catch(e){if(e.code==='ESRCH')return;throw e;}throw Error('Existing publisher running. Close its window with Ctrl+C once.');}
 function publish(bytes,ticket){verify(bytes,ticket);checkLock();const dir=path.join(HOME,'native-bridge-inbox');fs.mkdirSync(dir,{recursive:true});const p=path.join(dir,'DIYRecord-Client-V'+ticket.versionCode+'.unsigned.apk');fs.writeFileSync(p,bytes);const r=cp.spawnSync(process.execPath,[path.join(HOME,'publisher-native-only-v11.cjs'),__filename],{cwd:dir,stdio:'inherit',env:{...process.env,DIY_NATIVE_BRIDGE_APK:p,DIY_NATIVE_BRIDGE_SHA:ticket.sha256,DIY_NATIVE_BRIDGE_VERSION:String(ticket.versionCode)}});if(r.error||r.status!==0)throw Error('Local signing/publication failed: '+(r.error?.message||r.status));}
 function setup(){const original=path.join(HOME,'publisher-v9.cjs');if(!fs.existsSync(original))throw Error('Existing V9 publisher not found. Cannot preserve signing workflow.');checkLock();const modulePath=path.join(HOME,'native-bridge-v10-patch.cjs');fs.writeFileSync(modulePath,V10PATCH);const patched=require(modulePath).patch(fs.readFileSync(original,'utf8'));const only=makePublisher(patched);fs.writeFileSync(path.join(HOME,'publisher-native-only-v11.cjs'),only);verify(APK,INITIAL);
   const startup=path.join(process.env.APPDATA,'Microsoft','Windows','Start Menu','Programs','Startup');fs.mkdirSync(startup,{recursive:true});fs.writeFileSync(path.join(startup,'DIYRecord-NativeBridge.cmd'),'@echo off\r\n"'+process.execPath+'" "'+__filename+'"\r\n');log('Installed login startup: DIYRecord-NativeBridge.cmd');
 }
-async function main(){if(process.platform!=='win32')throw Error('Windows only');if(process.argv.includes('--setup'))setup();if(!fs.existsSync(path.join(HOME,'publisher-native-only-v11.cjs')))throw Error('Run setup first.');log('Native bridge active; only verified client releases, no YES. Ctrl+C stops this session.');
+async function main(){if(process.platform!=='win32')throw Error('Windows only');if(process.argv.includes('--setup'))setup();if(!fs.existsSync(path.join(HOME,'publisher-native-only-v11.cjs')))throw Error('Run setup first.');log('Native bridge V11 NetworkFix active; only verified client releases, no YES. Ctrl+C stops this session.');
   while(true){try{let current=await remoteVersion();if(current<11){publish(APK,INITIAL);current=await remoteVersion();}
     const raw=await get('pending.json',true);if(raw){const t=JSON.parse(raw.toString('utf8'));if(t.package!==PKG||!Number.isSafeInteger(t.versionCode)||t.versionCode<11||!/^([a-f0-9]{64})$/.test(t.sha256)||t.file!==`pending/DIYRecord-Client-V${t.versionCode}.unsigned.apk`)throw Error('Invalid pending release metadata');if(t.versionCode>current){const bytes=await get(t.file);publish(bytes,t);}}
   }catch(e){log('No publication / retry:',e.message);}await delay(60000);}
