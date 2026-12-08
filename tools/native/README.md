@@ -30,3 +30,6 @@ V11 测试包未签名 SHA256：44b24528442955c513fb22ee705ab8e002d84e574d94e88d
 
 ## V11 网络修复（2026-12-08）
 若旧桥接器持续显示 `fetch failed`，先用 Ctrl+C 结束旧窗口，再运行本目录最新 CMD 一次，覆盖本地桥接脚本和登录启动项。新增 GitHub Raw/Pages 与 Node/Windows 系统代理四条读取路径，自动选择成功线路，保留 TLS 校验、包名、版本与 SHA256 检查。成功读取时显示 `NETWORK READY` 与 `REMOTE CLIENT VERSION`；网络不通时输出各线路错误。没有修改网页版本、APK 或签名流程。实际 Windows 网络、签名上传及手机覆盖安装仍需真机验证。
+
+## V11 签名初始化修复
+网络已通过 Windows 系统代理读取远端 V10。若出现 `nativeIdentity is not defined`，关闭旧 CMD 并运行本目录最新桥接器。原生单独发布分支重新执行既有 `saveNativeIdentity(home)`，验证并使用原本地签名身份，再调用 publishNative；不生成替代签名、不上传私钥、不要求 YES。出现 `SIGNING IDENTITY READY` 表示身份初始化通过，出现 `CLIENT PUSHED` 后仍须核对远端版本、部署和真机覆盖安装。

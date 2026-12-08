@@ -39,6 +39,10 @@ function makePublisher(patched){
   const bridgeBytes=fs.readFileSync(bridgePath);
   if(require('crypto').createHash('sha256').update(bridgeBytes).digest('hex')!==bridgeHash)throw Error('Verified APK changed before signing');
   if(bridgeVersion<=currentNative(cwd)){log('CLIENT ALREADY PUBLISHED',currentNative(cwd));return;}
+  // Initialize the original local signing identity after the native-only branch skips web startup.
+  const nativeIdentity=saveNativeIdentity(home);
+  if(!nativeIdentity?.key||!nativeIdentity?.cert)throw Error('Original signing identity unavailable; no publication');
+  log('SIGNING IDENTITY READY');
   const bridgeResult=publishNative(cwd,bridgeBytes,nativeIdentity);
   log('CLIENT '+bridgeResult.status.toUpperCase(),bridgeResult.version);
   return;
@@ -120,7 +124,7 @@ function publish(bytes,ticket){verify(bytes,ticket);checkLock();const dir=path.j
 function setup(){const original=path.join(HOME,'publisher-v9.cjs');if(!fs.existsSync(original))throw Error('Existing V9 publisher not found. Cannot preserve signing workflow.');checkLock();const modulePath=path.join(HOME,'native-bridge-v10-patch.cjs');fs.writeFileSync(modulePath,V10PATCH);const patched=require(modulePath).patch(fs.readFileSync(original,'utf8'));const only=makePublisher(patched);fs.writeFileSync(path.join(HOME,'publisher-native-only-v11.cjs'),only);verify(APK,INITIAL);
   const startup=path.join(process.env.APPDATA,'Microsoft','Windows','Start Menu','Programs','Startup');fs.mkdirSync(startup,{recursive:true});fs.writeFileSync(path.join(startup,'DIYRecord-NativeBridge.cmd'),'@echo off\r\n"'+process.execPath+'" "'+__filename+'"\r\n');log('Installed login startup: DIYRecord-NativeBridge.cmd');
 }
-async function main(){if(process.platform!=='win32')throw Error('Windows only');if(process.argv.includes('--setup'))setup();if(!fs.existsSync(path.join(HOME,'publisher-native-only-v11.cjs')))throw Error('Run setup first.');log('Native bridge V11 NetworkFix active; only verified client releases, no YES. Ctrl+C stops this session.');
+async function main(){if(process.platform!=='win32')throw Error('Windows only');if(process.argv.includes('--setup'))setup();if(!fs.existsSync(path.join(HOME,'publisher-native-only-v11.cjs')))throw Error('Run setup first.');log('Native bridge V11 SigningFix active; only verified client releases, no YES. Ctrl+C stops this session.');
   while(true){try{let current=await remoteVersion();if(current<11){publish(APK,INITIAL);current=await remoteVersion();}
     const raw=await get('pending.json',true);if(raw){const t=JSON.parse(raw.toString('utf8'));if(t.package!==PKG||!Number.isSafeInteger(t.versionCode)||t.versionCode<11||!/^([a-f0-9]{64})$/.test(t.sha256)||t.file!==`pending/DIYRecord-Client-V${t.versionCode}.unsigned.apk`)throw Error('Invalid pending release metadata');if(t.versionCode>current){const bytes=await get(t.file);publish(bytes,t);}}
   }catch(e){log('No publication / retry:',e.message);}await delay(60000);}
