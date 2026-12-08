@@ -1010,7 +1010,7 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="application-name" content="有点空记录4">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.0.1">
+<meta name="app-build" content="1.0.165">
 <style>/* DIY_DUAL_MANUAL_UPDATE_V1 */
 #appUpdateBanner:not([hidden]){top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(420px,calc(100vw - 32px))!important;box-sizing:border-box!important;z-index:2147483000!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:10px!important;padding:18px!important;color:var(--text,#20242b)!important;background:var(--panel,#fff)!important;border:1px solid #8392a455!important;box-shadow:0 16px 48px #0005!important;border-radius:14px!important;}
 #appUpdateBanner .app-update-copy{flex:0 0 100%!important;font-size:13px!important;}
@@ -2488,7 +2488,7 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
   <header class="topbar">
     <button class="menu-toggle" id="menuToggle" title="打开菜单" aria-label="打开菜单" aria-expanded="false" aria-controls="menuPopup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
     
-    <span id="diyBuildTest160" style="display:inline-flex;align-items:center;padding:4px 7px;font-size:11px;border-radius:5px;background:#3d4145;color:#fff">V161</span>
+    <span id="diyBuildTest160" style="display:inline-flex;align-items:center;padding:4px 7px;font-size:11px;border-radius:5px;background:#3d4145;color:#fff">…</span>
     <div class="top-actions">
       <span class="saved" id="saveStatus" data-sync-state="pending">已保存到本机</span>
       <button type="button" id="syncConflictChip" class="sync-conflict-chip" hidden title="云端与本机数据存在冲突，点击处理">⚠ 同步待处理</button>
@@ -2506,7 +2506,7 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
       <button type="button" class="menu-entry" id="archiveMenuItem">文件管理</button>
       <button type="button" class="menu-entry" id="historyMenuItem">历史修改</button>
       <button type="button" class="menu-entry" id="restorePlanGroupsMenuItem">仅找回计划小块折叠关系</button>
-      <button type="button" class="menu-entry" id="v147CheckUpdate">检查更新 <span class="menu-shortcut">V161</span></button>
+      <button type="button" class="menu-entry" id="v147CheckUpdate">检查更新 <span class="menu-shortcut">…</span></button>
       <button type="button" class="menu-entry" id="settingsMenuItem">设置 · 账号与云同步</button>
       <button type="button" class="menu-entry" id="xmindFileMenuItem">导入 XMind 原始文件（保留层级）</button>
       <input id="xmindSourceFile" type="file" accept=".xmind,.zip,application/zip" hidden>
@@ -16359,8 +16359,20 @@ if(data.v56RecoveredPlanGroups){
 <script>
 (() => {
   'use strict';
-  // 版本来源统一：index.html 的 app-build 与 version.json 中 version 必须一致。
+  // app-build 与 version.json version 是旧客户端兼容的递增更新编号；展示编号从它统一计算。
   const BUILD = document.querySelector('meta[name="app-build"]')?.content || '1.0.71';
+  const displayBuild = value => {
+    const v=String(value||'');
+    if(v==='1.0.164')return '1.0.0.0';
+    const m=/^1\.0\.(\d+)$/.exec(v);
+    if(m&&Number(m[1])>=165)return '1.0.0.'+(Number(m[1])-163);
+    return v;
+  };
+  const DISPLAY=displayBuild(BUILD);
+  const badge=document.getElementById('diyBuildTest160');
+  if(badge){badge.textContent=DISPLAY;badge.title='网页版本 '+DISPLAY+' · 内部更新编号 '+BUILD;}
+  const menuVersion=document.querySelector('#v147CheckUpdate .menu-shortcut');
+  if(menuVersion)menuVersion.textContent=DISPLAY;
   const $ = id => document.getElementById(id);
   const installButton=$('pwaInstallBtn'),banner=$('appUpdateBanner');
   let deferredInstall=null,registration=null,waitingWorker=null,requestedUpdate=false;
@@ -16368,7 +16380,7 @@ if(data.v56RecoveredPlanGroups){
   const localSite=location.protocol==='https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   let ignoredVersion='',ignoredUntil=0;
   const compareVersion=(a,b)=>{
-    const parse=s=>(String(s||'')==='1.0.164'?'1.0.0.0':String(s||'')).split('.').map(v=>parseInt(v,10));
+    const parse=s=>String(s||'').split('.').map(v=>parseInt(v,10));
     const aa=parse(a),bb=parse(b);if(aa.some(n=>!Number.isFinite(n))||bb.some(n=>!Number.isFinite(n)))return a===b?0:null;
     for(let i=0;i<Math.max(aa.length,bb.length);i++){
       const d=(aa[i]||0)-(bb[i]||0);if(d)return d>0?1:-1;
@@ -16388,7 +16400,7 @@ if(data.v56RecoveredPlanGroups){
     if(!version||compareVersion(version,BUILD)!==1){banner.hidden=true;waitingWorker=null;return;}
     if(readIgnored()===version){banner.hidden=true;return;}
     lastKnownRemote=version;waitingWorker=worker||registration?.waiting||null;
-    banner.querySelector('strong').textContent='发现新版本 '+version+'（当前 '+BUILD+'）';banner.hidden=false;
+    banner.querySelector('strong').textContent='发现新版本 '+displayBuild(version)+'（当前 '+DISPLAY+'）';banner.hidden=false;
   }
   let lastInteraction=Date.now(),autoRunning=false;
   for(const type of ['pointerdown','pointerup','pointermove','keydown','input','wheel','touchstart','touchend','compositionstart','compositionend'])document.addEventListener(type,()=>{lastInteraction=Date.now();},{capture:true,passive:true});
@@ -16454,7 +16466,7 @@ if(data.v56RecoveredPlanGroups){
     })();
     try{return await checkPromise;}finally{checkPromise=null;}
   }
-  $('v147CheckUpdate').addEventListener('click',async()=>{ $('menuPopup').hidden=true;if(!localSite){alert('当前是本地文件，不会随 GitHub 自动更新。请从原 GitHub Pages HTTPS 地址安装应用。');return;}ignoredUntil=0;try{await registration?.update();}catch{}const version=await checkLatestVersion(true);if(!version)alert('无法读取线上版本。请检查网络及 GitHub Pages 的 version.json 是否已发布。');else if(compareVersion(version,BUILD)!==1)alert('当前 '+BUILD+'；线上 '+version+'。');});
+  $('v147CheckUpdate').addEventListener('click',async()=>{ $('menuPopup').hidden=true;if(!localSite){alert('当前是本地文件，不会随 GitHub 自动更新。请从原 GitHub Pages HTTPS 地址安装应用。');return;}ignoredUntil=0;try{await registration?.update();}catch{}const version=await checkLatestVersion(true);if(!version)alert('无法读取线上版本。请检查网络及 GitHub Pages 的 version.json 是否已发布。');else if(compareVersion(version,BUILD)!==1)alert('当前 '+DISPLAY+'；线上 '+displayBuild(version)+'。');});
   if('serviceWorker' in navigator&&localSite){
     window.addEventListener('load',async()=>{
       try{
