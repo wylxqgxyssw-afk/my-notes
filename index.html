@@ -1010,7 +1010,7 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="application-name" content="有点空记录4">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.0.0">
+<meta name="app-build" content="1.0.0.1">
 <style>/* DIY_DUAL_MANUAL_UPDATE_V1 */
 #appUpdateBanner:not([hidden]){top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(420px,calc(100vw - 32px))!important;box-sizing:border-box!important;z-index:2147483000!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:10px!important;padding:18px!important;color:var(--text,#20242b)!important;background:var(--panel,#fff)!important;border:1px solid #8392a455!important;box-shadow:0 16px 48px #0005!important;border-radius:14px!important;}
 #appUpdateBanner .app-update-copy{flex:0 0 100%!important;font-size:13px!important;}
@@ -3490,6 +3490,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       if(!n.kind&&n.customStyle&&typeof n.customStyle==='object'&&!Array.isArray(n.customStyle))node.customStyle=v128NormalizeNodeStyle(n.customStyle);
       if(!n.kind&&Array.isArray(n.images))node.images=v78CleanImages(n.images,5);
       if(n.id===ROOT_ID&&Array.isArray(n.v145NodeLinks))node.v145NodeLinks=v145Clean(n.v145NodeLinks);
+      if(n.id===ROOT_ID&&n.v1PlanDirect)node.v1PlanDirect=v1PlanClean(n.v1PlanDirect);
       if(n.id===ROOT_ID && Array.isArray(n.formatPresets))node.formatPresets=validPresets(n.formatPresets);
       if(n.id===ROOT_ID && Number.isInteger(n.appearancePreset) && n.appearancePreset>=0 && n.appearancePreset<=5)node.appearancePreset=n.appearancePreset;
       // V100：只记录跟随系统/手动模式，不储存系统当前明暗，否则另一端无法按自己的系统自动适配。
@@ -5972,6 +5973,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       el.classList.toggle('selected',el.dataset.id===id);
       el.querySelectorAll(':scope > .matrix-tools,:scope > .matrix-plus,:scope > .topic-resize-handle').forEach(b=>b.remove());
     });
+    refreshPlanBlockHighlights();
     const el=[...topicLayer.children].find(n=>n.dataset.id===id);
     const t=topicById(id);
     if(el&&t?.kind==='plan'){
@@ -6876,7 +6878,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   function planSelectAxis(t,axis,id){
     v54ClearSelection();clearCopySelection();selectedPlanFocus=null; // V69: 分类/日期标题选中时不保留旧的计划小块框选。
     state.selected=t.id;
-    selectedPlanAxis={planId:t.id,axis,id};
+    selectedPlanAxis={planId:t.id,axis,id};activePlanLinkId=null;refreshPlanBlockHighlights();
     const hosts=[...document.querySelectorAll('.plan-node')].filter(e=>e.dataset.id===t.id);
     for(const host of hosts){
       host.classList.add('selected');host.querySelectorAll('.plan-axis-selected').forEach(el=>el.classList.remove('plan-axis-selected'));
@@ -7188,6 +7190,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if(!item?.linkId){notify('这个事项已经没有关联');return;}
     const checkpoint=capturePlanFoldState(item.linkId);
     const groupId=item.linkId;
+    v1PlanEditGraph(item,null,true);
     item.linkId=null;
     delete item.linkSource;
     if(entry.kind==='plan')planSyncCellTextFromBlocks(owner,entry.key,false);
@@ -7250,6 +7253,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     const oldMembers=(planAssociationIndex.get(oldId)||[]).filter(e=>e.item!==source.block);
     const targetMembers=planAssociationIndex.get(newId)||[];
     const root= newRoot?.item||target.block;
+    v1PlanEditGraph(source.block,target.block,true);v1PlanRecordGroup(newId);
     source.block.linkId=newId;delete source.block.linkSource;
     target.block.linkId=newId;
     for(const e of targetMembers)delete e.item.linkSource;
@@ -7999,8 +8003,70 @@ function toggleDoc35Plan(owner,key,block){
     }
     if(stagedPlanBlockSource&&!planBlockByRef(stagedPlanBlockSource))stagedPlanBlockSource=null;
   }
+  // 1.0.0.1: keep existing association groups, record explicit one-hop edges separately.
+  function v1PlanClean(raw){
+    const valid=x=>typeof x==='string'&&x.length>0&&x.length<=500;
+    const groups=[...new Set((Array.isArray(raw?.groups)?raw.groups:[]).filter(valid))];
+    const pairs=[],seen=new Set();
+    for(const p of Array.isArray(raw?.pairs)?raw.pairs:[]){
+      if(!Array.isArray(p)||p.length!==2||!valid(p[0])||!valid(p[1])||p[0]===p[1])continue;
+      const pair=[p[0],p[1]].sort(),key=JSON.stringify(pair);
+      if(!seen.has(key)){seen.add(key);pairs.push(pair);}
+    }
+    return {groups,pairs};
+  }
+  function v1PlanGraph(){return topicById(ROOT_ID)?.v1PlanDirect||{groups:[],pairs:[]};}
+  function v1PlanNeighbors(item,graph=v1PlanGraph(),index=planAssociationIndex){
+    const ids=new Set();if(!item?.linkId)return ids;
+    const members=index.get(item.linkId)||[];
+    const live=new Set(members.map(e=>e.item.id));
+    if(!live.has(item.id))return ids;
+    for(const [a,b] of graph.pairs){
+      if(a===item.id&&live.has(b))ids.add(b);
+      if(b===item.id&&live.has(a))ids.add(a);
+    }
+    // Legacy two-member group is unambiguous; larger groups lost their edge history.
+    if(!graph.groups.includes(item.linkId)&&members.length===2)
+      for(const id of live)if(id!==item.id)ids.add(id);
+    return ids;
+  }
+  function v1PlanMarkGroup(graph,id){
+    if(!id||graph.groups.includes(id))return;
+    const members=planAssociationIndex.get(id)||[];
+    if(members.length===2)graph.pairs.push([members[0].item.id,members[1].item.id]);
+    graph.groups.push(id);
+  }
+  function v1PlanEditGraph(source,target=null,remove=false){
+    const root=topicById(ROOT_ID);if(!root||!source?.id)return;
+    rebuildPlanAssociationIndex();
+    const graph=v1PlanClean(root.v1PlanDirect);
+    v1PlanMarkGroup(graph,source.linkId);
+    if(target)v1PlanMarkGroup(graph,target.linkId);
+    if(remove)graph.pairs=graph.pairs.filter(p=>!p.includes(source.id));
+    if(target&&target.id!==source.id)graph.pairs.push([source.id,target.id]);
+    root.v1PlanDirect=v1PlanClean(graph);
+  }
+  function v1PlanRecordGroup(id){
+    const root=topicById(ROOT_ID);if(!root||!id)return;
+    const graph=v1PlanClean(root.v1PlanDirect);if(!graph.groups.includes(id))graph.groups.push(id);
+    root.v1PlanDirect=graph;
+  }
+  function v1PlanSelectedItem(){
+    const f=selectedPlanFocus;
+    if(f&&(state.selected===f.planId||state.selected===f.ownerId)){
+      const item=planBlockByRef(f)?.block;if(item)return item;
+    }
+    if(quadrantItemActive?.topicId===state.selected){
+      const t=topicById(state.selected);if(t?.kind==='quadrant')return quadrantItemById(t,quadrantItemActive.itemId);
+    }
+    const t=topicById(state.selected);return t&&!t.kind?t:null;
+  }
+  function v1PlanWarnLegacy(item){
+    if(item?.linkId&&!v1PlanNeighbors(item).size&&(planAssociationIndex.get(item.linkId)||[]).length>2)
+      notify('旧关联组未保存完整逐对关系；请右键「原有事项关联」补录直接关联，原关联组仍保留');
+  }
   function planBlockSelectionMatches(owner,key,item){
-    if(activePlanLinkId&&item.linkId&&item.linkId===activePlanLinkId)return 'related';
+    const selected=v1PlanSelectedItem();if(selected&&v1PlanNeighbors(selected).has(item.id))return 'related';
     if(stagedPlanBlockSource&&stagedPlanBlockSource.ownerId===owner.id&&stagedPlanBlockSource.key===key&&stagedPlanBlockSource.blockId===item.id)return 'source';
     return '';
   }
@@ -8020,38 +8086,27 @@ function toggleDoc35Plan(owner,key,block){
   function planBlockClickTargetRef(row){
     return {ownerId:row.dataset.planOwnerId,key:row.dataset.planKey,blockId:row.dataset.blockId};
   }
-  function planVisibleBlockMatchesFocus(row,focus,focusBlock){
-    if(!focus||!focusBlock)return false;
-    const self=row.dataset.planOwnerId===focus.ownerId&&row.dataset.planKey===focus.key&&row.dataset.blockId===focus.blockId;
-    if(self)return true;
-    const owner=topicById(row.dataset.planOwnerId);
-    if(!owner||owner.kind!=='plan')return false;
-    const item=findPlanBlock(owner,row.dataset.planKey,row.dataset.blockId);
-    if(!item)return false;
-    if(focusBlock.linkId&&item.linkId===focusBlock.linkId)return true;
-    const sameCategory=row.dataset.planId===focus.planId&&row.dataset.categoryId===focus.categoryId;
-    if(sameCategory&&planMonthToRight(focus.role,row.dataset.role))
-      return autoPlanRelation(focusBlock.text,item.text);
-    return false;
-  }
   function refreshPlanBlockHighlights(){
     const focus=selectedPlanFocus;
-    const focusBlock=focus?planBlockByRef(focus)?.block:null;
+    const focusBlock=focus&&(state.selected===focus.planId||state.selected===focus.ownerId)?planBlockByRef(focus)?.block:null;
     if(focus&&!focusBlock)selectedPlanFocus=null;
+    const selected=v1PlanSelectedItem(),neighbors=v1PlanNeighbors(selected);
     document.querySelectorAll('.plan-mini-block[data-block-id]').forEach(row=>{
       const self=!!focusBlock&&row.dataset.planOwnerId===focus.ownerId&&row.dataset.planKey===focus.key&&row.dataset.blockId===focus.blockId;
       const owner=topicById(row.dataset.planOwnerId);
       const item=owner?.kind==='plan'?findPlanBlock(owner,row.dataset.planKey,row.dataset.blockId):null;
-      const related=!self&&(planVisibleBlockMatchesFocus(row,focus,focusBlock)||
-        !!(activePlanLinkId&&item?.linkId===activePlanLinkId));
+      const related=!self&&!!item&&item.linkId===selected?.linkId&&neighbors.has(item.id);
       row.classList.toggle('is-active',self);
       row.classList.toggle('is-related',related);
       row.classList.toggle('is-source',self&&(focus.role==='category'||focus.role==='month'));
     });
-    for(const el of topicLayer.querySelectorAll('.topic[data-id]')){const t=topicById(el.dataset.id);el.classList.toggle('v110-topic-related',!!t?.linkId&&t.linkId===(focusBlock?.linkId||activePlanLinkId));}
+    for(const el of topicLayer.querySelectorAll('.topic[data-id]')){
+      const t=topicById(el.dataset.id);
+      el.classList.toggle('v110-topic-related',!!t?.linkId&&t.linkId===selected?.linkId&&neighbors.has(t.id));
+    }
     document.querySelectorAll('.quadrant-item[data-item-id]').forEach(row=>{
       const t=topicById(row.closest('.quadrant-node')?.dataset.id),item=t?.kind==='quadrant'?quadrantItemById(t,row.dataset.itemId):null;
-      row.classList.toggle('quadrant-related',!!item?.linkId&&item.linkId===(focusBlock?.linkId||activePlanLinkId));
+      row.classList.toggle('quadrant-related',!!item?.linkId&&item.linkId===selected?.linkId&&neighbors.has(item.id));
       setPlanLinkEdge(row,planLinkEdgeRole(item,'quadrant',t?.id,null,item?.id));
     });
   }
@@ -8061,21 +8116,18 @@ function toggleDoc35Plan(owner,key,block){
     if(v54SelectedPlanBlocks.size&&!v54SelectedPlanBlocks.has(v54Ref(owner.id,key,item.id)))v54ClearSelection();
     if(multiCopyIds.size)clearCopySelection();
     const selected=selectedPlanFocus;
-    // 左边选择一个长期主题后，再左键单击右侧进度便可绑定；以后直接单击左边即可亮。
-    if(selected&&planMonthToRight(selected.role,context.role)&&
-       selected.planId===context.planId&&selected.categoryId===context.categoryId){
-      const isSelf=selected.ownerId===owner.id&&selected.key===key&&selected.blockId===item.id;
-      if(!isSelf){
-        const focus=planBlockByRef(selected);
-        if(focus){if(focus.block.linkId&&focus.block.linkId===item.linkId){refreshPlanBlockHighlights();return;}linkPlanBlocks(selected,ref);return;}
-      }
+    // Selecting is read-only unless the user explicitly armed an association start.
+    if(stagedPlanBlockSource){
+      const source=planBlockByRef(stagedPlanBlockSource);
+      if(source&&source.block!==item){linkPlanBlocks(stagedPlanBlockSource,ref);return;}
+      stagedPlanBlockSource=null;
     }
     const same=selected&&selected.ownerId===owner.id&&selected.key===key&&selected.blockId===item.id;
     if(same){selectedPlanFocus=null;activePlanLinkId=null;stagedPlanBlockSource=null;refreshPlanBlockHighlights();return;}
     selectedPlanFocus={...ref,...context};
     activePlanLinkId=item.linkId||null;
     state.selected=context.planId||owner.id;selectedPlanAxis=null;
-    refreshPlanBlockHighlights();
+    refreshPlanBlockHighlights();v1PlanWarnLegacy(item);
   }
   // V60：编辑中按当前 textarea 文本 + 原有标注实时绘制，不需要退出编辑。
   function syncPlanMiniLiveColor(editor){
@@ -8304,6 +8356,7 @@ function toggleDoc35Plan(owner,key,block){
   function clearPlanBlockLink(owner,key,blockId){
     const block=findPlanBlock(owner,key,blockId);if(!block)return;
     const checkpoint=capturePlanFoldState(block.linkId);
+    v1PlanEditGraph(block,null,true);
     if(activePlanLinkId&&block.linkId===activePlanLinkId)activePlanLinkId=null;
     block.linkId=null;delete block.linkSource;
     planSyncCellTextFromBlocks(owner,key,false);
@@ -8318,8 +8371,11 @@ function toggleDoc35Plan(owner,key,block){
   function linkPlanBlocks(sourceRef,targetRef){
     const source=planBlockByRef(sourceRef),target=planBlockByRef(targetRef);
     if(!source||!target)return;
+    if(source.block===target.block)return;
+    v1PlanEditGraph(source.block,target.block);
     const sourceId=source.block.linkId,targetId=target.block.linkId;
     const linkId=sourceId||targetId||makeId();
+    v1PlanRecordGroup(linkId);
     if(sourceId&&targetId&&sourceId!==targetId)mergePlanBlockLinkIds(targetId,sourceId);
     source.block.linkId=linkId;target.block.linkId=linkId;
     eachPlanBlock((owner,key,item)=>{if(item.linkId===linkId)delete item.linkSource;});
@@ -8330,11 +8386,10 @@ function toggleDoc35Plan(owner,key,block){
     if(source.owner.id!==target.owner.id||source.key!==target.key)planSyncCellTextFromBlocks(target.owner,target.key,false);
     stagedPlanBlockSource=null;activePlanLinkId=linkId;
     // 只更新高亮，不重建整张表；这样双击编辑不会被第一次单击重绘打断。
-    if(!selectedPlanFocus){
-      const el=[...document.querySelectorAll('.plan-mini-block[data-block-id]')].find(row=>
-        row.dataset.planOwnerId===sourceRef.ownerId&&row.dataset.planKey===sourceRef.key&&row.dataset.blockId===sourceRef.blockId);
-      if(el)selectedPlanFocus={...sourceRef,planId:el.dataset.planId,categoryId:el.dataset.categoryId,role:el.dataset.role};
-    }
+    const el=[...document.querySelectorAll('.plan-mini-block[data-block-id]')].find(row=>
+      row.dataset.planOwnerId===sourceRef.ownerId&&row.dataset.planKey===sourceRef.key&&row.dataset.blockId===sourceRef.blockId);
+    selectedPlanFocus={...sourceRef,planId:el?.dataset.planId||sourceRef.ownerId,categoryId:el?.dataset.categoryId||sourceRef.key.split('|')[0],role:el?.dataset.role||'progress'};
+    state.selected=selectedPlanFocus.planId;selectedPlanAxis=null;v147ClearQuadrantSelection();state.selected=selectedPlanFocus.planId;
     scheduleSave('计划小块 · 建立关联');syncPlanAssociatedRows();refreshPlanBlockHighlights();notify('已关联；点击小块前的箭头可展开关联事项');
   }
   // V65：复制计划小块保留原文字、富文本颜色与子级结构；粘贴时产生新 ID，
@@ -9157,7 +9212,7 @@ function toggleDoc35Plan(owner,key,block){
         row.dataset.planId=context?.planId||owner.id;
         row.dataset.categoryId=context?.categoryId||key.split('|')[0];
         row.dataset.role=context?.role||'progress';
-        row.title=(row.dataset.role==='category'||row.dataset.role==='month')?'单击高亮相关进度；再点右侧小块即可关联；双击直接编辑':'单击查看进度；双击直接编辑；右键显示菜单';
+        row.title='单击仅高亮直接关联；双击编辑；右键设关联起点后点击目标建立关联';
         row.addEventListener('pointerdown',e=>e.stopPropagation());
         if(item.textMode)row.classList.add('plan-text-mode');
         row.addEventListener('click',e=>{e.stopPropagation();if(row.classList.contains('is-editing')||Date.now()<planMiniIgnoreClickUntil)return;selectPlanBlockDirect(owner,key,item,{
@@ -10647,7 +10702,7 @@ function toggleDoc35Plan(owner,key,block){
       const chip=document.createElement('div');chip.className='quadrant-item';chip.dataset.itemId=item.id;chip.tabIndex=-1;
       if(item.boxWidth)chip.style.width=Math.min(300,item.boxWidth)+'px';
       if(quadrantItemActive?.topicId===t.id&&quadrantItemActive?.itemId===item.id)chip.classList.add('active');
-      if(activePlanLinkId&&item.linkId===activePlanLinkId)chip.classList.add('quadrant-related');
+      // One-hop related classes are applied by refreshPlanBlockHighlights after render.
       setPlanLinkEdge(chip,planLinkEdgeRole(item,'quadrant',t.id,null,item.id));
       const x=Math.max(.05,Math.min(.95,Number(item.x)||.5)),y=Math.max(.06,Math.min(.94,Number(item.y)||.5));
       chip.style.left='calc('+(x*100).toFixed(2)+'% - 44px)';chip.style.top='calc('+(y*100).toFixed(2)+'% - 18px)';
@@ -13536,7 +13591,7 @@ function toggleDoc35Plan(owner,key,block){
     v118PaintColumns();
     syncOutlineSelection();
     v138PaintCanvasPeers();v138RefreshDrawer();
-    v128RefreshStylePanel();v157Reconcile();
+    v128RefreshStylePanel();v157Reconcile();refreshPlanBlockHighlights();
   }
   // 只更新现有 DOM 的位置和尺寸，不拆掉正在输入文字的 textarea。
   let nodeReflowPending=false;
@@ -16247,7 +16302,7 @@ function v156Mark(el,ref){el.dataset.v156Ref=v145Key(ref);v145Icon(el,ref);}
 function v156CategoryItems(ref,owner,key,block){
   const items=[['主题关联 ›',null,false,()=>v145ThemeItems(ref)]];
   if(['topic','plan'].includes(ref.kind))items.push(['跨软件关联 ›',null,false,()=>{const row=crossNoteKnown(crossNoteRef(ref.kind,ref.id));const options=[['角色指令 · '+(row?'管理关联':'创建关联'),()=>void crossNoteOpen(ref.kind,ref.id)]];if(row){for(const [label,action] of [['手动核对 / 同步关联内容','resolve'],['切换关联内容','field'],['解除跨软件关联','remove']])options.push([label,()=>void crossNoteOpen(ref.kind,ref.id,action)]);}return options;}]);
-  if(block)items.push(['原有事项关联 ›',null,false,()=>{const can=!!stagedPlanBlockSource&&!(stagedPlanBlockSource.ownerId===owner.id&&stagedPlanBlockSource.key===key&&stagedPlanBlockSource.blockId===block.id);return [['设为关联起点',()=>{stagedPlanBlockSource={ownerId:owner.id,key,blockId:block.id};render();notify('已设为关联起点');}],['与当前起点建立关联',()=>linkPlanBlocks(stagedPlanBlockSource,{ownerId:owner.id,key,blockId:block.id}),!can],['高亮关联',()=>{activePlanLinkId=block.linkId||null;render();}],['切换关联',()=>v107StartSwitch({kind:'plan',ownerId:owner.id,key,blockId:block.id}),!block.linkId],['解除事项关联',()=>clearPlanBlockLink(owner,key,block.id),!block.linkId]];}]);
+  if(block)items.push(['原有事项关联 ›',null,false,()=>{const can=!!stagedPlanBlockSource&&!(stagedPlanBlockSource.ownerId===owner.id&&stagedPlanBlockSource.key===key&&stagedPlanBlockSource.blockId===block.id);return [['设为关联起点',()=>{stagedPlanBlockSource={ownerId:owner.id,key,blockId:block.id};render();notify('已设为关联起点');}],['与当前起点建立关联',()=>linkPlanBlocks(stagedPlanBlockSource,{ownerId:owner.id,key,blockId:block.id}),!can],['高亮关联',()=>{activateAssociatedPeer({kind:'plan',ownerId:owner.id,key,blockId:block.id});v1PlanWarnLegacy(block);}],['切换关联',()=>v107StartSwitch({kind:'plan',ownerId:owner.id,key,blockId:block.id}),!block.linkId],['解除事项关联',()=>clearPlanBlockLink(owner,key,block.id),!block.linkId]];}]);
   return items;
 }
 function v156MenuEntry(menu,ref,x,y){const button=makePlanButton('关联 ›',()=>{});v145BindButtonSubmenu(button,()=>v156CategoryItems(ref),0);menu.append(button);}
