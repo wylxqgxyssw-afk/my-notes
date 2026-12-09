@@ -1,8 +1,8 @@
 {
   "package": "com.diyrecord.client",
-  "versionCode": 11,
-  "versionName": "2.11",
-  "sha256": "7e1b401c4b88bb2cd83276b42bd96c5e0999730ff864d069567b951e41e6037f",
+  "versionCode": 12,
+  "versionName": "2.12",
+  "sha256": "e823812a65db3b67ada54ae4f68350d7f6e8c7d3272bbf223010c0908779bd57",
   "apk": "./DIYRecord.apk",
-  "updated_at": "2026-12-08T08:39:42.236Z"
+  "updated_at": "2026-12-09T12:34:00.693Z"
 }
