@@ -1,7 +1,7 @@
 {
   "id": "/my-notes/index.html",
-  "name": "有点空-记录",
-  "short_name": "有点空-记录",
+  "name": "有点空・录",
+  "short_name": "有点空・录",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -9,13 +9,13 @@
   "theme_color": "#f6f6f7",
   "icons": [
     {
-      "src": "./icons/ink-v161-192.png",
+      "src": "./icons/ink-v167-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icons/ink-v161-512.png",
+      "src": "./icons/ink-v167-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
