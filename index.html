@@ -1010,7 +1010,7 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="application-name" content="有点空・录">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.167">
+<meta name="app-build" content="1.0.168">
 <style>/* DIY_DUAL_MANUAL_UPDATE_V1 */
 #appUpdateBanner:not([hidden]){top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(420px,calc(100vw - 32px))!important;box-sizing:border-box!important;z-index:2147483000!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:10px!important;padding:18px!important;color:var(--text,#20242b)!important;background:var(--panel,#fff)!important;border:1px solid #8392a455!important;box-shadow:0 16px 48px #0005!important;border-radius:14px!important;}
 #appUpdateBanner .app-update-copy{flex:0 0 100%!important;font-size:13px!important;}
@@ -15389,22 +15389,47 @@ function toggleDoc35Plan(owner,key,block){
   function rejectAmbiguousPaste(){
     notify('无法确认 XMind 剪贴板的真实层级：未粘贴。请用菜单「导入 XMind 原始文件」准确还原');
   }
-  // V94: 外部文字无论是否包含回车/制表符/Markdown 符号，都视为一个节点的原文。
-  // 仅带明确结构信息的 HTML（且没有可供精确保留的纯文本）才走大纲解析。
-  // 不能把用户自己的 "- " 误识别为我们需要生成的列表符号。
+  // V168: structured clipboard first, literal fallback.
+  function externalIndentedOutline(raw){
+ if(typeof raw!=='string')return null;
+ const lines=raw.replace(/\r\n?/g,'\n').split('\n').filter(l=>l.trim());
+ if(lines.length<2)return null;
+ const rows=lines.map(line=>{const prefix=line.match(/^[ \t]*/)[0];return {width:prefix.replace(/\t/g,'    ').length,text:line.slice(prefix.length)};});
+ const widths=[...new Set(rows.map(r=>r.width))].sort((a,b)=>a-b);
+ if(widths.length<2||rows[0].width!==widths[0])return null;
+ if(widths.some((w,i)=>i>0&&w-widths[i-1]<2))return null;
+ const out=rows.map(r=>({depth:widths.indexOf(r.width),text:r.text}));
+ if(out.some((r,i)=>i&&r.depth>out[i-1].depth+1))return null;
+ return out;
+}
+  function externalHtmlOutline(html){
+ if(!html||!/<(?:ul|ol|li)\b/i.test(html))return null;
+ const doc=new DOMParser().parseFromString(html,'text/html');
+ const roots=[...doc.body.querySelectorAll('ul,ol')].filter(el=>!el.parentElement?.closest('ul,ol'));
+ const items=[];
+ function visit(li,depth){
+   const label=li.cloneNode(true);
+   for(const nested of label.querySelectorAll('ul,ol'))nested.remove();
+   items.push({depth,text:(label.textContent||'').trim()});
+   // Support list wrappers while excluding grandchildren of this list item.
+   for(const list of li.querySelectorAll('ul,ol')){
+      if(list.parentElement?.closest('li')!==li)continue;
+      if(list.parentElement?.closest('ul,ol')!==li.parentElement)continue;
+      for(const child of list.children)if(child.tagName==='LI')visit(child,depth+1);
+   }
+ }
+ for(const list of roots)for(const li of list.children)if(li.tagName==='LI')visit(li,0);
+ return items.length?validateImportedOutline(items):null;
+}
   function fromExternalClipboard(plain,html,mimeTypes=[]){
-    if(typeof plain==='string'&&plain.length){
-      if(!plain.trim())return true;
-      const literal=plain.replace(/\r\n?/g,'\n');
-      try{return importStructure([{depth:0,text:literal}],'粘贴原文（保留换行）');}
-      catch(err){notify('粘贴原文失败：'+err.message);return true;}
-    }
-    let outline=null;
-    try{outline=exactHtmlOutline(html);}
-    catch(err){notify('剪贴板结构读取失败：'+err.message);return true;}
-    if(outline){try{return importStructure(outline,'HTML 大纲粘贴');}catch(err){notify('粘贴已取消：'+err.message);return true;}}
-    notify('剪贴板没有可粘贴的文字');return true;
-  }
+ try{
+   const outline=externalHtmlOutline(html)||explicitMarkdownOutline(plain)||externalIndentedOutline(plain);
+   if(outline)return importStructure(outline,'外部导图结构粘贴');
+   if(typeof plain==='string'&&plain.trim())return importStructure([{depth:0,text:plain.replace(/\r\n?/g,'\n')}],'粘贴原文（保留换行）');
+   notify('剪贴板没有可粘贴的文字');
+ }catch(err){notify('粘贴已取消：'+err.message);}
+ return true;
+}
   document.addEventListener('paste',e=>{
     const c=e.clipboardData;if(!c)return;
     const axisPayload=matrixAxisReadEvent(c);
