@@ -1010,7 +1010,7 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="application-name" content="有点空・录">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.168">
+<meta name="app-build" content="1.0.169">
 <style>/* DIY_DUAL_MANUAL_UPDATE_V1 */
 #appUpdateBanner:not([hidden]){top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(420px,calc(100vw - 32px))!important;box-sizing:border-box!important;z-index:2147483000!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:10px!important;padding:18px!important;color:var(--text,#20242b)!important;background:var(--panel,#fff)!important;border:1px solid #8392a455!important;box-shadow:0 16px 48px #0005!important;border-radius:14px!important;}
 #appUpdateBanner .app-update-copy{flex:0 0 100%!important;font-size:13px!important;}
@@ -7643,9 +7643,87 @@ function doc35Snapshot(){
   doc35SaveTimer=setTimeout(doc35Flush,1100);
 }
 // V36：把现有导图子树作为可编辑正文，而不是新建空文档。
+// V169: plan drawer adapter; the shared renderer below owns the actual row UI.
+function v169PlanContext(ref=doc35Active){
+  if(ref?.kind!=='plan')return null;
+  const owner=topicById(ref.ownerId);if(owner?.kind!=='plan')return null;
+  const list=planBlockList(owner,ref.key), root=list.find(n=>n.id===ref.blockId);
+  if(!root)return null;
+  const lookup=new Map(list.map(n=>[n.id,n]));
+  const kids=id=>list.filter(n=>n.groupParentId===id);
+  const path=id=>{const result=[],seen=new Set();let n=lookup.get(id);while(n&&!seen.has(n.id)){result.push(n.id);if(n.id===root.id)return result;seen.add(n.id);n=lookup.get(n.groupParentId);}return [];};
+  return {owner,list,root,lookup,kids,path,key:ref.key};
+}
+function v169PlanFocus(id,preserve=false){
+  const c=v169PlanContext();if(!c)return;
+  const path=c.path(id);if(!path.length)id=c.root.id;
+  const open=new Set(c.path(id)),old=doc37PanelCollapsed;
+  doc38FocusId=id;doc37PanelCollapsed=new Set();
+  for(const n of c.list)if(c.path(n.id).length&&c.kids(n.id).length&&(!open.has(n.id)||(preserve&&n.id===id&&old.has(id))))doc37PanelCollapsed.add(n.id);
+}
+function v169PlanRows(ref){
+  const c=v169PlanContext(ref);if(!c)return [];
+  const rows=[],seen=new Set(),stack=[{item:c.root,depth:0}];
+  const open=new Set(c.path(doc38FocusId||c.root.id));
+  while(stack.length){const {item,depth}=stack.pop();if(seen.has(item.id))continue;seen.add(item.id);
+    const kids=c.kids(item.id);const peers=c.list.filter(n=>(n.groupParentId||null)===(item.groupParentId||null));
+    rows.push({item,depth,kind:'plan',owner:c.owner,key:c.key,subtree:!!kids.length,peerCount:Math.max(1,peers.length)});
+    if(open.has(item.id)&&!doc37PanelCollapsed.has(item.id))for(let i=kids.length-1;i>=0;i--)stack.push({item:kids[i],depth:depth+1});
+  }return rows;
+}
+function v169PlanSameLevel(id){const c=v169PlanContext();if(!c)return false;const a=c.lookup.get(id),b=c.lookup.get(doc38FocusId);return !!(a&&b&&c.path(id).length&&c.path(b.id).length&&(id===b.id||(id!==c.root.id&&b.id!==c.root.id&&a.groupParentId===b.groupParentId)));}
+function v169PlanCanvasRow(c,id){const all=[...document.querySelectorAll('.plan-mini-block[data-block-id]')].filter(r=>r.dataset.planOwnerId===c.owner.id&&r.dataset.planKey===c.key&&r.dataset.blockId===id);return all.find(r=>r.dataset.planId===selectedPlanFocus?.planId&&!r.hidden&&r.getClientRects().length)||all.find(r=>!r.hidden&&r.getClientRects().length)||all[0];}
+function v169PlanSelect(id,locate=true){
+  const c=v169PlanContext(),n=c?.lookup.get(id);if(!n||!c.path(id).length)return;
+  v169PlanFocus(id);const row=v169PlanCanvasRow(c,id);
+  const prev=selectedPlanFocus;selectedPlanFocus={ownerId:c.owner.id,key:c.key,blockId:id,planId:row?.dataset.planId||prev?.planId||c.owner.id,categoryId:row?.dataset.categoryId||c.key.split('|')[0],role:row?.dataset.role||prev?.role||'progress'};
+  state.selected=selectedPlanFocus.planId;selectedPlanAxis=null;state.matrixSelection=null;activePlanLinkId=n.linkId||null;
+  refreshPlanBlockHighlights();v138RefreshDrawer();
+  if(locate){const path=c.path(id);const visible=path.map(x=>v169PlanCanvasRow(c,x)).find(r=>r&&!r.hidden&&r.getClientRects().length);visible?.scrollIntoView({block:'nearest',inline:'nearest'});}
+}
+function v169PlanFold(id){const was=doc37PanelCollapsed.has(id);v169PlanSelect(id,false);if(!was)doc37PanelCollapsed.add(id);v138RefreshDrawer();}
+function v169PlanRename(id,host){
+  const c=v169PlanContext(),n=c?.lookup.get(id);if(!n||!host||doc38Editing||!c.path(id).length)return;
+  if(n.drawing)return;
+  const ref={...doc35Active},original=String(n.text||'');let cancelled=false,done=false;
+  const area=document.createElement('textarea');area.className='inline-outline-editor';area.rows=1;area.spellcheck=false;area.value=original;
+  const resize=()=>{area.style.height='auto';area.style.height=Math.max(34,area.scrollHeight+3)+'px';};
+  const finish=()=>{if(done)return;done=true;doc38Editing=null;
+    if(!cancelled&&area.value!==original&&doc35Entity(ref)&&findPlanBlock(c.owner,c.key,id)===n){
+      const value=area.value.trim()?area.value:'新主题';n.marks=validMarks(updateMarksForEdit(n.marks||[],original,value),value);n.text=value;
+      planSyncCellTextFromBlocks(c.owner,c.key,false);if(id===ref.blockId&&doc35IsSame(doc35Active,ref)){$('doc35Title').value=value;doc35OriginalTitle=value;}
+      scheduleSave('右侧大纲块 · 编辑计划节点 · '+value.slice(0,24));render();
+    }
+    if(doc35IsSame(doc35Active,ref)){const top=$('doc35Scroll').scrollTop;doc36RenderSource();$('doc35Scroll').scrollTop=top;}
+  };
+  host.replaceWith(area);doc38Editing={id,field:area};area.addEventListener('pointerdown',e=>e.stopPropagation());area.addEventListener('click',e=>e.stopPropagation());area.addEventListener('input',resize);
+  area.addEventListener('keydown',e=>{e.stopPropagation();if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();area.blur();}else if(e.key==='Escape'){e.preventDefault();cancelled=true;area.blur();}});
+  area.addEventListener('blur',finish);area.focus();area.select();resize();
+}
+function v169PlanAdd(id,mode){
+  const c=v169PlanContext(),anchor=c?.lookup.get(id);if(!anchor||!c.path(id).length||(mode==='sibling'&&id===c.root.id))return;
+  const fresh={id:makeId(),text:'新主题',linkId:null};
+  if(mode==='child'){fresh.groupParentId=id;fresh.groupLayout='branch';anchor.groupCollapsed=false;}
+  else if(anchor.groupParentId){fresh.groupParentId=anchor.groupParentId;if(anchor.groupLayout==='branch')fresh.groupLayout='branch';}
+  const family=v54PlanDescendants(c.list,id);let insert=c.list.findIndex(n=>n.id===id)+1;for(let i=insert;i<c.list.length;i++)if(family.has(c.list[i].id))insert=i+1;
+  c.list.splice(insert,0,fresh);planSyncCellTextFromBlocks(c.owner,c.key,false);planReleaseFoldedRowHeight(c.owner,c.key);v169PlanFocus(fresh.id);scheduleSave('右侧大纲块 · 添加计划节点');render();v169PlanSelect(fresh.id,false);
+  const host=[...$('doc36Source').querySelectorAll('.inline-outline-row')].find(r=>r.dataset.nodeId===fresh.id)?.querySelector('.inline-outline-label');if(host)v169PlanRename(fresh.id,host);
+}
+function v169PlanReorder(id,target){
+  const c=v169PlanContext(),n=c?.lookup.get(id),other=c?.lookup.get(target.id);if(!n||!other||id===c.root.id||!c.path(id).length||!c.path(other.id).length)return false;
+  const family=v54PlanDescendants(c.list,id);if(family.has(other.id)||(target.mode!=='child'&&other.id===c.root.id))return false;
+  const cluster=c.list.filter(x=>family.has(x.id));const otherFamily=v54PlanDescendants(c.list,other.id);
+  for(let i=c.list.length-1;i>=0;i--)if(family.has(c.list[i].id))c.list.splice(i,1);
+  let insert=c.list.indexOf(other)+(target.mode==='before'?0:1);
+  if(target.mode!=='before')for(let i=insert;i<c.list.length;i++)if(otherFamily.has(c.list[i].id))insert=i+1;
+  if(target.mode==='child'){n.groupParentId=other.id;n.groupLayout='branch';other.groupCollapsed=false;}
+  else{n.groupParentId=other.groupParentId;if(other.groupLayout==='branch')n.groupLayout='branch';else delete n.groupLayout;}
+  delete n.groupDetached;c.list.splice(insert,0,...cluster);planSyncCellTextFromBlocks(c.owner,c.key,false);planReleaseFoldedRowHeight(c.owner,c.key);return true;
+}
+
 function doc36SourceRows(ref=doc35Active){
   const owner=doc35Entity(ref);if(!owner)return [];
-  if(ref.kind==='plan')return [{item:owner,depth:0,kind:'plan',owner:topicById(ref.ownerId),key:ref.key}];
+  if(ref.kind==='plan')return v169PlanRows(ref);
   const root=owner,rows=[],stack=[{item:root,depth:0}],seen=new Set();
   const open=new Set(v138Ancestors(doc38FocusId||root.id));
   while(stack.length){
@@ -7657,9 +7735,9 @@ function doc36SourceRows(ref=doc35Active){
   }
   return rows;
 }
-function v138RowsSignature(rows){return JSON.stringify([doc38FocusId,rows.map(r=>[r.item.id,r.item.parentId,r.item.text,r.item.marks,r.depth,r.subtree,r.peerCount,doc37PanelCollapsed.has(r.item.id)])]);}
+function v138RowsSignature(rows){return JSON.stringify([doc38FocusId,rows.map(r=>[r.item.id,r.item.parentId,r.item.groupParentId,r.item.text,r.item.marks,r.depth,r.subtree,r.peerCount,doc37PanelCollapsed.has(r.item.id)])]);}
 function v138RefreshDrawer(){
-  if(!v138FocusActive()||doc38Editing||doc38Dragging)return;
+  if((!v138FocusActive()&&!(doc35Active?.kind==='plan'&&!$('doc35Pane').hidden))||doc38Editing||doc38Dragging)return;
   const rows=doc36SourceRows();if(v138DrawerSignature!==v138RowsSignature(rows)){
     const scroll=$('doc35Scroll'),top=scroll.scrollTop;doc36RenderSource(rows);scroll.scrollTop=top;
   }
@@ -7685,6 +7763,7 @@ function doc36SaveSourceRow(row,text){
 // V38：在右侧直接复用「内嵌大纲块」的树形行结构与编辑方式。
 // 每一行均指向原 topic.id，只有 DOM 被复用，没有复制一份文字或节点数据。
 function doc38BeginRename(nodeId,host){
+  if(doc35Active?.kind==='plan')return v169PlanRename(nodeId,host);
   if(doc38Editing)return;
   const node=topicById(nodeId);if(!node||!host)return;
   const area=document.createElement('textarea');area.className='inline-outline-editor';area.rows=1;
@@ -7714,6 +7793,7 @@ function doc38BeginRename(nodeId,host){
   area.focus();area.select();resize();
 }
 function doc38AddItem(id,mode){
+  if(doc35Active?.kind==='plan')return v169PlanAdd(id,mode);
   if(!doc37IsInsideRoot(id)||(mode==='sibling'&&id===v138DrawerRoot()))return;
   const parent=topicById(mode==='sibling'?topicById(id)?.parentId:id);
   if(!parent)return;
@@ -7728,13 +7808,15 @@ function doc38AddItem(id,mode){
   if(host)doc38BeginRename(item.id,host);
 }
 function doc38StartDrag(e,id,handle){
-  if(doc38Dragging||doc38Editing||e.button!==0||id===activeRootId()||id===v138DrawerRoot())return;
+  const plan=doc35Active?.kind==='plan',pc=plan?v169PlanContext():null;
+  const rootId=plan?pc?.root.id:v138DrawerRoot();
+  if(doc38Dragging||doc38Editing||e.button!==0||id===activeRootId()||id===rootId||(plan&&!pc?.path(id).length))return;
   const startX=e.clientX,startY=e.clientY,pointerId=e.pointerId;
   const d={id,pointerId,moving:false,target:null,ghost:null};doc38Dragging=d;
   let holdTimer=null;
   const moveGhost=(x,y)=>{if(d.ghost){d.ghost.style.left=Math.min(innerWidth-190,x+15)+'px';d.ghost.style.top=Math.max(5,y+9)+'px';}};
   const begin=()=>{if(d.moving)return;d.moving=true;
-    const ghost=document.createElement('div');ghost.className='inline-outline-drag-ghost';ghost.textContent=outlineTitle(topicById(id)).slice(0,40);
+    const ghost=document.createElement('div');ghost.className='inline-outline-drag-ghost';ghost.textContent=outlineTitle(plan?pc.lookup.get(id):topicById(id)).slice(0,40);
     document.body.append(ghost);d.ghost=ghost;moveGhost(startX,startY);
   };
   if(e.pointerType==='touch')holdTimer=setTimeout(begin,450);
@@ -7750,14 +7832,16 @@ function doc38StartDrag(e,id,handle){
     const row=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('.inline-outline-row');d.target=null;
     if(!row||!$('doc36Source').contains(row))return;
     const other=row.dataset.nodeId;
-    if(!other||other===id||descendantsOf(id).has(other))return;
+    if(!other||other===id||(plan?v54PlanDescendants(pc.list,id):descendantsOf(id)).has(other))return;
     const rect=row.getBoundingClientRect(),ratio=(ev.clientY-rect.top)/Math.max(1,rect.height);
     const mode=ratio<.25?'before':ratio>.75?'after':'child';
-    if(mode!=='child'&&(!topicById(other)?.parentId||other===v138DrawerRoot()))return;
+    if(plan&&!pc.path(other).length)return;
+    if(mode!=='child'&&(other===rootId||(!plan&&!topicById(other)?.parentId)))return;
     d.target={id:other,mode};row.classList.add('doc38-drop-'+mode);
   };
   const end=ev=>{if(ev.pointerId!==pointerId)return;const target=d.target,dragged=d.moving;clear();
     if(!dragged||!target)return;
+    if(plan){if(v169PlanReorder(id,target)){v169PlanFocus(id);scheduleSave('右侧大纲块 · 调整计划节点顺序');render();v169PlanSelect(id,true);}return;}
     if(reorderTopicSubtree(id,target)){
       state.selected=id;scheduleSave('右侧大纲块 · 调整节点顺序');
       doc38ApplyFocus(id);render();doc36RenderSource();doc37SyncPanelSelection(id,true);
@@ -7777,23 +7861,8 @@ function doc36RenderSource(preparedRows=null){
   const scroll=document.createElement('div');scroll.className='inline-outline-scroll';
   scroll.setAttribute('role','tree');scroll.setAttribute('aria-label','原节点内容 · 层级编辑');
   host.append(scroll);
-  // 计划小块不是 topic.id：保留它原有的单独编辑能力，不误当作导图分支。
-  if(doc35Active.kind==='plan'){
-    const block=doc35Entity();if(!block)return;
-    const row=document.createElement('div');row.className='inline-outline-row';row.style.setProperty('--inline-indent','0px');
-    const area=document.createElement('textarea');area.className='inline-outline-editor';area.rows=3;
-    area.value=String(block.text||'');area.setAttribute('aria-label','编辑计划小块内容');
-    area.style.cssText='width:100%;min-height:92px;resize:vertical;';
-    area.addEventListener('pointerdown',e=>e.stopPropagation());
-    area.addEventListener('click',e=>e.stopPropagation());
-    const editRef={...doc35Active};
-    area.addEventListener('blur',()=>{if(area.value===block.text||doc35Entity(editRef)!==block)return;
-      block.text=area.value;const owner=topicById(editRef.ownerId);
-      if(owner)planSyncCellTextFromBlocks(owner,editRef.key,false);
-      scheduleSave('计划文本小块 · 编辑');render();
-    });
-    row.append(area);scroll.append(row);return;
-  }
+  const plan=doc35Active.kind==='plan';
+  const drawerRoot=plan?doc35Active.blockId:v138DrawerRoot();
   for(const entry of rows){
     const node=entry.item,depth=Math.min(18,entry.depth),subtree=entry.subtree;
     const row=document.createElement('div');row.className='inline-outline-row';row.dataset.nodeId=node.id;
@@ -7801,7 +7870,7 @@ function doc36RenderSource(preparedRows=null){
     row.setAttribute('role','treeitem');row.setAttribute('aria-level',String(depth+1));
     const grip=document.createElement('button');grip.type='button';grip.className='inline-outline-grip';grip.textContent='⠿';
     grip.setAttribute('aria-label','拖动调整主题层级');grip.title='拖动：上/下侧插入同级，中部成为下级';
-    if(node.id===v138DrawerRoot()){grip.disabled=true;grip.style.visibility='hidden';}
+    if(node.id===drawerRoot){grip.disabled=true;grip.style.visibility='hidden';}
     else grip.addEventListener('pointerdown',e=>doc38StartDrag(e,node.id,grip));
     grip.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();});row.append(grip);
     const caret=document.createElement(subtree?'button':'span');
@@ -7812,7 +7881,7 @@ function doc36RenderSource(preparedRows=null){
       caret.setAttribute('aria-expanded',String(!doc37PanelCollapsed.has(node.id)));
       caret.addEventListener('pointerdown',e=>e.stopPropagation());
       caret.addEventListener('click',e=>{e.stopPropagation();
-        v138ToggleTemporaryFold(node.id);
+        if(plan)v169PlanFold(node.id);else v138ToggleTemporaryFold(node.id);
       });
     }else caret.className='inline-outline-chevron-empty';
     row.append(caret);
@@ -7823,12 +7892,12 @@ function doc36RenderSource(preparedRows=null){
     label.addEventListener('click',e=>{e.stopPropagation();if(doc38Dragging)return;
       clearTimeout(v138PanelClickTimer);if(e.detail>1)return;
       // Allow native double-click editing without replacing the clicked row on its first click.
-      const ref=doc35Active;v138PanelClickTimer=setTimeout(()=>{if(doc35Active===ref&&!doc38Editing)doc37NavigateToNode(node.id);},240);
+      const ref=doc35Active;v138PanelClickTimer=setTimeout(()=>{if(doc35Active===ref&&!doc38Editing){if(plan)v169PlanSelect(node.id);else doc37NavigateToNode(node.id);}},240);
     });
     label.addEventListener('dblclick',e=>{e.preventDefault();e.stopPropagation();clearTimeout(v138PanelClickTimer);doc38BeginRename(node.id,label);});
     row.append(label);
     const plus=document.createElement('button');plus.className='doc38-add';plus.type='button';plus.textContent='＋';
-    plus.title=node.id===v138DrawerRoot()?'点击添加下级':'点击添加下级；右键此按钮添加同级';
+    plus.title=node.id===drawerRoot?'点击添加下级':'点击添加下级；右键此按钮添加同级';
     plus.addEventListener('pointerdown',e=>e.stopPropagation());
     plus.addEventListener('click',e=>{e.stopPropagation();doc38AddItem(node.id,'child');});
     plus.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();doc38AddItem(node.id,'sibling');});
@@ -7836,7 +7905,7 @@ function doc36RenderSource(preparedRows=null){
     const count=document.createElement('span');count.className='v138-peer-count';count.textContent=String(entry.peerCount);
     count.title='同级节点总数（含本节点）';count.setAttribute('aria-label','同级共 '+entry.peerCount+' 个节点');row.append(count);
     row.classList.toggle('inline-selected',doc38FocusId===node.id);
-    row.classList.toggle('v138-same-level',v138SameLevel(node.id));
+    row.classList.toggle('v138-same-level',plan?v169PlanSameLevel(node.id):v138SameLevel(node.id));
     scroll.append(row);
   }
 }
@@ -7859,7 +7928,7 @@ function doc35SetTab(tab){
       b.textContent=(row.depth?'  '.repeat(Math.min(5,row.depth)):'')+(i+1)+'. '+String(row.item.text||'未命名').slice(0,180);
       b.addEventListener('click',()=>{
         doc35SetTab('document');
-        const field=$('doc36Source').querySelectorAll('textarea.doc36-input')[i];
+        const field=$('doc36Source').querySelectorAll('.inline-outline-row')[i]?.querySelector('.inline-outline-label,textarea');
         if(field){field.scrollIntoView({block:'center'});field.focus();}
       });list.append(b);
     });
@@ -7876,6 +7945,7 @@ function openDoc35(ref,restore=null){
     if($('doc35Pane').hidden)$('doc35Pane').hidden=false;
     document.querySelector('.app').classList.add('doc35-open');doc35Position();
     if(ref.kind==='topic'&&!restore){doc38ApplyFocus(ref.id);state.selected=ref.id;state.matrixSelection=null;render();}
+    if(ref.kind==='plan'&&!restore)v169PlanFocus(ref.blockId);
     if(!doc38Editing&&!document.activeElement?.classList?.contains('doc36-input'))doc36RenderSource();
     if(ref.kind==='topic')doc37SyncPanelSelection(ref.id,false);
     return;
@@ -7887,7 +7957,7 @@ function openDoc35(ref,restore=null){
     doc37CurrentRoot=ref.id;doc37PanelCollapsed=new Set(restore?.collapsed||[]);
     const focus=restore?.focus&&v138Ancestors(restore.focus).includes(ref.id)?restore.focus:ref.id;
     doc38ApplyFocus(focus,!!restore?.focus);if(!restore)state.selected=focus;
-  }else{doc37CurrentRoot=null;doc37PanelCollapsed=new Set();doc38ResetFocus();}
+  }else{doc37CurrentRoot=null;doc37PanelCollapsed=new Set(restore?.collapsed||[]);doc38ResetFocus();v169PlanFocus(restore?.focus||ref.blockId,!!restore?.focus);}
   $('doc35Title').value=doc35OriginalTitle;
   const editor=$('doc35Editor');editor.innerHTML=doc35CleanHTML(doc35OriginalHTML);
   doc36RenderSource();
@@ -9217,7 +9287,9 @@ function toggleDoc35Plan(owner,key,block){
         if(item.textMode)row.classList.add('plan-text-mode');
         row.addEventListener('click',e=>{e.stopPropagation();if(row.classList.contains('is-editing')||Date.now()<planMiniIgnoreClickUntil)return;selectPlanBlockDirect(owner,key,item,{
           planId:row.dataset.planId,categoryId:row.dataset.categoryId,role:row.dataset.role});
-          if(doc35Active?.kind==='plan'&&doc35Active.ownerId===owner.id&&doc35Active.key===key&&doc35Active.blockId!==item.id)closeDoc35();
+          if(doc35Active?.kind==='plan'&&doc35Active.ownerId===owner.id&&doc35Active.key===key){
+            const c=v169PlanContext();if(c?.path(item.id).length)v169PlanSelect(item.id,false);else closeDoc35();
+          }
         });
         row.addEventListener('dblclick',e=>{e.stopPropagation();if(row.classList.contains('is-editing')||item.drawing||Date.now()<planMiniIgnoreClickUntil)return;openPlanMiniEditor(owner,key,item.id,row);});
         row.addEventListener('contextmenu',e=>{e.stopPropagation();if(row.classList.contains('is-editing')||e.target.closest('textarea,input,[contenteditable]')){hidePlanBlockMenu();return;}e.preventDefault();if(Date.now()<planMiniIgnoreClickUntil)return;if(e.pointerType==='touch'&&planMiniDrag?.blockId===item.id)cancelPlanMiniDrag();openPlanBlockMenu(owner,key,item,e.clientX,e.clientY);});
