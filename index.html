@@ -5,6 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5">
 <meta name="theme-color" content="#333436">
 <title>有点空・录</title>
+<script>
+(function installRecordNativeAutoPromptGuard(w, URLCtor, ResponseCtor) {
+  if(w.location.origin!=="https://wylxqgxyssw-afk.github.io" || !w.location.pathname.startsWith("/my-notes/") || typeof w.fetch!=="function")return;
+  const originalFetch=w.fetch;
+  w.fetch=function(input,init){
+    // The installed V11/V12 shell injects this exact automatic polling request.
+    // Keep its theme bridge and real APK metadata intact; suppress only that poll.
+    if(w.__diyClientUpdate===1 && typeof input==="string" && init?.cache==="no-store" && (!init.method||String(init.method).toUpperCase()==="GET")){
+      try{
+        const u=new URLCtor(input,w.location.href);
+        if(u.origin===w.location.origin && u.pathname==="/my-notes/client/version.json" && /^\?t=\d+$/.test(u.search)){
+          return Promise.resolve(new ResponseCtor(null,{status:403,statusText:"Automatic native update prompt disabled"}));
+        }
+      }catch(e){}
+    }
+    return originalFetch.apply(this,arguments);
+  };
+})(window,URL,Response);
+</script>
 <style>
   :root {
     color-scheme: dark;
@@ -1010,7 +1029,7 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="application-name" content="有点空・录">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.169">
+<meta name="app-build" content="1.0.170">
 <style>/* DIY_DUAL_MANUAL_UPDATE_V1 */
 #appUpdateBanner:not([hidden]){top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(420px,calc(100vw - 32px))!important;box-sizing:border-box!important;z-index:2147483000!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:10px!important;padding:18px!important;color:var(--text,#20242b)!important;background:var(--panel,#fff)!important;border:1px solid #8392a455!important;box-shadow:0 16px 48px #0005!important;border-radius:14px!important;}
 #appUpdateBanner .app-update-copy{flex:0 0 100%!important;font-size:13px!important;}
