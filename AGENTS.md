@@ -1,3 +1,7 @@
+# 记录2（有点空・录2）独立维护规则
+
+只在 record2 分支维护记录2；main 为记录1，不合并、不覆盖。记录2默认 Supabase 项目 xzrlqxrfkccswybiowhc；不得使用旧数据库。当前网页 1.0.0.8 / 1.0.171。每次更新以本分支最新 index.html、version.json、manifest.webmanifest、service-worker.js 为基线。保留登录、云同步及已验收功能。版本、图标、名称同步核对。原 main 的旧 APK 与旧原生发布器不得作为记录2发布产物。记录2 Android 包名、签名及发布地址必须经真实旧包验证。禁止上传密码、签名私钥、service_role、数据库备份和真实用户数据。独立 Pages 地址及浏览器存储隔离尚未完成；不得将分支归档视为上线。原规则仅作历史参考，以本段隔离要求优先。
+
 # 有点空-记录｜持续维护规则
 
 本仓库是记录软件 my-notes，不是第四声AI。每次维护先读取 main 最新源码、version.json、client/version.json 及本文件，禁止拿旧版本覆盖最新功能。

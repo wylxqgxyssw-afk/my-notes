@@ -1,7 +1,7 @@
 {
-  "id": "/my-notes/index.html",
-  "name": "有点空・录",
-  "short_name": "有点空・录",
+  "id": "./index.html",
+  "name": "有点空・录2",
+  "short_name": "有点空・录2",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5">
 <meta name="theme-color" content="#333436">
-<title>有点空・录</title>
+<title>有点空・录2</title>
 <script>
 (function installRecordNativeAutoPromptGuard(w, URLCtor, ResponseCtor) {
   if(w.location.origin!=="https://wylxqgxyssw-afk.github.io" || !w.location.pathname.startsWith("/my-notes/") || typeof w.fetch!=="function")return;
@@ -1029,7 +1029,7 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="application-name" content="有点空・录">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.170">
+<meta name="app-build" content="1.0.171">
 <style>/* DIY_DUAL_MANUAL_UPDATE_V1 */
 #appUpdateBanner:not([hidden]){top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(420px,calc(100vw - 32px))!important;box-sizing:border-box!important;z-index:2147483000!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:10px!important;padding:18px!important;color:var(--text,#20242b)!important;background:var(--panel,#fff)!important;border:1px solid #8392a455!important;box-shadow:0 16px 48px #0005!important;border-radius:14px!important;}
 #appUpdateBanner .app-update-copy{flex:0 0 100%!important;font-size:13px!important;}
@@ -2515,7 +2515,7 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
       <button id="cloudBtn" class="cloud-button" title="设置账号与云同步" hidden>☁ 云同步</button>
       <button id="newBtn" title="创建一张新导图" hidden>新建</button>
       <button id="exportBtn" title="备份当前导图为 JSON 文件" hidden>导出</button>
-      <button id="importBtn" title="恢复此前导出的 JSON 文件" hidden>导入</button>
+      <button id="importBtn" title="恢复此前导出的 JSON 文件">导入</button>
       <input id="importFile" type="file" accept=".json,application/json" hidden>
       <button type="button" class="more-toggle" id="beautyOpen" title="美化与配色" aria-label="打开美化设置" aria-controls="beautyPanel" aria-expanded="false">···</button>
     </div>
@@ -3066,8 +3066,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   const ROOT_ID = 'root';
   const CLOUD_CONFIG_KEY = 'graph_note_supabase_graph_notes_v2'; // 与旧的 roleplay-app 配置彻底隔离。
   const CLOUD_SHADOW_PREFIX = 'graph_note_cloud_graph_notes_v2_shadow_';
-  const CLOUD_PROJECT_URL = 'https://tphinvwrzhlvxdpzkfjm.supabase.co'; // my-notes 独立项目。
-  const CLOUD_PROJECT_KEY = 'sb_publishable_9bNELiezH_qGSh6zE2KyqQ_zDOeZzOE'; // Supabase Publishable Key（公开密钥，不是数据库密码）。
+  const CLOUD_PROJECT_URL = 'https://xzrlqxrfkccswybiowhc.supabase.co'; // my-notes 独立项目。
+  const CLOUD_PROJECT_KEY = 'sb_publishable_GZhQ19SKPvXY3VQjvYaUQQ_lAadAT56'; // Supabase Publishable Key（公开密钥，不是数据库密码）。
   const OLD_CHAT_PROJECT_URL = 'https://bpkipmnvvrjsfckzhfrl.supabase.co'; // 防止误连用户现有的聊天项目。
   const NODE_GAP_X = 82;
   const NODE_GAP_Y = 24;
@@ -16493,7 +16493,7 @@ if(data.v56RecoveredPlanGroups){
   const installButton=$('pwaInstallBtn'),banner=$('appUpdateBanner');
   let deferredInstall=null,registration=null,waitingWorker=null,requestedUpdate=false;
   let checkedAt=0,checkPromise=null,lastKnownRemote='';
-  const localSite=location.protocol==='https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const localSite=false; /* Notes2 private: old web updater disabled */
   let ignoredVersion='',ignoredUntil=0;
   const compareVersion=(a,b)=>{
     const parse=s=>String(s||'').split('.').map(v=>parseInt(v,10));
