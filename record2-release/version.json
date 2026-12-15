@@ -1,0 +1,15 @@
+{
+  "version": "1.0.171",
+  "display_version": "1.0.0.8",
+  "projectRef": "xzrlqxrfkccswybiowhc",
+  "branch": "record2",
+  "name": "有点空・录2",
+  "hashAlgorithm": "git-blob-sha1",
+  "files": {
+    "index.html": "4eb95f151be7f91ef7261957170a2d63386c2a87",
+    "manifest.webmanifest": "9868d11463219ef9c28afc9cefdf1779ddb568f2",
+    "service-worker.js": "2fc3ab1a9eb9b96fb99f68a845074fd1a2aad053",
+    "icons/ink-v167-192.png": "4775a54b60c2b84adb7797ef25dd185169350fa6",
+    "icons/ink-v167-512.png": "7043c33f6b644b9ff3623cdfd3aadd72f16abbf1"
+  }
+}
