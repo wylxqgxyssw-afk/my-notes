@@ -1,7 +1,7 @@
 {
   "id": "./index.html",
-  "name": "有点空・录2",
-  "short_name": "有点空・录2",
+  "name": "有点空・录",
+  "short_name": "有点空・录",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
