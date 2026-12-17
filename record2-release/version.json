@@ -1,15 +1,15 @@
 {
-  "version": "1.0.173",
-  "display_version": "1.0.0.10",
+  "version": "1.0.174",
+  "display_version": "1.0.0.11",
   "projectRef": "xzrlqxrfkccswybiowhc",
-  "branch": "record2",
+  "branch": "main",
   "name": "有点空・录",
   "hashAlgorithm": "git-blob-sha1",
   "files": {
-    "index.html": "706afe4ee095c537e8c9cfb3285cb4a315036cd8",
-    "manifest.webmanifest": "49ced227b64b9ce2d42755229531ea14d1abfcc4",
-    "service-worker.js": "8d94b44adb96db4aea1e3f2029f738ba2d094895",
     "icons/ink-v167-192.png": "4775a54b60c2b84adb7797ef25dd185169350fa6",
-    "icons/ink-v167-512.png": "7043c33f6b644b9ff3623cdfd3aadd72f16abbf1"
+    "icons/ink-v167-512.png": "7043c33f6b644b9ff3623cdfd3aadd72f16abbf1",
+    "index.html": "a8e9e215d5421c48cdab9019f76b804093e64afe",
+    "manifest.webmanifest": "49ced227b64b9ce2d42755229531ea14d1abfcc4",
+    "service-worker.js": "c377b6d5d7bbd5529f61e547bedf39326a0cba78"
   }
 }

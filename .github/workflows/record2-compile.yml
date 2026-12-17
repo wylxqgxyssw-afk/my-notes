@@ -1,0 +1,47 @@
+name: Record2 native compile checks
+on:
+  push:
+    branches: [main]
+    paths: ['record2-build/**', 'record2-release/**', '.github/workflows/record2-compile.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile actual Android sources (unsigned check only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          B="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          J="$ANDROID_HOME/platforms/$(ls "$ANDROID_HOME/platforms" | grep -E '^android-[0-9]+$' | sort -V | tail -1)/android.jar"
+          mkdir -p /tmp/record2/{res/drawable,classes,dex}
+          cp record2-release/icons/ink-v167-512.png /tmp/record2/res/drawable/ink.png
+          "$B/aapt2" compile --dir /tmp/record2/res -o /tmp/record2/res.zip
+          "$B/aapt2" link -o /tmp/record2/base.apk -I "$J" --manifest record2-build/android/AndroidManifest.xml -A record2-release /tmp/record2/res.zip
+          javac -encoding UTF-8 -source 8 -target 8 -classpath "$J" -d /tmp/record2/classes record2-build/android/*.java
+          find /tmp/record2/classes -name '*.class' -print0 | xargs -0 "$B/d8" --lib "$J" --min-api 23 --output /tmp/record2/dex
+          (cd /tmp/record2/dex && "$B/aapt" add /tmp/record2/base.apk classes.dex)
+          "$B/zipalign" -f 4 /tmp/record2/base.apk /tmp/record2/unsigned.apk
+          "$B/aapt" dump badging /tmp/record2/unsigned.apk
+          "$B/aapt" list /tmp/record2/unsigned.apk | grep -E 'classes.dex|assets/index.html|assets/version.json'
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile actual Windows shell (no user profile accessed)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          nuget install Microsoft.Web.WebView2 -Version 1.0.3537.50 -OutputDirectory "$env:TEMP\record2sdk" -NonInteractive
+          if($LASTEXITCODE -ne 0){throw 'NuGet failed'}
+          $sdk=Get-ChildItem "$env:TEMP\record2sdk" -Directory | Select-Object -First 1
+          $core=Get-ChildItem $sdk.FullName -Recurse -Filter Microsoft.Web.WebView2.Core.dll | Where-Object {$_.DirectoryName -match 'net462|net45|net48|net472'} | Select-Object -First 1
+          if(!$core){throw 'WebView2 DLL missing'}
+          $forms=Join-Path $core.DirectoryName 'Microsoft.Web.WebView2.WinForms.dll'
+          $csc=Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+          & $csc /nologo /codepage:65001 /target:winexe /platform:x64 "/out:$env:TEMP\Record2.exe" "/win32manifest:record2-build/desktop/app.manifest" /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll "/r:$($core.FullName)" "/r:$forms" record2-build/desktop/Main.cs
+          if($LASTEXITCODE -ne 0){throw 'C# compile failed'}
+          Get-Item "$env:TEMP\Record2.exe" | Select-Object Name,Length

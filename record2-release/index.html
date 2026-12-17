@@ -1029,7 +1029,7 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="application-name" content="有点空・录">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.173">
+<meta name="app-build" content="1.0.174">
 <style>/* DIY_DUAL_MANUAL_UPDATE_V1 */
 #appUpdateBanner:not([hidden]){top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(420px,calc(100vw - 32px))!important;box-sizing:border-box!important;z-index:2147483000!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:10px!important;padding:18px!important;color:var(--text,#20242b)!important;background:var(--panel,#fff)!important;border:1px solid #8392a455!important;box-shadow:0 16px 48px #0005!important;border-radius:14px!important;}
 #appUpdateBanner .app-update-copy{flex:0 0 100%!important;font-size:13px!important;}
@@ -2501,7 +2501,8 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
 .v157-drop-preview{position:fixed;z-index:155;pointer-events:none;display:grid;place-items:center;border:2px dashed #20b9ff;border-radius:9px;background:#2199ed24;color:#d6f1ff;font-size:15px;font-weight:700;text-shadow:0 1px 4px #000;padding:10px}
 .board-tab-wrap.v157-open:not(.active){box-shadow:inset 0 -2px #20b9ff80}.app.doc35-open .v157-workspace{margin-right:var(--doc35-width,38vw)}
 @media(max-width:640px){.v157-pane-head{height:28px;padding:2px 4px}.v157-pane-head small{display:none}.v157-divider{width:7px;flex-basis:7px}.app.doc35-open .v157-workspace{margin-right:var(--doc35-width,61vw)}}
-</style></head>
+</style><script>(function(){if(location.origin!=='https://notes2.local'||!window.Notes2Export)return;document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[download]');if(!a||!a.href.startsWith('blob:'))return;e.preventDefault();fetch(a.href).then(r=>r.blob()).then(b=>{var f=new FileReader();f.onload=()=>Notes2Export.save(a.download,String(f.result).split(',')[1]);f.readAsDataURL(b);}).catch(()=>alert('备份导出失败'));},true);})();</script>
+</head>
 <body>
 <div class="app">
   <header class="topbar">
@@ -16493,7 +16494,12 @@ if(data.v56RecoveredPlanGroups){
   const installButton=$('pwaInstallBtn'),banner=$('appUpdateBanner');
   let deferredInstall=null,registration=null,waitingWorker=null,requestedUpdate=false;
   let checkedAt=0,checkPromise=null,lastKnownRemote='';
-  const localSite=false; /* Notes2 private: old web updater disabled */
+  const nativeSite=location.origin==='https://notes2.local';
+  const desktopSite=location.origin==='http://127.0.0.1:34748';
+  const hostedSite=location.origin==='https://wylxqgxyssw-afk.github.io' && location.pathname.startsWith('/my-notes/');
+  const localSite=nativeSite||desktopSite||hostedSite;
+  let lastUpdateError='';
+  const diagnostic=async()=>{let detail='';if(nativeSite||desktopSite){try{const r=await fetch('./update-report.json',{cache:'no-store'});detail=await r.text();}catch(e){detail=String(e);}}return '当前 '+DISPLAY+'；'+(lastUpdateError||'更新通道正常')+(detail?'\n'+detail.slice(-2400):'');};
   let ignoredVersion='',ignoredUntil=0;
   const compareVersion=(a,b)=>{
     const parse=s=>String(s||'').split('.').map(v=>parseInt(v,10));
@@ -16521,7 +16527,7 @@ if(data.v56RecoveredPlanGroups){
   let lastInteraction=Date.now(),autoRunning=false;
   for(const type of ['pointerdown','pointerup','pointermove','keydown','input','wheel','touchstart','touchend','compositionstart','compositionend'])document.addEventListener(type,()=>{lastInteraction=Date.now();},{capture:true,passive:true});
   function autoReady(version){
-    if(window.top!==window.self || !localSite || document.hidden || !navigator.onLine || requestedUpdate || readIgnored()===version || Date.now()-lastInteraction<12000 || compareVersion(version,BUILD)!==1)return false;
+    if(window.top!==window.self || !localSite || document.hidden || requestedUpdate || readIgnored()===version || Date.now()-lastInteraction<12000 || compareVersion(version,BUILD)!==1)return false;
     if(document.activeElement?.matches('textarea,input,[contenteditable="true"]') || document.querySelector('dialog[open],.v98-drawing-overlay,.plan-focus-overlay'))return false;
     return window.__diyPublisherReady?.()===true;
   }
@@ -16529,7 +16535,8 @@ if(data.v56RecoveredPlanGroups){
     const v=lastKnownRemote;if(autoRunning||!v||!autoReady(v))return;
     autoRunning=true;try{await reloadPublishedVersion(v,true);}finally{autoRunning=false;}
   }
-  // Manual update only: the idle auto-refresh scheduler is disabled.
+  // 自动检查；仅在无编辑、无待同步且空闲时安全刷新。
+  if(localSite)setInterval(()=>{void autoTick();},3000);
   $('appUpdateLater').addEventListener('click',()=>{
     banner.hidden=true;if(lastKnownRemote)writeIgnored(lastKnownRemote);
   });
@@ -16539,14 +16546,14 @@ if(data.v56RecoveredPlanGroups){
     const target=new URL('./index.html',location.href);
     target.searchParams.set('v',version);target.searchParams.set('update',String(Date.now()));
     try{
-      const resp=await fetch(target.href,{cache:'no-store'});if(!resp.ok)return false;
+      const resp=await fetch(target.href,{cache:'no-store'});if(!resp.ok){lastUpdateError='资源更新 HTTP '+resp.status+'：'+(await resp.text()).slice(0,300);return false;}
       const doc=new DOMParser().parseFromString(await resp.text(),'text/html');
       const actual=doc.querySelector('meta[name="app-build"]')?.content;
-      if(compareVersion(actual,version)!==0)return false;
+      if(compareVersion(actual,version)!==0){lastUpdateError='网页版本与发布清单不一致：'+actual+' / '+version;return false;}
       // Preserve the HTTPS origin, all stored data and authentication. No cache/storage clearing.
       if(automatic && !autoReady(version))return false;
       location.replace(target.href);return true;
-    }catch{return false;}
+    }catch(e){lastUpdateError='网页更新：'+String(e);return false;}
   }
   $('appUpdateNow').addEventListener('click',async()=>{
     if(requestedUpdate)return;
@@ -16562,28 +16569,34 @@ if(data.v56RecoveredPlanGroups){
       // A missing waiting worker does not prevent a verified online reload.
       registration?.update().catch(()=>{});
       const ok=await reloadPublishedVersion(version);
-      if(!ok){banner.hidden=false;alert('新版本网页尚未完整部署或网络异常，请稍后再试。当前数据不会清除。');}
+      if(!ok){banner.hidden=false;alert(await diagnostic());}
     }finally{requestedUpdate=false;}
   });
   async function checkLatestVersion(force=false){
-    if(!localSite||!navigator.onLine||document.hidden)return null;
+    if(!localSite||document.hidden)return null;
     if(checkPromise)return checkPromise;
-    if(!force&&Date.now()-checkedAt<1000*25)return;
+    if(!force&&Date.now()-checkedAt<1000*15)return;
     checkedAt=Date.now();
     checkPromise=(async()=>{
       try{
         const path=new URL('./version.json?check='+Date.now(),location.href);
-        const resp=await fetch(path,{cache:'no-store'});if(!resp.ok)return null;
+        const resp=await fetch(path,{cache:'no-store'});if(!resp.ok){lastUpdateError='更新元数据 HTTP '+resp.status+'：'+(await resp.text()).slice(0,300);return null;}lastUpdateError='';
         const data=await resp.json();const version=String(data?.version||'');
         if(compareVersion(version,BUILD)===1)offerUpdate(version,registration?.waiting);
         else{banner.hidden=true;waitingWorker=null;lastKnownRemote='';if(version===BUILD && registration?.waiting)registration.waiting.postMessage({type:'SKIP_WAITING'});}
         return version;
-      }catch(err){console.debug('暂不能检查版本',err);return null;}
+      }catch(err){lastUpdateError='版本检查：'+String(err);console.debug('暂不能检查版本',err);return null;}
     })();
     try{return await checkPromise;}finally{checkPromise=null;}
   }
-  $('v147CheckUpdate').addEventListener('click',async()=>{ $('menuPopup').hidden=true;if(!localSite){alert('当前是本地文件，不会随 GitHub 自动更新。请从原 GitHub Pages HTTPS 地址安装应用。');return;}ignoredUntil=0;try{await registration?.update();}catch{}const version=await checkLatestVersion(true);if(!version)alert('无法读取线上版本。请检查网络及 GitHub Pages 的 version.json 是否已发布。');else if(compareVersion(version,BUILD)!==1)alert('当前 '+DISPLAY+'；线上 '+displayBuild(version)+'。');});
-  if('serviceWorker' in navigator&&localSite){
+  $('v147CheckUpdate').addEventListener('click',async()=>{
+    $('menuPopup').hidden=true;
+    if(!localSite){alert('当前入口不支持自动更新：'+location.origin);return;}
+    ignoredUntil=0;try{await registration?.update();}catch{}
+    const version=await checkLatestVersion(true);
+    alert((version?'线上 '+displayBuild(version)+'\n':'')+await diagnostic());
+  });
+  if('serviceWorker' in navigator&&hostedSite){
     window.addEventListener('load',async()=>{
       try{
         registration=await navigator.serviceWorker.register('./service-worker.js',{scope:'./',updateViaCache:'none'});
@@ -16608,7 +16621,7 @@ if(data.v56RecoveredPlanGroups){
     });
     setInterval(()=>{
       if(!document.hidden){registration?.update().catch(()=>{});void checkLatestVersion();}
-    },30*1000);
+    },15*1000);
     window.addEventListener('online',()=>{registration?.update().catch(()=>{});void checkLatestVersion(true);});
   }
 })();
