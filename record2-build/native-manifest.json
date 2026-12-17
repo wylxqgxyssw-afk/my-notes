@@ -1,19 +1,19 @@
 {
   "projectRef": "xzrlqxrfkccswybiowhc",
   "branch": "main",
-  "desktopRevision": 14,
-  "androidRevision": 14,
+  "desktopRevision": 15,
+  "androidRevision": 15,
   "desktop": {
-    "Main.cs": "90514175c8f7e39d60d28924e1ede334c72c49c6",
+    "Main.cs": "ea9061085f9e92cc14cf98500e3a05c9709b6f58",
     "agent.js": "3c95bf138c571ccd2fdf525fcf0a99eb2a0ac6c1",
     "android-build.js": "41b8fcf648bc9d535878237d0be05301c1e19820",
-    "app.manifest": "babcbf3b7831a19a9b4ab469a658ffe781b04f19",
+    "app.manifest": "2567623dc7589720a6ec328168eb549e3c060a34",
     "server.js": "bbf8c0164d2f1f89e17c3be251c7f2964b2b4d08",
     "sync-brand.ps1": "d0b56ba1676fbccafc7b1d7caa80a3b3d586e49c",
     "update-hidden.vbs": "05845dbd74d2668892ba037e748f52bf830c59c2"
   },
   "android": {
-    "AndroidManifest.xml": "b4f4512a4db5620f683ba327192c15d33deb08e5",
+    "AndroidManifest.xml": "b7c07229d28d86cd0eddc901c1bb06330e3dafef",
     "MainActivity.java": "d176152c72974b1d265ea2b0047a42d1e86092b9",
     "NativeUpdates.java": "de383411a2bb80c402510a3b266733031abc7474",
     "ReleaseStore.java": "1fb063b632a0a667e8c4b5aa095b53d0dd3497d3",
