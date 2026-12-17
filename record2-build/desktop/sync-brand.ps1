@@ -1,5 +1,11 @@
-param([Parameter(Mandatory=$true)][string]$Name,[Parameter(Mandatory=$true)][string]$IconPath)
+param([string]$Name,[Parameter(Mandatory=$true)][string]$IconPath)
 $ErrorActionPreference='Stop'
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+$site=Join-Path (Split-Path $PSScriptRoot -Parent) 'release-site'
+$meta=ConvertFrom-Json ([IO.File]::ReadAllText((Join-Path $site 'version.json'),[Text.Encoding]::UTF8))
+$manifest=ConvertFrom-Json ([IO.File]::ReadAllText((Join-Path $site 'manifest.webmanifest'),[Text.Encoding]::UTF8))
+if($meta.projectRef -ne 'xzrlqxrfkccswybiowhc' -or $meta.name -cne $manifest.name){throw 'Release identity or name mismatch'}
+$Name=[string]$meta.name
 if($Name.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0 -or $Name.Length -gt 64 -or $Name.Trim() -ne $Name -or !$Name){throw 'Invalid app name'}
 $dir=$PSScriptRoot
 $exe=Join-Path $dir 'YouDianKongRecord2.exe'
@@ -29,14 +35,23 @@ $icon=Join-Path $dir ('brand-'+$hash.Substring(0,16)+'.ico')
 $shell=New-Object -ComObject WScript.Shell
 $backup=Join-Path (Split-Path $dir -Parent) 'shortcut-backups'
 [IO.Directory]::CreateDirectory($backup)|Out-Null
-foreach($folder in @([Environment]::GetFolderPath('DesktopDirectory'),[Environment]::GetFolderPath('Programs'))){
- if(!(Test-Path -LiteralPath $folder -PathType Container)){throw "Shortcut folder missing: $folder"}
- $dest=Join-Path $folder ($Name+'.lnk')
- if(Test-Path -LiteralPath $dest){$old=$shell.CreateShortcut($dest);if($old.TargetPath -ne $exe){throw "Shortcut name occupied: $dest"}}
- $link=$shell.CreateShortcut($dest);$link.TargetPath=$exe;$link.WorkingDirectory=$dir;$link.IconLocation=$icon+',0';$link.Description=$Name;$link.Save()
- $verified=$shell.CreateShortcut($dest);if($verified.TargetPath -ne $exe -or $verified.IconLocation -ne ($icon+',0')){throw "Shortcut verification failed: $dest"}
- foreach($old in Get-ChildItem -LiteralPath $folder -Filter '*.lnk' -File){if($old.FullName -eq $dest){continue};$l=$shell.CreateShortcut($old.FullName);if($l.TargetPath -eq $exe){Move-Item -LiteralPath $old.FullName -Destination (Join-Path $backup ([Guid]::NewGuid().ToString()+'.lnk'))}}
- Write-Output "PASS shortcut: $dest"
+$folder=[Environment]::GetFolderPath('DesktopDirectory')
+if(!$folder -or !(Test-Path -LiteralPath $folder -PathType Container)){throw 'Actual desktop folder unavailable'}
+$success=$false
+foreach($candidate in @($Name,($Name+' (Record2)'),'Record2',('Record2-'+[Guid]::NewGuid().ToString('N').Substring(0,8)))){
+ $dest=Join-Path $folder ($candidate+'.lnk')
+ $temp=Join-Path $dir ('Record2-temp-'+[Guid]::NewGuid().ToString('N')+'.lnk')
+ try {
+  if(Test-Path -LiteralPath $dest){if($shell.CreateShortcut($dest).TargetPath -ne $exe){continue}}
+  $link=$shell.CreateShortcut($temp);$link.TargetPath=$exe;$link.WorkingDirectory=$dir;$link.IconLocation=$icon+',0';$link.Description=$Name;$link.Save()
+  if(!(Test-Path -LiteralPath $temp -PathType Leaf)){throw 'COM save failed'}
+  if(Test-Path -LiteralPath $dest){[IO.File]::Copy($dest,(Join-Path $backup ([Guid]::NewGuid().ToString()+'.lnk')))}
+  [IO.File]::Copy($temp,$dest,$true)
+  if(!(Test-Path -LiteralPath $dest -PathType Leaf)){throw 'Desktop file missing'}
+  if($shell.CreateShortcut($dest).TargetPath -ne $exe){throw 'Desktop target mismatch'}
+  $success=$true;Write-Output ('DESKTOP VERIFIED: '+$dest);break
+ } catch {Write-Warning $_.Exception.Message} finally {if(Test-Path -LiteralPath $temp){Remove-Item -LiteralPath $temp -ErrorAction SilentlyContinue}}
 }
+if(!$success){throw ('Desktop shortcut failed: '+$folder)}
 [IO.File]::WriteAllText((Join-Path $dir 'brand-name.txt'),$Name,[Text.Encoding]::UTF8)
 [IO.File]::WriteAllText((Join-Path $dir 'brand-icon-path.txt'),$icon,[Text.Encoding]::UTF8)
