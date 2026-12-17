@@ -38,6 +38,8 @@ $backup=Join-Path (Split-Path $dir -Parent) 'shortcut-backups'
 $folder=[Environment]::GetFolderPath('DesktopDirectory')
 if(!$folder -or !(Test-Path -LiteralPath $folder -PathType Container)){throw 'Actual desktop folder unavailable'}
 $success=$false
+$previousPathFile=Join-Path $dir 'brand-shortcut-path.txt'
+$previous=$null;if(Test-Path -LiteralPath $previousPathFile){$previous=[IO.File]::ReadAllText($previousPathFile,[Text.Encoding]::UTF8).Trim()}
 foreach($candidate in @($Name,($Name+' (Record2)'),'Record2',('Record2-'+[Guid]::NewGuid().ToString('N').Substring(0,8)))){
  $dest=Join-Path $folder ($candidate+'.lnk')
  $temp=Join-Path $dir ('Record2-temp-'+[Guid]::NewGuid().ToString('N')+'.lnk')
@@ -49,7 +51,7 @@ foreach($candidate in @($Name,($Name+' (Record2)'),'Record2',('Record2-'+[Guid]:
   [IO.File]::Copy($temp,$dest,$true)
   if(!(Test-Path -LiteralPath $dest -PathType Leaf)){throw 'Desktop file missing'}
   if($shell.CreateShortcut($dest).TargetPath -ne $exe){throw 'Desktop target mismatch'}
-  $success=$true;Write-Output ('DESKTOP VERIFIED: '+$dest);break
+  $success=$true;[IO.File]::WriteAllText($previousPathFile,$dest,[Text.Encoding]::UTF8);if($previous -and $previous -ne $dest -and [IO.Path]::GetDirectoryName($previous) -eq $folder -and (Test-Path -LiteralPath $previous)){try{if($shell.CreateShortcut($previous).TargetPath -eq $exe){Move-Item -LiteralPath $previous -Destination (Join-Path $backup ([Guid]::NewGuid().ToString()+'.lnk'))}}catch{Write-Warning $_.Exception.Message}};Write-Output ('DESKTOP VERIFIED: '+$dest);break
  } catch {Write-Warning $_.Exception.Message} finally {if(Test-Path -LiteralPath $temp){Remove-Item -LiteralPath $temp -ErrorAction SilentlyContinue}}
 }
 if(!$success){throw ('Desktop shortcut failed: '+$folder)}

@@ -27,6 +27,15 @@ jobs:
           "$B/zipalign" -f 4 /tmp/record2/base.apk /tmp/record2/unsigned.apk
           "$B/aapt" dump badging /tmp/record2/unsigned.apk
           "$B/aapt" list /tmp/record2/unsigned.apk | grep -E 'classes.dex|assets/index.html|assets/version.json'
+  update-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify manifests and actual cross-version HTTP updater
+        shell: bash
+        run: |
+          node -e "const a=require('./record2-build/desktop/agent.js');a.verifyTree('record2-build',a.manifest(require('./record2-build/native-manifest.json')));a.siteCheck('record2-release');console.log('PASS release and native manifests')"
+          node record2-build/test-release.js "$PWD"
   windows:
     runs-on: windows-latest
     steps:

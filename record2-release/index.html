@@ -1029,7 +1029,7 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="application-name" content="有点空・录">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.175">
+<meta name="app-build" content="1.0.176">
 <style>/* DIY_DUAL_MANUAL_UPDATE_V1 */
 #appUpdateBanner:not([hidden]){top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(420px,calc(100vw - 32px))!important;box-sizing:border-box!important;z-index:2147483000!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:10px!important;padding:18px!important;color:var(--text,#20242b)!important;background:var(--panel,#fff)!important;border:1px solid #8392a455!important;box-shadow:0 16px 48px #0005!important;border-radius:14px!important;}
 #appUpdateBanner .app-update-copy{flex:0 0 100%!important;font-size:13px!important;}
@@ -16498,8 +16498,11 @@ if(data.v56RecoveredPlanGroups){
   const desktopSite=location.origin==='http://127.0.0.1:34748';
   const hostedSite=location.origin==='https://wylxqgxyssw-afk.github.io' && location.pathname.startsWith('/my-notes/');
   const localSite=nativeSite||desktopSite||hostedSite;
+  // Older desktop builds registered local service workers. Remove only this app's obsolete registrations, not storage/login.
+  if((nativeSite||desktopSite)&&'serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))).catch(()=>{});}
+  let updateHoldReason='';
   let lastUpdateError='';
-  const diagnostic=async()=>{let detail='';if(nativeSite||desktopSite){try{const r=await fetch('./update-report.json',{cache:'no-store'});detail=await r.text();}catch(e){detail=String(e);}}return '当前 '+DISPLAY+'；'+(lastUpdateError||'更新通道正常')+(detail?'\n'+detail.slice(-2400):'');};
+  const diagnostic=async()=>{let detail='';if(nativeSite||desktopSite){try{const r=await fetch('./update-report.json',{cache:'no-store'});detail=await r.text();}catch(e){detail=String(e);}}return '当前 '+DISPLAY+'；'+(lastUpdateError||'更新通道正常')+(updateHoldReason?'\n等待：'+updateHoldReason:'')+(detail?'\n'+detail.slice(-4500):'');};
   let ignoredVersion='',ignoredUntil=0;
   const compareVersion=(a,b)=>{
     const parse=s=>String(s||'').split('.').map(v=>parseInt(v,10));
@@ -16527,9 +16530,8 @@ if(data.v56RecoveredPlanGroups){
   let lastInteraction=Date.now(),autoRunning=false;
   for(const type of ['pointerdown','pointerup','pointermove','keydown','input','wheel','touchstart','touchend','compositionstart','compositionend'])document.addEventListener(type,()=>{lastInteraction=Date.now();},{capture:true,passive:true});
   function autoReady(version){
-    if(window.top!==window.self || !localSite || document.hidden || requestedUpdate || readIgnored()===version || Date.now()-lastInteraction<12000 || compareVersion(version,BUILD)!==1)return false;
-    if(document.activeElement?.matches('textarea,input,[contenteditable="true"]') || document.querySelector('dialog[open],.v98-drawing-overlay,.plan-focus-overlay'))return false;
-    return window.__diyPublisherReady?.()===true;
+    if(window.top!==window.self || !localSite || document.hidden || requestedUpdate || readIgnored()===version || compareVersion(version,BUILD)!==1){updateHoldReason='窗口不可用或版本已更新';return false;}if(Date.now()-lastInteraction<12000){updateHoldReason='正在使用软件，等待12秒空闲';return false;}
+    if(document.activeElement?.matches('textarea,input,[contenteditable="true"]') || document.querySelector('dialog[open],.v98-drawing-overlay,.plan-focus-overlay')){updateHoldReason='存在输入焦点或编辑弹层';return false;}const ready=window.__diyPublisherReady?.()===true;updateHoldReason=ready?'':'保存或同步尚未完成；原有数据不会被清除';return ready;
   }
   async function autoTick(){
     const v=lastKnownRemote;if(autoRunning||!v||!autoReady(v))return;
