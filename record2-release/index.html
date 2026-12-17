@@ -2527,6 +2527,7 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
       <button type="button" class="menu-entry" id="historyMenuItem">历史修改</button>
       <button type="button" class="menu-entry" id="restorePlanGroupsMenuItem">仅找回计划小块折叠关系</button>
       <button type="button" class="menu-entry" id="v147CheckUpdate">检查更新 <span class="menu-shortcut">…</span></button>
+        <button type="button" class="menu-entry" id="record2ExportUpdateReport" hidden>导出更新报告</button>
       <button type="button" class="menu-entry" id="settingsMenuItem">设置 · 账号与云同步</button>
       <button type="button" class="menu-entry" id="xmindFileMenuItem">导入 XMind 原始文件（保留层级）</button>
       <input id="xmindSourceFile" type="file" accept=".xmind,.zip,application/zip" hidden>
@@ -16598,6 +16599,15 @@ if(data.v56RecoveredPlanGroups){
     const version=await checkLatestVersion(true);
     alert((version?'线上 '+displayBuild(version)+'\n':'')+await diagnostic());
   });
+  if(nativeSite||desktopSite){
+    const reportButton=$('record2ExportUpdateReport');reportButton.hidden=false;
+    reportButton.addEventListener('click',async()=>{try{
+      $('menuPopup').hidden=true;await checkLatestVersion(true);const detail=await diagnostic();let full='';try{full=await (await fetch('./update-report.json',{cache:'no-store'})).text();}catch(e){full=String(e);}
+      const content=new Blob([detail+'\n\n'+full],{type:'text/plain;charset=utf-8'}),name='Record2-Update-Report-'+DISPLAY+'.txt';
+      if(nativeSite&&window.Notes2Export){const reader=new FileReader();reader.onload=()=>Notes2Export.save(name,String(reader.result).split(',')[1]);reader.readAsDataURL(content);}
+      else{const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(content);document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);}
+    }catch(e){alert('导出更新报告失败：'+e);}});
+  }
   if('serviceWorker' in navigator&&hostedSite){
     window.addEventListener('load',async()=>{
       try{
