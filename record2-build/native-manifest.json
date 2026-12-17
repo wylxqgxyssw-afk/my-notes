@@ -5,7 +5,7 @@
   "androidRevision": 14,
   "desktop": {
     "Main.cs": "90514175c8f7e39d60d28924e1ede334c72c49c6",
-    "agent.js": "6bf545cf5d12d433e408cf42a5eb388dfad33f8d",
+    "agent.js": "3c95bf138c571ccd2fdf525fcf0a99eb2a0ac6c1",
     "android-build.js": "41b8fcf648bc9d535878237d0be05301c1e19820",
     "app.manifest": "babcbf3b7831a19a9b4ab469a658ffe781b04f19",
     "server.js": "bbf8c0164d2f1f89e17c3be251c7f2964b2b4d08",
@@ -15,7 +15,7 @@
   "android": {
     "AndroidManifest.xml": "b4f4512a4db5620f683ba327192c15d33deb08e5",
     "MainActivity.java": "d176152c72974b1d265ea2b0047a42d1e86092b9",
-    "NativeUpdates.java": "f61759215c7a606474a7299f029b78da4b9db63b",
+    "NativeUpdates.java": "de383411a2bb80c402510a3b266733031abc7474",
     "ReleaseStore.java": "1fb063b632a0a667e8c4b5aa095b53d0dd3497d3",
     "UpdateProvider.java": "0bc6d8960f036e7101705e02343351b31933346c"
   }
