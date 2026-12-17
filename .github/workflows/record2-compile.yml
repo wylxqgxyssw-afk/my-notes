@@ -42,6 +42,6 @@ jobs:
           if(!$core){throw 'WebView2 DLL missing'}
           $forms=Join-Path $core.DirectoryName 'Microsoft.Web.WebView2.WinForms.dll'
           $csc=Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-          & $csc /nologo /codepage:65001 /target:winexe /platform:x64 "/out:$env:TEMP\Record2.exe" "/win32manifest:record2-build/desktop/app.manifest" /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll "/r:$($core.FullName)" "/r:$forms" record2-build/desktop/Main.cs
+          & $csc /nologo /codepage:65001 /target:winexe /platform:x64 "/out:$env:TEMP\Record2.exe" "/win32manifest:$((Resolve-Path 'record2-build/desktop/app.manifest').Path)" /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll "/r:$($core.FullName)" "/r:$forms" "$((Resolve-Path 'record2-build/desktop/Main.cs').Path)"
           if($LASTEXITCODE -ne 0){throw 'C# compile failed'}
           Get-Item "$env:TEMP\Record2.exe" | Select-Object Name,Length
