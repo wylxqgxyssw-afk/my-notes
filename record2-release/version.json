@@ -1,6 +1,6 @@
 {
-  "version": "1.0.179",
-  "display_version": "1.0.0.16",
+  "version": "1.0.180",
+  "display_version": "1.0.0.17",
   "projectRef": "xzrlqxrfkccswybiowhc",
   "branch": "main",
   "name": "有点空・录",
@@ -8,8 +8,8 @@
   "files": {
     "icons/ink-v167-192.png": "4775a54b60c2b84adb7797ef25dd185169350fa6",
     "icons/ink-v167-512.png": "7043c33f6b644b9ff3623cdfd3aadd72f16abbf1",
-    "index.html": "b4aa059e9f7801c70acf2233e2fab421461f96b2",
+    "index.html": "cedd9ce2033841830cd55d73105ef750c693b3cb",
     "manifest.webmanifest": "49ced227b64b9ce2d42755229531ea14d1abfcc4",
-    "service-worker.js": "3b8cfd8ab630a3473f1d7a41bc9a55480b90c3ff"
+    "service-worker.js": "44963d4c00c41c5bf91f8637b560c911434503ed"
   }
 }
