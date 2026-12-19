@@ -1,13 +1,13 @@
 {
   "projectRef": "xzrlqxrfkccswybiowhc",
   "branch": "main",
-  "desktopRevision": 17,
+  "desktopRevision": 18,
   "androidRevision": 15,
   "desktop": {
-    "Main.cs": "88188c901d602da2eb75a857db1644ce1ed9d87d",
-    "agent.js": "26227493dbd25497d016140b6000bbec8230fb32",
+    "Main.cs": "ecd5c7b313978694c4f232616dad5f25aaa24522",
+    "agent.js": "054a41b978cd481a9be18e832a9c05f34bed58b6",
     "android-build.js": "41b8fcf648bc9d535878237d0be05301c1e19820",
-    "app.manifest": "8888db68a51bc65c929faf2f130340486aef5b4a",
+    "app.manifest": "3e88af79cf319ebe127ab81da15baf3c1927b2cf",
     "server.js": "bbf8c0164d2f1f89e17c3be251c7f2964b2b4d08",
     "sync-brand.ps1": "d0b56ba1676fbccafc7b1d7caa80a3b3d586e49c",
     "update-hidden.vbs": "05845dbd74d2668892ba037e748f52bf830c59c2"
