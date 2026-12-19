@@ -1,0 +1,11 @@
+{
+  "projectRef": "xzrlqxrfkccswybiowhc",
+  "versionCode": 10015,
+  "versionName": "1.0.0.18",
+  "fingerprint": "d626085bff9a9cde9ec4b93888f00851c19aaa7ab55ec78658b092d183e11e4d",
+  "keyId": "fef0a2d63b432dd3",
+  "file": "record2-native/record2-update.enc",
+  "encryptedSha256": "e9e0dcbe155a8702eb2da6520b568b7ccd67a6a7f00b728730502e1be0194906",
+  "apkSha256": "42b9b8ee6f462a49a731d6955dd2d8b97b9a625e3cc6a3cb77f88eefae66fcc3",
+  "package": "com.diyrecord.migrated"
+}
