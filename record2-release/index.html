@@ -1,6 +1,33 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
+<script id="flow-meter">(function(){
+'use strict';
+if(window.__flowMeter84||typeof window.fetch!=='function')return;
+const start=Date.now(), stats=Object.create(null), hosts=new Set(['nogdqnmriymxhsavyxxy.supabase.co','xzrlqxrfkccswybiowhc.supabase.co']), original=window.fetch;
+const max=2097152;
+function bucket(input,options){
+ try{const u=new URL(typeof input==='string'||input instanceof URL?input:input.url,location.href);if(!hosts.has(u.hostname))return;
+ const p=u.pathname.split('/').filter(Boolean), service=p.slice(0,2).join('/'), endpoint=p[0]==='rest'?p.slice(0,p[2]==='rpc'?4:3).join('/'):service;
+ const method=String(options?.method||input?.method||'GET').toUpperCase();const k=u.hostname.split('.')[0]+' '+method+' '+endpoint;
+ return stats[k]||(stats[k]={requests:0,errors:0,http402:0,observedBytes:0,unknownSize:0,truncatedSamples:0,status:{}});
+ }catch(_){}
+}
+function measure(r,b){try{
+ const n=r.headers.get('content-length');if(n!==null&&/^\d+$/.test(n)){b.observedBytes+=Number(n);return;}
+ if(!r.body||r.status===204||r.status===304){return;}
+ if(!/json/i.test(r.headers.get('content-type')||'')){b.unknownSize++;return;}
+ const rd=r.clone().body.getReader();let count=0;
+ (async()=>{try{while(true){const x=await rd.read();if(x.done)break;count+=x.value.byteLength;if(count>=max){b.truncatedSamples++;void rd.cancel().catch(()=>{});break;}}b.observedBytes+=count;}catch(_){b.unknownSize++;}})();
+ }catch(_){b.unknownSize++;}}
+window.fetch=function(input,options){const b=bucket(input,options);if(b)b.requests++;return original.apply(this,arguments).then(r=>{if(b){b.status[r.status]=(b.status[r.status]||0)+1;if(!r.ok)b.errors++;if(r.status===402)b.http402++;measure(r,b);}return r;},e=>{if(b){b.errors++;b.status.network=(b.status.network||0)+1;}throw e;});};
+function report(){return {version:'Record21',start:new Date(start).toISOString(),end:new Date().toISOString(),durationSeconds:Math.round((Date.now()-start)/1000),measurement:'Current page fetch responses only; content-length or decoded JSON sampled up to 2MiB per response. Not billing bytes; excludes WebSocket, native, preflight and other devices.',endpoints:Object.fromEntries(Object.entries(stats).sort((a,b)=>b[1].observedBytes-a[1].observedBytes))};}
+window.__flowMeter84={report};
+function mount(){const el=document.getElementById('cloudInfo');const host=el?.id==='cloudInfo'?el.parentElement:el;if(!host||document.getElementById('flowReport84'))return;const b=document.createElement('button');b.id='flowReport84';b.type='button';b.className='btn';b.textContent='导出云流量监测报告';b.onclick=()=>{const blob=new Blob([JSON.stringify(report(),null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='Record21-egress-'+Date.now()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);};host.appendChild(b);const c=document.createElement('button');c.type='button';c.className='btn';c.textContent='复制云流量报告';c.onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(report(),null,2));c.textContent='云流量报告已复制';}catch(_){b.click();}};host.appendChild(c);}
+document.addEventListener('DOMContentLoaded',mount);window.addEventListener('load',mount);
+})();
+</script>
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5">
 <meta name="theme-color" content="#333436">
@@ -1029,7 +1056,7 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="application-name" content="有点空・录">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.183">
+<meta name="app-build" content="1.0.184">
 <style>/* DIY_DUAL_MANUAL_UPDATE_V1 */
 #appUpdateBanner:not([hidden]){top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(420px,calc(100vw - 32px))!important;box-sizing:border-box!important;z-index:2147483000!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:10px!important;padding:18px!important;color:var(--text,#20242b)!important;background:var(--panel,#fff)!important;border:1px solid #8392a455!important;box-shadow:0 16px 48px #0005!important;border-radius:14px!important;}
 #appUpdateBanner .app-update-copy{flex:0 0 100%!important;font-size:13px!important;}
@@ -14281,10 +14308,11 @@ function toggleDoc35Plan(owner,key,block){
         if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')setCloudStatus('实时连接中断 · 将重试');
       });
   }
+  let cloudWriteFailures21=0;
   function requestCloudPush(){
     if(!cloud.client||!cloud.user||!cloud.ready||cloud.conflict||state.matrixEditing||state.planEditing||document.body.classList.contains('plan-is-dragging')||document.body.classList.contains('plan-resize-active')||topicDrag?.moved||freeNodeDrag||freeWireDrag||axisDrag?.moved||columnResize||rowResize||boardTabDrag||outlineDrag?.active||outlineRenaming||inlineEditing||inlineDragging?.active)return;
     clearTimeout(cloud.timer);
-    cloud.timer=setTimeout(()=>{if(cloud.dirty)void flushCloud();else void uploadPendingHistory();},300);
+    cloud.timer=setTimeout(()=>{if(cloud.dirty)void flushCloud();else void uploadPendingHistory();},cloudWriteFailures21?Math.min(60000,1000*2**Math.min(6,cloudWriteFailures21)):300);
   }
   async function uploadCloudHistory(entries){
     if(!entries.length||!cloud.client||!cloud.user)return true;
@@ -14329,6 +14357,7 @@ function toggleDoc35Plan(owner,key,block){
         else cloudMessage('未找到云端导图，请重新连接。',true);
         return;
       }
+      cloudWriteFailures21=0;
       cloud.revision=Number(row.revision);
       setShadow(row);
       v129RecordBoardRow(row,'已上传');
@@ -14345,6 +14374,7 @@ function toggleDoc35Plan(owner,key,block){
     }catch(err){
       cloud.pendingEntries.unshift(...entries);
       cloud.dirty=true;
+      cloudWriteFailures21++;
       cloudMessage('云端暂时无法写入，本机已保存。恢复网络后可自动重试：'+err.message,true);
       setCloudStatus('本机已保存 · 待同步');
     }finally{
@@ -14392,7 +14422,7 @@ function toggleDoc35Plan(owner,key,block){
         const {data:meta,error:metaError}=await cloud.client.from('graph_note_documents').select('revision,updated_at').eq('user_id',user).maybeSingle();
         if(metaError)throw metaError;crossGraphMeta++;crossGraphBytes+=new TextEncoder().encode(JSON.stringify(meta)).length;
         if(cloud.user?.id!==user||cloud.conflict)return;
-        if(meta&&Number(meta.revision)===Number(cloud.revision)&&Date.now()-crossGraphAudit<300000&&!force){
+        if(meta&&Number(meta.revision)===Number(cloud.revision)&&Date.now()-crossGraphAudit<900000&&!force){
           if(cloud.dirty||cloud.pendingEntries.length)requestCloudPush();
           if(!cloud.channel||['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(v107ChannelStatus))subscribeCloud();
           return;
@@ -14428,7 +14458,8 @@ function toggleDoc35Plan(owner,key,block){
   window.addEventListener('focus',()=>void v107WakeCloud());
   window.addEventListener('pageshow',()=>void v107WakeCloud());
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)void v107WakeCloud(true);});
-  setInterval(()=>void v107WakeCloud(),15000);
+  let lastGraphFallback21=0;
+  setInterval(()=>{if(v107ChannelStatus!=='SUBSCRIBED'||Date.now()-lastGraphFallback21>=60000){lastGraphFallback21=Date.now();void v107WakeCloud();}},15000);
   const startupConfig=currentConfig();
   // 专用项目参数在 HTML 内固定配置；不沿用其它项目的连接设置。
   $('cloudUrl').value=CLOUD_PROJECT_URL;
@@ -16214,7 +16245,7 @@ function crossBranchSameShape(a,b){return a.length===b.length&&a.every((x,i)=>x.
  return await read('*');
 }
 
-  function crossNoteReport20(){return JSON.stringify({version:'1.0.0.20',project:'xzrlqxrfkccswybiowhc',connected:!!crossNoteReady()&&!!crossNoteLastCheck&&!crossNoteError,rows:crossNoteRows.size,linked:[...crossNoteRows.values()].filter(r=>r.chat_user_id).length,unbound:[...crossNoteRows.values()].filter(r=>!r.chat_user_id).length,realtime:crossRealtime,...crossStats,graphMetaRequests:crossGraphMeta,graphFullRequests:crossGraphFull,graphEstimatedBytes:crossGraphBytes,nodes:new Set([...crossNoteRows.values()].map(r=>crossNoteCanonical(r.node_ref))).size,conflicts:crossNoteConflicts.size,lastError:crossNoteError,lastCheck:crossNoteLastCheck},null,2);}
+  function crossNoteReport21(){return JSON.stringify({version:'1.0.0.21',project:'xzrlqxrfkccswybiowhc',connected:!!crossNoteReady()&&!!crossNoteLastCheck&&!crossNoteError,rows:crossNoteRows.size,linked:[...crossNoteRows.values()].filter(r=>r.chat_user_id).length,unbound:[...crossNoteRows.values()].filter(r=>!r.chat_user_id).length,realtime:crossRealtime,...crossStats,graphMetaRequests:crossGraphMeta,graphFullRequests:crossGraphFull,graphEstimatedBytes:crossGraphBytes,egress:window.__flowMeter84?.report(),nodes:new Set([...crossNoteRows.values()].map(r=>crossNoteCanonical(r.node_ref))).size,conflicts:crossNoteConflicts.size,lastError:crossNoteError,lastCheck:crossNoteLastCheck},null,2);}
   let crossNoteLastCheck='';
   function crossNoteKick(delay=100){clearTimeout(crossNoteTimer);crossNoteTimer=setTimeout(()=>void crossNoteTick(),delay);}
   function crossNoteWatch(){
@@ -16294,7 +16325,7 @@ function crossBranchSameShape(a,b){return a.length===b.length&&a.every((x,i)=>x.
       crossNoteConflicts.delete(row.node_ref);notify('此条关联内容已同步');
     }catch(e){crossNoteError=String(e.message||e);notify('跨软件关联：'+crossNoteError);}finally{crossMetaCache=null;crossNoteBusy=false;crossNoteKick(0);}
   }
-  if(!v136PreviewMode){for(const el of [$('doc35Title'),$('doc35Editor')]){el.addEventListener('compositionstart',()=>{crossNoteComposing=true;});el.addEventListener('compositionend',()=>{crossNoteComposing=false;crossNoteKick(250);});}setInterval(()=>void crossNoteTick(),5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)crossNoteKick(0);});window.addEventListener('online',()=>crossNoteKick(0));window.addEventListener('focus',()=>crossNoteKick(0));document.addEventListener('focusout',()=>crossNoteKick(250));document.addEventListener('visibilitychange',()=>{if(!document.hidden)crossNoteKick(0);});}
+  if(!v136PreviewMode){for(const el of [$('doc35Title'),$('doc35Editor')]){el.addEventListener('compositionstart',()=>{crossNoteComposing=true;});el.addEventListener('compositionend',()=>{crossNoteComposing=false;crossNoteKick(250);});}setInterval(()=>void crossNoteTick(),15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)crossNoteKick(0);});window.addEventListener('online',()=>crossNoteKick(0));window.addEventListener('focus',()=>crossNoteKick(0));document.addEventListener('focusout',()=>crossNoteKick(250));document.addEventListener('visibilitychange',()=>{if(!document.hidden)crossNoteKick(0);});}
 
 
 // V145: navigation links only; stored once per pair in root, not the existing association groups.
@@ -16436,7 +16467,7 @@ function v156Matrix(t,axis,index){const a=tableAxes(t),physical=(axis==='col')!=
 function v156Mark(el,ref){el.dataset.v156Ref=v145Key(ref);v145Icon(el,ref);}
 function v156CategoryItems(ref,owner,key,block){
   const items=[['主题关联 ›',null,false,()=>v145ThemeItems(ref)]];
-  if(['topic','plan'].includes(ref.kind))items.push(['跨软件关联 ›',null,false,()=>{const row=crossNoteKnown(crossNoteRef(ref.kind,ref.id));const options=[['角色指令 · '+(row?'管理 / 添加关联':'创建关联'),()=>void crossNoteOpen(ref.kind,ref.id)],['复制关联诊断',()=>{navigator.clipboard.writeText(crossNoteReport20()).then(()=>notify('关联诊断已复制'),()=>notify(crossNoteReport20()));}]];if(row){for(const [label,action] of [['手动核对 / 同步关联内容','resolve'],['添加 / 刷新关联内容','field'],['解除跨软件关联','remove']])options.push([label,()=>void crossNoteOpen(ref.kind,ref.id,action)]);}return options;}]);
+  if(['topic','plan'].includes(ref.kind))items.push(['跨软件关联 ›',null,false,()=>{const row=crossNoteKnown(crossNoteRef(ref.kind,ref.id));const options=[['角色指令 · '+(row?'管理 / 添加关联':'创建关联'),()=>void crossNoteOpen(ref.kind,ref.id)],['复制关联诊断',()=>{navigator.clipboard.writeText(crossNoteReport21()).then(()=>notify('关联诊断已复制'),()=>notify(crossNoteReport21()));}]];if(row){for(const [label,action] of [['手动核对 / 同步关联内容','resolve'],['添加 / 刷新关联内容','field'],['解除跨软件关联','remove']])options.push([label,()=>void crossNoteOpen(ref.kind,ref.id,action)]);}return options;}]);
   if(block)items.push(['原有事项关联 ›',null,false,()=>{const can=!!stagedPlanBlockSource&&!(stagedPlanBlockSource.ownerId===owner.id&&stagedPlanBlockSource.key===key&&stagedPlanBlockSource.blockId===block.id);return [['设为关联起点',()=>{stagedPlanBlockSource={ownerId:owner.id,key,blockId:block.id};render();notify('已设为关联起点');}],['与当前起点建立关联',()=>linkPlanBlocks(stagedPlanBlockSource,{ownerId:owner.id,key,blockId:block.id}),!can],['高亮关联',()=>{activateAssociatedPeer({kind:'plan',ownerId:owner.id,key,blockId:block.id});v1PlanWarnLegacy(block);}],['切换关联',()=>v107StartSwitch({kind:'plan',ownerId:owner.id,key,blockId:block.id}),!block.linkId],['解除事项关联',()=>clearPlanBlockLink(owner,key,block.id),!block.linkId]];}]);
   return items;
 }
