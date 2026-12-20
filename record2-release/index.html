@@ -1056,7 +1056,7 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="application-name" content="有点空・录">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.185">
+<meta name="app-build" content="1.0.187">
 <style>/* DIY_DUAL_MANUAL_UPDATE_V1 */
 #appUpdateBanner:not([hidden]){top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(420px,calc(100vw - 32px))!important;box-sizing:border-box!important;z-index:2147483000!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:10px!important;padding:18px!important;color:var(--text,#20242b)!important;background:var(--panel,#fff)!important;border:1px solid #8392a455!important;box-shadow:0 16px 48px #0005!important;border-radius:14px!important;}
 #appUpdateBanner .app-update-copy{flex:0 0 100%!important;font-size:13px!important;}
@@ -2564,7 +2564,7 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
     <div class="menu-popup" id="menuPopup" hidden>
       <button type="button" class="menu-entry" id="undoMenuItem">撤销 <span class="menu-shortcut">Ctrl+Z</span></button>
       <button type="button" class="menu-entry" id="redoMenuItem">重做 <span class="menu-shortcut">Ctrl+Y</span></button>
-      <button type="button" class="menu-entry" id="archiveMenuItem">文件管理</button><button type="button" class="menu-entry" id="r22MonitorMenu">导出 23 版操作监测</button>
+      <button type="button" class="menu-entry" id="archiveMenuItem">文件管理</button><button type="button" class="menu-entry" id="r22MonitorMenu">导出 24 版操作监测</button>
       <button type="button" class="menu-entry" id="historyMenuItem">历史修改</button>
       <button type="button" class="menu-entry" id="restorePlanGroupsMenuItem">仅找回计划小块折叠关系</button>
       <button type="button" class="menu-entry" id="v147CheckUpdate">检查更新 <span class="menu-shortcut">…</span></button>
@@ -2802,7 +2802,7 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
 
 <!-- PWA 版本更新提醒：仅用户主动点击时刷新，避免打断编辑。 -->
 <div id="appUpdateBanner" role="status" aria-live="polite" hidden>
-  <div class="app-update-copy"><strong>发现 有点空・录 新版本</strong>刷新后使用新功能，当前笔记仍由原有保存与云同步逻辑管理。</div>
+  <div class="app-update-copy"><strong>发现 有点空・录 新版本</strong><span id="r24UpdateStatus">云端同步完成后自动刷新；无需关闭软件。</span></div>
   <button type="button" id="appUpdateNow">立即更新</button>
   <button type="button" id="appUpdateLater" class="later">稍后更新</button>
 </div>
@@ -3163,7 +3163,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   let historyDBPromise = null;
   const cloud = {
     client:null, user:null, channel:null, ready:false, revision:null, dirty:false,
-    sending:false, timer:null, pendingEntries:[], conflict:null, externalRow:null, reloading:false
+    sending:false, historySending:false, timer:null, pendingEntries:[], conflict:null, externalRow:null, reloading:false
   };
   function cloneTopics() {updateQuadrantRecovery(data.topics);updatePlanGroupRecovery(data.topics);return JSON.parse(JSON.stringify(data.topics));}
   function sameTopics(a,b) {
@@ -3190,7 +3190,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     const clean=String(message||'');
     const failure=!!cloud.conflict||/冲突|失败|中断|超时|错误|未登录|未连接|离线|无法|断开/.test(clean);
     const fullySynced=ok===true && clean==='已同步到云端' && !!cloud.user && cloud.ready &&
-      !cloud.dirty && !cloud.conflict && cloud.pendingEntries.length===0;
+      !cloud.dirty && !cloud.conflict && !cloud.historySending && cloud.pendingEntries.length===0;
     const status=fullySynced?'synced':failure?'error':'pending';
     $('saveStatus').textContent=clean;
     $('saveStatus').dataset.syncState=status;
@@ -7762,7 +7762,7 @@ function v169PlanRename(id,host){
     }
     if(doc35IsSame(doc35Active,ref)){const top=$('doc35Scroll').scrollTop;doc36RenderSource();$('doc35Scroll').scrollTop=top;}
   };
-  host.replaceWith(area);doc38Editing={id,field:area};area.addEventListener('pointerdown',e=>e.stopPropagation());area.addEventListener('click',e=>e.stopPropagation());area.addEventListener('input',resize);
+  area.__r24Commit=finish;host.replaceWith(area);doc38Editing={id,field:area};area.addEventListener('pointerdown',e=>e.stopPropagation());area.addEventListener('click',e=>e.stopPropagation());area.addEventListener('input',resize);
   area.addEventListener('keydown',e=>{e.stopPropagation();if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();area.blur();}else if(e.key==='Escape'){e.preventDefault();cancelled=true;area.blur();}});
   area.addEventListener('blur',finish);area.focus();area.select();resize();
 }
@@ -7847,7 +7847,7 @@ function doc38BeginRename(nodeId,host){
     const pos=$('doc35Scroll').scrollTop;doc36RenderSource();$('doc35Scroll').scrollTop=pos;
     doc37SyncPanelSelection(nodeId,false);
   };
-  host.replaceWith(area);doc38Editing={id:nodeId,field:area};
+  area.__r24Commit=()=>finish(true);host.replaceWith(area);doc38Editing={id:nodeId,field:area};
   area.addEventListener('pointerdown',e=>e.stopPropagation());
   area.addEventListener('click',e=>e.stopPropagation());
   area.addEventListener('input',resize);
@@ -8456,6 +8456,7 @@ function toggleDoc35Plan(owner,key,block){
       if(commit&&existing&&value){selectedPlanFocus={ownerId:owner.id,key,blockId:existing.id,planId:target.closest('.plan-node')?.dataset.id||owner.id,categoryId:key.split('|')[0],role:target.dataset.role||'progress'};state.selected=selectedPlanFocus.planId;}
       render();
     };
+    editor.__r24Commit=()=>finish(true);
     editor.addEventListener('keydown',e=>{
       e.stopPropagation();
       if(e.isComposing||e.keyCode===229)return;
@@ -9090,16 +9091,17 @@ function toggleDoc35Plan(owner,key,block){
   }
   // V54: plan.blockCells 中的原对象拥有 groupParentId。下级仍是正常计划小块，
   // 因而沿用文字编辑、关联、标注、跨格移动与同步，无额外副本。
-  const r22Events=[];
+  let r22Events=[];
+  try{const old=JSON.parse(localStorage.getItem('record2-r24-monitor')||'[]');if(Array.isArray(old))r22Events=old.slice(-100);}catch{}
   const r22DrawingPointers=new Set();
   let r22RenderPending=false,r22PlanPick=null;
   function r22Log(stage,status,detail=''){
     r22Events.push({at:new Date().toISOString(),stage,status,detail:String(detail).slice(0,160)});
     if(r22Events.length>100)r22Events.shift();
-    try{localStorage.setItem('record2-r23-monitor',JSON.stringify(r22Events));}catch{}
+    try{localStorage.setItem('record2-r24-monitor',JSON.stringify(r22Events));}catch{}
   }
-  function r22Monitor(){let prior=[];try{prior=JSON.parse(localStorage.getItem('record2-r23-monitor')||'[]');}catch{}return {version:'1.0.0.23',events:r22Events.length?r22Events:prior};}
-  window.__record2Monitor23=r22Monitor;
+  function r22Monitor(){let prior=[];try{prior=JSON.parse(localStorage.getItem('record2-r24-monitor')||'[]');}catch{}return {version:'1.0.0.24',events:r22Events.length?r22Events:prior};}
+  window.__record2Monitor24=r22Monitor;
   let v54SelectedPlanBlocks=new Set(),v54PlanMarquee=null,v54GroupDrag=null,v54PlanIgnoreClickUntil=0;
   function v54Ref(ownerId,key,id){return JSON.stringify([ownerId,key,id]);}
   function v54RefFromRow(row){return v54Ref(row.dataset.planOwnerId,row.dataset.planKey,row.dataset.blockId);}
@@ -14387,17 +14389,22 @@ function toggleDoc35Plan(owner,key,block){
     return true;
   }
   async function uploadPendingHistory(){
-    if(cloud.sending||cloud.dirty||!cloud.ready||cloud.conflict||!cloud.pendingEntries.length)return;
+    if(cloud.sending||cloud.historySending||cloud.dirty||!cloud.ready||cloud.conflict||!cloud.pendingEntries.length)return;
+    cloud.historySending=true;
     const entries=cloud.pendingEntries.splice(0);
-    try{await uploadCloudHistory(entries);setCloudStatus('已同步到云端',true);}
+    try{await uploadCloudHistory(entries);cloudWriteFailures21=0;}
     catch(err){
-      cloud.pendingEntries.unshift(...entries);
+      cloudWriteFailures21++;cloud.pendingEntries.unshift(...entries);
       cloudMessage('历史记录待同步：'+err.message,true);
       setCloudStatus('导图已同步 · 历史待同步');
+    }finally{
+      cloud.historySending=false;
+      if(!cloud.dirty&&!cloud.pendingEntries.length&&!cloud.conflict)setCloudStatus('已同步到云端',true);
+      if((cloud.dirty||cloud.pendingEntries.length)&&!cloud.conflict&&navigator.onLine)requestCloudPush();
     }
   }
   async function flushCloud(){
-    if(cloud.sending||!cloud.client||!cloud.user||!cloud.ready||!cloud.dirty||cloud.conflict||state.editing||state.planEditing||topicDrag?.moved||freeNodeDrag||freeWireDrag||axisDrag?.moved||columnResize||rowResize||boardTabDrag||outlineDrag?.active||outlineRenaming||inlineEditing||inlineDragging?.active)return;
+    if(cloud.sending||cloud.historySending||!cloud.client||!cloud.user||!cloud.ready||!cloud.dirty||cloud.conflict||state.editing||state.planEditing||topicDrag?.moved||freeNodeDrag||freeWireDrag||axisDrag?.moved||columnResize||rowResize||boardTabDrag||outlineDrag?.active||outlineRenaming||inlineEditing||inlineDragging?.active)return;
     cloud.sending=true;clearTimeout(cloud.timer);
     const snapshot=cloneTopics();
     const entries=cloud.pendingEntries.splice(0);
@@ -16191,7 +16198,7 @@ function toggleDoc35Plan(owner,key,block){
   },true);
   document.addEventListener('pointerdown',e=>{if(v121Context&&!v121Context.contains(e.target))v121CloseContext();},true);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){v121Close();v121CloseContext();}else if(v121Dialog&&!e.target.closest('input,textarea,[contenteditable]'))e.stopImmediatePropagation();},true);
-  $('r22MonitorMenu').addEventListener('click',()=>{const a=document.createElement('a');const u=URL.createObjectURL(new Blob([JSON.stringify(r22Monitor(),null,2)],{type:'application/json'}));a.href=u;a.download='Record2-1.0.0.23-Runtime.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);});
+  $('r22MonitorMenu').addEventListener('click',()=>{const a=document.createElement('a');const u=URL.createObjectURL(new Blob([JSON.stringify(r22Monitor(),null,2)],{type:'application/json'}));a.href=u;a.download='Record2-1.0.0.24-Runtime.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);});
   $('archiveMenuItem').addEventListener('click',e=>{e.stopPropagation();v121Open();});
   $('contextArchiveNode').addEventListener('click',e=>{e.stopPropagation();const pick=r22ArchivePick();hideDeleteContext();v121Choose(pick);});
 
@@ -16431,7 +16438,7 @@ function crossBranchSameShape(a,b){return a.length===b.length&&a.every((x,i)=>x.
  return await read('*');
 }
 
-  function crossNoteReport21(){return JSON.stringify({version:'1.0.0.23',project:'xzrlqxrfkccswybiowhc',connected:!!crossNoteReady()&&!!crossNoteLastCheck&&!crossNoteError,rows:crossNoteRows.size,linked:[...crossNoteRows.values()].filter(r=>r.chat_user_id).length,unbound:[...crossNoteRows.values()].filter(r=>!r.chat_user_id).length,realtime:crossRealtime,...crossStats,graphMetaRequests:crossGraphMeta,graphFullRequests:crossGraphFull,graphEstimatedBytes:crossGraphBytes,egress:window.__flowMeter84?.report(),nodes:new Set([...crossNoteRows.values()].map(r=>crossNoteCanonical(r.node_ref))).size,conflicts:crossNoteConflicts.size,lastError:crossNoteError,lastCheck:crossNoteLastCheck},null,2);}
+  function crossNoteReport21(){return JSON.stringify({version:'1.0.0.24',project:'xzrlqxrfkccswybiowhc',connected:!!crossNoteReady()&&!!crossNoteLastCheck&&!crossNoteError,rows:crossNoteRows.size,linked:[...crossNoteRows.values()].filter(r=>r.chat_user_id).length,unbound:[...crossNoteRows.values()].filter(r=>!r.chat_user_id).length,realtime:crossRealtime,...crossStats,graphMetaRequests:crossGraphMeta,graphFullRequests:crossGraphFull,graphEstimatedBytes:crossGraphBytes,egress:window.__flowMeter84?.report(),nodes:new Set([...crossNoteRows.values()].map(r=>crossNoteCanonical(r.node_ref))).size,conflicts:crossNoteConflicts.size,lastError:crossNoteError,lastCheck:crossNoteLastCheck},null,2);}
   let crossNoteLastCheck='';
   function crossNoteKick(delay=100){clearTimeout(crossNoteTimer);crossNoteTimer=setTimeout(()=>void crossNoteTick(),delay);}
   function crossNoteWatch(){
@@ -16693,15 +16700,85 @@ if(data.v56RecoveredPlanGroups){
   scheduleSave('自动修复计划小块折叠关系 · '+fixed+' 项');
   notify('已从本机分组备份恢复 '+fixed+' 项关系');
 }
-  // DIY_PUBLISHER_AUTO_REFRESH_V1
-  window.__diyPublisherReady = function(){
+  // R24: view-only panels never block refresh. Cloud ACK, local durability and live gestures do.
+  let r24Composing=false,r24LastReason='';
+  document.addEventListener('compositionstart',()=>{r24Composing=true;},true);
+  document.addEventListener('compositionend',()=>{r24Composing=false;},true);
+  function r24Gesture(){
+    return r22DrawingPointers.size||topicDrag||axisDrag||columnResize||rowResize||freeNodeDrag||freeWireDrag||
+      planAxisDrag||planSizeDrag||planMiniDrag||v54GroupDrag||v53GroupDrag||v118ColumnGesture||
+      boardTabDrag||pointers.size||gesture||quadrantDrag||v127Gesture||v54PlanMarquee||v53Marquee||
+      outlineDrag?.active||outlineDocDragging||doc38Dragging||inlineDragging?.active||
+      tablePointerPan||anySurfacePinch||document.body.classList.contains('plan-resize-active')||
+      document.querySelector('.plan-mini-resizer.resizing,.topic-resize-handle.dragging');
+  }
+  function r24Draft(){
+    return r24Composing||crossNoteComposing||state.editing||state.matrixEditing||state.planEditing||
+      inlineEditing||quadrantEditing||outlineDocEditing||outlineRenaming||doc38Editing||
+      doc35SaveTimer||doc35Saving||document.querySelector('.plan-mini-editor');
+  }
+  function r24UpdateState(){
     try{
-      if(r22DrawingPointers.size || v136PreviewMode || state.editing || state.matrixEditing || state.planEditing || inlineEditing || quadrantEditing || doc35Active || outlineDocEditing || outlineRenaming || doc38Editing || topicDrag || axisDrag || columnResize || rowResize || freeNodeDrag || freeWireDrag || planAxisDrag || planSizeDrag || planMiniDrag || v54GroupDrag || v53GroupDrag || v118ColumnGesture || boardTabDrag || pointers.size || gesture || expandedPlanId || crossNoteBusy || crossNoteComposing) return false;
-      if(cloud.conflict || cloud.sending || (cloud.user && (!cloud.ready || cloud.dirty || cloud.pendingEntries.length)))return false;
-      if(localStorage.getItem(STORE)!==JSON.stringify(data))return false;
-      rememberBoardView();flushBoardViews();return !boardViewDirty;
-    }catch{return false;}
+      if(v136PreviewMode)return {ready:false,code:'preview',detail:'正在查看独立预览'};
+      if(r24Gesture())return {ready:false,code:'gesture',detail:'正在完成拖动或绘图，松手后继续'};
+      if(r24Draft())return {ready:false,code:'draft',detail:'正在保存当前输入'};
+      if(cloud.conflict)return {ready:false,code:'conflict',detail:'云端有同步冲突，请先选择保留版本'};
+      if(!cloud.user||!cloud.ready)return {ready:false,code:'cloud-login',detail:'等待云端登录或连接确认'};
+      if(cloud.sending||cloud.historySending||cloud.dirty||cloud.pendingEntries.length||cloud.externalRow||v107Opening||v107Connecting||v107WakePromise)
+        return {ready:false,code:'cloud-pending',detail:'正在等待云端确认笔记及历史'};
+      if(crossNoteBusy||crossNoteComposing)return {ready:false,code:'association',detail:'等待关联同步完成'};
+      const topics=cloneTopics(),shadow=getShadow(cloud.user.id);
+      if(!shadow||Number(shadow.revision)!==Number(cloud.revision)||!cloudMatchesBaseline(topics,shadow))
+        return {ready:false,code:'cloud-unverified',detail:'当前内容与最近云端确认版本尚未一致'};
+      if(localStorage.getItem(STORE)!==JSON.stringify(data))
+        return {ready:false,code:'local-pending',detail:'等待本机持久化校验'};
+      rememberBoardView();flushBoardViews();
+      if(boardViewDirty)return {ready:false,code:'view-pending',detail:'等待画布位置保存'};
+      return {ready:true,code:'ready',detail:'本机与云端已确认，可安全更新'};
+    }catch(e){return {ready:false,code:'error',detail:'更新安全检查异常：'+String(e?.message||e).slice(0,150)};}
+  }
+  window.__diyPublisherState=()=>{
+    const result=r24UpdateState();
+    if(result.code!==r24LastReason){r24LastReason=result.code;r22Log('update-readiness',result.ready?'PASS':'WAIT',result.code);}
+    return result;
   };
+  window.__diyPublisherReady=()=>window.__diyPublisherState().ready;
+  // Explicit update: commit the same editors as normal save. Never cancel a gesture or IME composition.
+  window.__diyPrepareUpdate=async()=>{
+    if(v136PreviewMode||r24Gesture()||r24Composing||crossNoteComposing)return window.__diyPublisherState();
+    hideRichBar();document.activeElement?.blur?.();
+    if(outlineDocEditing)commitOutlineDocEditing(true);
+    if(outlineRenaming)commitOutlineRename(true);
+    if(doc38Editing)doc38Editing.field?.__r24Commit?.();
+    if(inlineEditing)commitInlineEditing(true);
+    if(quadrantEditing)finishQuadrantItemEdit(true);
+    if(state.editing)endEditing(true);
+    if(state.matrixEditing)settleMatrixEditor(true);
+    if(state.planEditing)settlePlanEditor(true);
+    document.querySelector('.plan-mini-editor')?.__r24Commit?.();
+    if(doc35Active)doc35Flush();
+    // blur handlers can finish on the next event turn.
+    await new Promise(resolve=>setTimeout(resolve,0));
+    if(r24Draft()||r24Gesture())return window.__diyPublisherState();
+    const before=window.__diyPublisherState();
+    if(before.code==='local-pending'){persist();if(window.__diyPublisherState().ready)setCloudStatus('已同步到云端',true);}
+    if(before.code==='cloud-unverified'&&cloud.user&&cloud.ready&&!cloud.conflict&&!cloud.externalRow){
+      const shadow=getShadow(cloud.user.id);
+      if(shadow&&Number(shadow.revision)===Number(cloud.revision))
+        scheduleSave('更新前保存未提交修改');
+    }
+    if(cloud.dirty||cloud.pendingEntries.length)requestCloudPush();
+    else if(!cloud.ready||!getShadow(cloud.user?.id))void v107WakeCloud(true);
+    r22Log('update-prepare','DONE',before.code);
+    return window.__diyPublisherState();
+  };
+  try{
+    const receipt=JSON.parse(sessionStorage.getItem('record2-update-receipt')||'null');
+    if(receipt?.to===document.querySelector('meta[name="app-build"]')?.content){
+      r22Log('update-loaded','PASS',String(receipt.from)+' -> '+String(receipt.to));
+      sessionStorage.removeItem('record2-update-receipt');
+    }
+  }catch{}
   // 启用历史功能时先为已有数据建立一个基准版本，供后续恢复。
   void getHistory(1).then(({total})=>{
     if(total===0)void appendHistory({at:new Date().toISOString(),label:'初始记录',topics:data.topics.map(t=>({...t}))});
@@ -16727,7 +16804,7 @@ if(data.v56RecoveredPlanGroups){
   if(menuVersion)menuVersion.textContent=DISPLAY;
   const $ = id => document.getElementById(id);
   const installButton=$('pwaInstallBtn'),banner=$('appUpdateBanner');
-  let deferredInstall=null,registration=null,waitingWorker=null,requestedUpdate=false;
+  let deferredInstall=null,registration=null,waitingWorker=null,requestedUpdate=false,manualRequested=false,preparingUpdate=false;
   let checkedAt=0,checkPromise=null,lastKnownRemote='';
   const nativeSite=location.origin==='https://notes2.local';
   const desktopSite=location.origin==='http://127.0.0.1:34748';
@@ -16762,52 +16839,51 @@ if(data.v56RecoveredPlanGroups){
     lastKnownRemote=version;waitingWorker=worker||registration?.waiting||null;
     banner.querySelector('strong').textContent='发现新版本 '+displayBuild(version)+'（当前 '+DISPLAY+'）';banner.hidden=false;
   }
-  let lastInteraction=Date.now(),autoRunning=false;
-  for(const type of ['pointerdown','pointerup','pointermove','keydown','input','wheel','touchstart','touchend','compositionstart','compositionend'])document.addEventListener(type,()=>{lastInteraction=Date.now();},{capture:true,passive:true});
+  let autoRunning=false;
   function autoReady(version){
-    if(window.top!==window.self || !localSite || document.hidden || requestedUpdate || readIgnored()===version || compareVersion(version,BUILD)!==1){updateHoldReason='窗口不可用或版本已更新';return false;}if(Date.now()-lastInteraction<12000){updateHoldReason='正在使用软件，等待12秒空闲';return false;}
-    if(document.activeElement?.matches('textarea,input,[contenteditable="true"]') || document.querySelector('dialog[open],.v98-drawing-overlay,.plan-focus-overlay')){updateHoldReason='存在输入焦点或编辑弹层';return false;}const ready=window.__diyPublisherReady?.()===true;updateHoldReason=ready?'':'保存或同步尚未完成；原有数据不会被清除';return ready;
+    if(window.top!==window.self||!localSite||document.hidden||requestedUpdate||preparingUpdate||readIgnored()===version||compareVersion(version,BUILD)!==1){updateHoldReason='窗口不可用、稍后更新或版本已更新';return false;}
+    const status=window.__diyPublisherState?.()||{ready:false,code:'unavailable',detail:'正在初始化保存状态'};
+    updateHoldReason=status.ready?'':status.detail;
+    $('r24UpdateStatus').textContent=status.ready?'云端和本机均已确认，正在更新…':status.detail+'；安全后自动更新。';
+    $('appUpdateNow').textContent=manualRequested?'等待安全更新…':'立即更新';
+    return status.ready;
   }
   async function autoTick(){
     const v=lastKnownRemote;if(autoRunning||!v||!autoReady(v))return;
-    autoRunning=true;try{await reloadPublishedVersion(v,true);}finally{autoRunning=false;}
+    autoRunning=true;requestedUpdate=true;
+    try{const ok=await reloadPublishedVersion(v);if(!ok&&lastUpdateError)$('r24UpdateStatus').textContent=lastUpdateError+'；将重试。';}
+    finally{requestedUpdate=false;autoRunning=false;}
   }
-  // 自动检查；仅在无编辑、无待同步且空闲时安全刷新。
-  if(localSite)setInterval(()=>{void autoTick();},3000);
+  if(localSite)setInterval(()=>{void autoTick();},1500);
   $('appUpdateLater').addEventListener('click',()=>{
-    banner.hidden=true;if(lastKnownRemote)writeIgnored(lastKnownRemote);
+    manualRequested=false;banner.hidden=true;if(lastKnownRemote)writeIgnored(lastKnownRemote);
+    $('appUpdateNow').textContent='立即更新';
   });
-  async function reloadPublishedVersion(version,automatic=false){
-    if(!version || compareVersion(version,BUILD)!==1)return false;
-    // Read the published HTML itself, not only the independently deployed version.json.
+  async function reloadPublishedVersion(version){
+    if(!version||compareVersion(version,BUILD)!==1)return false;
     const target=new URL('./index.html',location.href);
     target.searchParams.set('v',version);target.searchParams.set('update',String(Date.now()));
     try{
-      const resp=await fetch(target.href,{cache:'no-store'});if(!resp.ok){lastUpdateError='资源更新 HTTP '+resp.status+'：'+(await resp.text()).slice(0,300);return false;}
+      const resp=await fetch(target.href,{cache:'no-store'});
+      if(!resp.ok){lastUpdateError='资源更新 HTTP '+resp.status;return false;}
       const doc=new DOMParser().parseFromString(await resp.text(),'text/html');
       const actual=doc.querySelector('meta[name="app-build"]')?.content;
       if(compareVersion(actual,version)!==0){lastUpdateError='网页版本与发布清单不一致：'+actual+' / '+version;return false;}
-      // Preserve the HTTPS origin, all stored data and authentication. No cache/storage clearing.
-      if(automatic && !autoReady(version))return false;
+      // During download, new typing or another device can invalidate the earlier ACK. Always recheck.
+      const final=window.__diyPublisherState?.();
+      if(!final?.ready||document.hidden||readIgnored()===version){updateHoldReason=final?.detail||'等待安全刷新';return false;}
+      lastUpdateError='';
+      try{sessionStorage.setItem('record2-update-receipt',JSON.stringify({from:BUILD,to:version,at:Date.now()}));}catch{}
       location.replace(target.href);return true;
     }catch(e){lastUpdateError='网页更新：'+String(e);return false;}
   }
   $('appUpdateNow').addEventListener('click',async()=>{
-    if(requestedUpdate)return;
-    if(window.__diyPublisherReady?.()!==true){alert("请先结束当前编辑，等待保存或同步完成，再点击更新。");return;}
-    const info=$('saveStatus')?.textContent||'';
-    const active=document.activeElement;
-    if(active?.matches('textarea,input,[contenteditable="true"]') || /待同步|等待云同步|未登录|同步中|保存中|失败|冲突/.test(info)){
-      if(!window.confirm('请先确认当前编辑已保存，并完成云同步或导出备份。确认更新吗？'))return;
-    }
-    requestedUpdate=true;
-    const version=lastKnownRemote;
-    try{
-      // A missing waiting worker does not prevent a verified online reload.
-      registration?.update().catch(()=>{});
-      const ok=await reloadPublishedVersion(version);
-      if(!ok){banner.hidden=false;alert(await diagnostic());}
-    }finally{requestedUpdate=false;}
+    if(requestedUpdate||preparingUpdate)return;
+    ignoredUntil=0;manualRequested=true;preparingUpdate=true;
+    $('appUpdateNow').textContent='正在保存…';
+    try{await window.__diyPrepareUpdate?.();}catch(e){lastUpdateError='更新前保存：'+String(e);}
+    finally{preparingUpdate=false;}
+    void autoTick();
   });
   async function checkLatestVersion(force=false){
     if(!localSite||document.hidden)return null;
