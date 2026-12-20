@@ -2533,6 +2533,16 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
 .plan-mini-block.v54-selected{touch-action:none!important}
 .drawing-surface,.drawing-surface canvas{touch-action:none!important;user-select:none!important;-webkit-user-select:none!important}
 </style><script>(function(){if(location.origin!=='https://notes2.local'||!window.Notes2Export)return;document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[download]');if(!a||!a.href.startsWith('blob:'))return;e.preventDefault();fetch(a.href).then(r=>r.blob()).then(b=>{var f=new FileReader();f.onload=()=>Notes2Export.save(a.download,String(f.result).split(',')[1]);f.readAsDataURL(b);}).catch(()=>alert('备份导出失败'));},true);})();</script>
+<style>/* R23: plan card gestures win over table pan; add controls live outside clipped table. */
+.plan-mini-block:not(.is-editing):not(.plan-mini-drawing),.plan-mini-block:not(.is-editing):not(.plan-mini-drawing)>.plan-mini-text{touch-action:none!important;}
+.plan-node .plan-mini-block>.plan-mini-plus{display:none!important;}
+.r23-plan-actions{position:fixed;inset:0;pointer-events:none;z-index:1150;}
+.r23-plan-actions[hidden]{display:none!important;}
+.r23-plan-actions button{position:absolute;box-sizing:border-box;pointer-events:auto;touch-action:manipulation;
+  display:grid;place-items:center;padding:0;margin:0;border:1px solid #6398c8;border-radius:50%;
+  background:var(--matrix-bg,#35373b);color:#299bfa;font:600 23px/1 system-ui;box-shadow:0 1px 4px #0004;cursor:pointer;}
+.r23-plan-actions button[data-relation="sibling"]{border-color:#86a4ba;color:var(--app-ink,#ddd);}
+</style>
 </head>
 <body>
 <div class="app">
@@ -2554,7 +2564,7 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
     <div class="menu-popup" id="menuPopup" hidden>
       <button type="button" class="menu-entry" id="undoMenuItem">撤销 <span class="menu-shortcut">Ctrl+Z</span></button>
       <button type="button" class="menu-entry" id="redoMenuItem">重做 <span class="menu-shortcut">Ctrl+Y</span></button>
-      <button type="button" class="menu-entry" id="archiveMenuItem">文件管理</button><button type="button" class="menu-entry" id="r22MonitorMenu">导出 22 版操作监测</button>
+      <button type="button" class="menu-entry" id="archiveMenuItem">文件管理</button><button type="button" class="menu-entry" id="r22MonitorMenu">导出 23 版操作监测</button>
       <button type="button" class="menu-entry" id="historyMenuItem">历史修改</button>
       <button type="button" class="menu-entry" id="restorePlanGroupsMenuItem">仅找回计划小块折叠关系</button>
       <button type="button" class="menu-entry" id="v147CheckUpdate">检查更新 <span class="menu-shortcut">…</span></button>
@@ -8814,6 +8824,8 @@ function toggleDoc35Plan(owner,key,block){
     d.lastGhostRect=d.ghost?.getBoundingClientRect();
     d.ghost?.remove();clearPlanGroupWire();d.row.classList.remove('plan-mini-dragging');clearPlanMiniDropHint();clearQuadrantDropHints();
     topicLayer.querySelectorAll('.drop-child,.drop-before,.drop-after').forEach(el=>el.classList.remove('drop-child','drop-before','drop-after'));
+    if(d.touch&&d.active)r22Log('plan-touch-drop',commit&&d.target?'TARGET':'CANCEL',commit?(d.target?.type||'no target'):'interrupted');
+    if(d.touch&&d.active)planMiniIgnoreClickUntil=Date.now()+700;
     if(!d.active||!commit||!d.target)return;
     if(d.target.type==='v110-out'){if(!v110PlanToTopic(d))notify('无法安全移出，原事项已保留');return;}
     if(d.target.type==='external-topic'||d.target.type==='external-canvas'){
@@ -8824,7 +8836,9 @@ function toggleDoc35Plan(owner,key,block){
     // 与 V54 的多选归组共用同一套“移动原对象 + 设定父子关系”的逻辑。
     if(d.target.type==='group'){
       const singleRef=v54Ref(d.ownerId,d.key,d.blockId);
-      if(!v54GroupIntoPlan(d.target.row,new Set([singleRef]),d.target.layout||'fold')){
+      const grouped=v54GroupIntoPlan(d.target.row,new Set([singleRef]),d.target.layout||'fold');
+      if(d.touch)r22Log('plan-touch-group',grouped?'PASS':'BLOCKED',d.target.layout||'fold');
+      if(!grouped){
         notify('不能放到自身或自己的下级节点中；原数据未改变');
       }
       return;
@@ -8896,10 +8910,10 @@ function toggleDoc35Plan(owner,key,block){
   function startPlanMiniDrag(e,row,owner,key,blockId,fromDrawingGrip=false){
     if(row.classList.contains('is-editing')||planMiniDrag||(e.pointerType==='mouse'&&e.button!==0)||
         (!fromDrawingGrip&&e.target.closest('button,textarea,input,[contenteditable]')))return;
-    const touch=e.pointerType==='touch';
+    const touch=e.pointerType==='touch'||e.pointerType==='pen';
     if((fromDrawingGrip||e.pointerType==='mouse')&&e.cancelable)e.preventDefault();
     const d={pointerId:e.pointerId,ownerId:owner.id,key,blockId,row,fromDrawingGrip,
-      startX:e.clientX,startY:e.clientY,x:e.clientX,y:e.clientY,active:false,armed:false,target:null,ghost:null,timer:null,menuTimer:null};
+      startX:e.clientX,startY:e.clientY,x:e.clientX,y:e.clientY,active:false,armed:touch,target:null,ghost:null,timer:null,menuTimer:null,touch};
     planMiniDrag=d;
     const begin=()=>{
       if(planMiniDrag!==d||anySurfacePinch||!row.isConnected)return;
@@ -8933,6 +8947,15 @@ function toggleDoc35Plan(owner,key,block){
       d.ghost?.style.removeProperty('outline');
       clearPlanMiniDropHint();clearQuadrantDropHints();clearPlanGroupWire();d.target=null;
       topicLayer.querySelectorAll('.drop-child,.drop-before,.drop-after').forEach(el=>el.classList.remove('drop-child','drop-before','drop-after'));
+      if(d.touch&&!d.fromDrawingGrip){
+        const direct=r23PlanTarget(d.x,d.y);
+        if(direct){
+          const source=topicById(d.ownerId),moving=source?.kind==='plan'?v54PlanDescendants(planBlockList(source,d.key),d.blockId):new Set([d.blockId]);
+          if(moving.has(direct.dataset.blockId))return;
+          direct.classList.add('v62-fold-drop-target');drawPlanGroupWire(direct,d.ghost,d.x,d.y);
+          d.target={type:'group',row:direct,layout:'fold'};return;
+        }
+      }
       if(!d.fromDrawingGrip){const outside=v110PlanOutside(d);if(outside){d.target=outside;if(outside.el){outside.el.classList.add('drop-'+outside.mode);if(outside.mode==='child')drawPlanGroupWire(outside.el,d.ghost,d.x,d.y);}if(d.ghost)d.ghost.style.setProperty('outline','2px solid #2799eb','important');return;}}
       if(d.fromDrawingGrip){
         const external=v84DrawingExternalDrop(d);
@@ -9028,14 +9051,12 @@ function toggleDoc35Plan(owner,key,block){
       if(ev.pointerId!==d.pointerId)return;
       d.x=ev.clientX;d.y=ev.clientY;
       if(!d.active){
-        if(Math.hypot(d.x-d.startX,d.y-d.startY)<=10)return;
+        if(Math.hypot(d.x-d.startX,d.y-d.startY)<(touch?6:10))return;
         clearTimeout(d.menuTimer);
-        // 手机短滑沿用画布平移；先长按约 0.43 秒再移动则是拖动事项。
-        if(touch&&!d.armed){cancelPlanMiniDrag();return;}
         begin();
         if(!d.active)return;
       }
-      if(ev.cancelable)ev.preventDefault();ev.stopPropagation();d.hasMoved=true;reposition();
+      if(ev.cancelable)ev.preventDefault();if(d.touch)ev.stopImmediatePropagation();else ev.stopPropagation();d.hasMoved=true;reposition();
     };
     d.onUp=ev=>{
       if(ev.pointerId!==d.pointerId)return;
@@ -9055,7 +9076,7 @@ function toggleDoc35Plan(owner,key,block){
     if(touch){
       // 待命时尚不出现拖动虚影；驻留约 0.7 秒才显示操作菜单。
       // 若 0.43 秒后开始移动，则优先正常拖动，菜单自动取消。
-      d.timer=setTimeout(()=>{if(planMiniDrag===d)d.armed=true;},430);
+      // Touch has native implicit capture; explicit row capture starts only after movement.
       d.menuTimer=setTimeout(()=>{
         if(planMiniDrag!==d||d.active||anySurfacePinch||!row.isConnected||row.classList.contains('is-editing')||document.activeElement?.matches?.('.plan-mini-editor'))return;
         planMiniIgnoreClickUntil=Date.now()+850;
@@ -9075,10 +9096,10 @@ function toggleDoc35Plan(owner,key,block){
   function r22Log(stage,status,detail=''){
     r22Events.push({at:new Date().toISOString(),stage,status,detail:String(detail).slice(0,160)});
     if(r22Events.length>100)r22Events.shift();
-    try{localStorage.setItem('record2-r22-monitor',JSON.stringify(r22Events));}catch{}
+    try{localStorage.setItem('record2-r23-monitor',JSON.stringify(r22Events));}catch{}
   }
-  function r22Monitor(){let prior=[];try{prior=JSON.parse(localStorage.getItem('record2-r22-monitor')||'[]');}catch{}return {version:'1.0.0.22',events:r22Events.length?r22Events:prior};}
-  window.__record2Monitor22=r22Monitor;
+  function r22Monitor(){let prior=[];try{prior=JSON.parse(localStorage.getItem('record2-r23-monitor')||'[]');}catch{}return {version:'1.0.0.23',events:r22Events.length?r22Events:prior};}
+  window.__record2Monitor23=r22Monitor;
   let v54SelectedPlanBlocks=new Set(),v54PlanMarquee=null,v54GroupDrag=null,v54PlanIgnoreClickUntil=0;
   function v54Ref(ownerId,key,id){return JSON.stringify([ownerId,key,id]);}
   function v54RefFromRow(row){return v54Ref(row.dataset.planOwnerId,row.dataset.planKey,row.dataset.blockId);}
@@ -14641,7 +14662,7 @@ function toggleDoc35Plan(owner,key,block){
   // 捕获阶段能收到表格内文字、卡片和表头的移动事件；拖动超过阈值后平移画布。
   let tablePointerPan=null;
   function tablePanExcluded(target){
-    if(target.closest('.drawing-node'))return true;
+    if(target.closest('.drawing-node,.plan-mini-block,.r23-plan-actions'))return true;
     return !!target.closest('textarea:not([readonly]):not([aria-hidden="true"]),input:not([readonly]),[contenteditable="true"],'+
       '.matrix-col-resizer,.matrix-row-resizer,.plan-col-resizer,.plan-row-resizer,.plan-axis-input,.matrix-corner,.plan-corner,.plan-move-grip,'+
       '.plan-plus,.plan-mini-plus,.plan-block-add,.plan-category-inline-actions,.doc35-icon,'+
@@ -15025,6 +15046,101 @@ function toggleDoc35Plan(owner,key,block){
     if(v54SelectedPlanBlocks.has(ref))v54SelectedPlanBlocks.delete(ref);else v54SelectedPlanBlocks.add(ref);
     v54MarkSelection();
   },true);
+  function r23PlanTarget(x,y){
+    const stack=document.elementsFromPoint(x,y);
+    const top=stack.find(el=>!el.closest('.diy-exact-block-ghost,.v54-count-badge,.plan-group-wire-preview,.r23-plan-actions'));
+    if(!top||top.closest('#doc35Pane:not([hidden]),.outline-panel,.outline-doc-pane,.plan-view-menu,.plan-block-menu'))return null;
+    const host=top.closest('.plan-node');if(!host)return null;
+    const inside=r=>x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;
+    const eligible=row=>row&&row.closest('.plan-node')===host&&!row.closest('[hidden]')&&inside(row.getBoundingClientRect())&&
+      (!row.closest('.plan-mini-drop-cell')||inside(row.closest('.plan-mini-drop-cell').getBoundingClientRect()));
+    for(const el of stack){const row=el.closest('.plan-mini-block[data-block-id]');if(eligible(row))return row;}
+    const rows=[...host.querySelectorAll('.plan-mini-block[data-block-id]')].filter(eligible);
+    return rows.sort((a,b)=>{const p=a.getBoundingClientRect(),q=b.getBoundingClientRect();return p.width*p.height-q.width*q.height;})[0]||null;
+  }
+  function r23TouchPlanStart(e){
+    if(v136PreviewMode||v107SwitchRef||!['touch','pen'].includes(e.pointerType)||!e.isPrimary||e.button!==0||anySurfacePinch||v53SpaceDown||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
+    if(e.target.closest('button,input,textarea,[contenteditable],.drawing-node,.drawing-surface,.drawing-tools,.plan-mini-resizer,.v78-image-stage'))return;
+    const row=e.target.closest('.plan-mini-block[data-block-id]:not(.is-editing):not(.plan-mini-drawing)');if(!row)return;
+    const owner=topicById(row.dataset.planOwnerId),key=row.dataset.planKey,id=row.dataset.blockId;
+    if(owner?.kind!=='plan'||!findPlanBlock(owner,key,id))return;
+    tablePointerPan=null;cancelPlanMiniDrag();e.stopImmediatePropagation();
+    const ref=v54RefFromRow(row),pick=r22PlanPick===row.dataset.planId;
+    if(pick&&!v54SelectedPlanBlocks.has(ref)){
+      if(e.cancelable)e.preventDefault();v54SelectedPlanBlocks.add(ref);v54MarkSelection();r22Log('plan-select','PASS',String(v54SelectedPlanBlocks.size));return;
+    }
+    if(v54SelectedPlanBlocks.has(ref)&&(v54SelectedPlanBlocks.size>1||pick)){
+      if(e.cancelable)e.preventDefault();
+      v54GroupDrag={pointerId:e.pointerId,row,x:e.clientX,y:e.clientY,count:v54SelectedPlanBlocks.size,active:false,target:null,touch:true};
+      v114Capture(row,e.pointerId);
+      window.addEventListener('pointermove',v54DragMove,{capture:true,passive:false});
+      window.addEventListener('pointerup',v54DragEnd,true);window.addEventListener('pointercancel',v54DragCancel,true);
+      r22Log('plan-touch-start','READY','multi');return;
+    }
+    // Do not prevent the initial tap: native click still selects and double tap still edits.
+    startPlanMiniDrag(e,row,owner,key,id);
+    if(planMiniDrag)r22Log('plan-touch-start','READY','single');
+  }
+  document.addEventListener('pointerdown',r23TouchPlanStart,{capture:true,passive:false});
+  function r23PlacePlanPlus(card,bounds,size,gap){
+    const clamp=(x,lo,hi)=>Math.min(Math.max(x,lo),Math.max(lo,hi));
+    const midX=(card.left+card.right-size)/2,midY=(card.top+card.bottom-size)/2;
+    const fit=(x,y)=>({x:clamp(x,bounds.left,bounds.right-size),y:clamp(y,bounds.top,bounds.bottom-size)});
+    const child=fit(card.right+gap+size<=bounds.right?card.right+gap:card.left-gap-size>=bounds.left?card.left-gap-size:card.right+gap,midY);
+    const overlap=(a,b)=>Math.abs(a.x-b.x)<size+3&&Math.abs(a.y-b.y)<size+3;
+    const options=[[midX,card.bottom+gap],[midX,card.top-gap-size],[card.left-gap-size,midY],[child.x,child.y+size+4],[child.x,child.y-size-4],[child.x-size-4,child.y],[child.x+size+4,child.y]];
+    const sibling=options.map(([x,y])=>fit(x,y)).find(p=>!overlap(child,p));
+    return sibling?{child,sibling}:null;
+  }
+  // A body-level fixed portal is not clipped by TD/plan-board or canvas zoom.
+  function r23InstallPlanPlus(){
+    if(v136PreviewMode)return;
+    const portal=document.createElement('div');portal.className='r23-plan-actions';portal.hidden=true;
+    let row=null,hover=null,leaveAt=0;const buttons={};
+    for(const [kind,label] of [['child','添加下级小节点'],['sibling','添加同级小节点']]){
+      const b=document.createElement('button');b.type='button';b.textContent='+';b.title=label;b.setAttribute('aria-label',label);b.dataset.relation=kind;
+      b.addEventListener('pointerdown',e=>{e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();});
+      b.addEventListener('click',e=>{e.stopImmediatePropagation();if(!row?.isConnected)return;
+        const original=row.querySelector(':scope > .plan-mini-plus.'+kind);
+        if(original){r22Log('plan-edge-plus','CLICK',kind);portal.hidden=true;original.click();}
+      });buttons[kind]=b;portal.append(b);
+    }
+    document.body.append(portal);
+    portal.addEventListener('pointerenter',()=>{leaveAt=0;});
+    portal.addEventListener('pointerleave',()=>{leaveAt=Date.now()+280;});
+    document.addEventListener('pointerover',e=>{
+      if(e.pointerType!=='mouse'||e.target.closest('.r23-plan-actions'))return;
+      const next=e.target.closest('.plan-mini-block[data-block-id]:not(.plan-mini-drawing)');
+      if(next){hover=next;leaveAt=0;}else if(hover&&!leaveAt)leaveAt=Date.now()+280;
+    },true);
+    const frame=()=>{
+      setTimeout(()=>requestAnimationFrame(frame),portal.hidden?100:16);
+      if(document.hidden){portal.hidden=true;return;}
+      if(leaveAt&&Date.now()>leaveAt){hover=null;leaveAt=0;}
+      const overlay=document.getElementById('planFocusOverlay');
+      const scope=overlay?.isConnected?overlay:stage;
+      const visible=r=>r?.isConnected&&scope.contains(r)&&!r.closest('[hidden]')&&!r.classList.contains('is-editing')&&!r.classList.contains('plan-mini-drawing')&&r.getClientRects().length;
+      const active=scope.querySelector('.plan-mini-block.is-active[data-block-id]');
+      row=visible(hover)?hover:visible(active)?active:null;
+      if(!row||planMiniDrag||v54GroupDrag||anySurfacePinch||v107SwitchRef||planBlockMenu||planViewMenu||document.querySelector('dialog[open]')||document.activeElement?.matches('.plan-mini-editor')){portal.hidden=true;return;}
+      const card=row.getBoundingClientRect(),viewport=scope.getBoundingClientRect();
+      const vv=window.visualViewport;
+      const bounds={left:Math.max(4,viewport.left,(vv?.offsetLeft||0)+4),top:Math.max(4,viewport.top,(vv?.offsetTop||0)+4),
+        right:Math.min(viewport.right,innerWidth-4,(vv?.offsetLeft||0)+(vv?.width||innerWidth)-4),
+        bottom:Math.min(viewport.bottom,innerHeight-4,(vv?.offsetTop||0)+(vv?.height||innerHeight)-4)};
+      const cell=row.closest('.plan-mini-drop-cell')?.getBoundingClientRect()||viewport;
+      const scroll=row.closest('.plan-scroll')?.getBoundingClientRect()||viewport;
+      if(Math.min(card.right,scroll.right)<=Math.max(card.left,scroll.left)||Math.min(card.bottom,scroll.bottom)<=Math.max(card.top,scroll.top)){portal.hidden=true;return;}
+      if(Math.min(card.right,bounds.right,cell.right)<=Math.max(card.left,bounds.left,cell.left)||Math.min(card.bottom,bounds.bottom,cell.bottom)<=Math.max(card.top,bounds.top,cell.top)){portal.hidden=true;return;}
+      const size=matchMedia('(any-pointer: coarse)').matches?44:30;
+      if(bounds.right-bounds.left<size||bounds.bottom-bounds.top<size){portal.hidden=true;return;}
+      const positions=r23PlacePlanPlus(card,bounds,size,10);if(!positions){portal.hidden=true;return;}
+      for(const kind of ['child','sibling']){const b=buttons[kind],pos=positions[kind];b.style.left=pos.x+'px';b.style.top=pos.y+'px';b.style.width=b.style.height=size+'px';}
+      portal.hidden=false;
+    };
+    requestAnimationFrame(frame);
+  }
+  r23InstallPlanPlus();
   function v54DragMove(e){
     const d=v54GroupDrag;if(!d||e.pointerId!==d.pointerId)return;
     if(e.cancelable)e.preventDefault();e.stopPropagation();
@@ -15041,15 +15157,16 @@ function toggleDoc35Plan(owner,key,block){
     d.target?.classList.remove('v54-group-drop-target','v62-branch-drop-target','v62-fold-drop-target');d.target=null;
     clearPlanGroupWire();
     const under=document.elementFromPoint(e.clientX,e.clientY);
-    const outsideTarget=planBranchRightEdgeTarget(e.clientX,e.clientY,new Set(v54GroupRoots().flatMap(entry=>[...v54PlanDescendants(planBlockList(entry.owner,entry.key),entry.block.id)])));
-    const candidate=outsideTarget||under?.closest('.plan-mini-block[data-block-id]:not([hidden])');
+    const direct=d.touch?r23PlanTarget(e.clientX,e.clientY):null;
+    const outsideTarget=!direct&&planBranchRightEdgeTarget(e.clientX,e.clientY,new Set(v54GroupRoots().flatMap(entry=>[...v54PlanDescendants(planBlockList(entry.owner,entry.key),entry.block.id)])));
+    const candidate=direct||outsideTarget||(!d.touch&&under?.closest('.plan-mini-block[data-block-id]:not([hidden])'));
     if(candidate&&!v54SelectedPlanBlocks.has(v54RefFromRow(candidate))){
       // 不允许将一组父节点拖到自己的任何一个下级。
       const targetId=candidate.dataset.blockId;
       const moving=new Set();
       for(const entry of v54GroupRoots())for(const id of v54PlanDescendants(planBlockList(entry.owner,entry.key),entry.block.id))moving.add(id);
       if(!moving.has(targetId)){const r=candidate.getBoundingClientRect();
-        d.target=candidate;d.targetLayout=outsideTarget===candidate||e.clientX>=r.left+r.width*.7?'branch':'fold';
+        d.target=candidate;d.targetLayout=outsideTarget===candidate||(!d.touch&&e.clientX>=r.left+r.width*.7)?'branch':'fold';
         candidate.classList.add(d.targetLayout==='branch'?'v62-branch-drop-target':'v62-fold-drop-target');
         drawPlanGroupWire(candidate,d.ghost,e.clientX,e.clientY);}
     }
@@ -15073,7 +15190,7 @@ function toggleDoc35Plan(owner,key,block){
   function v54DragEnd(e){if(v54GroupDrag?.active)v54DragMove(e);v54FinishDrag(e,true);settleRemoteAfterDrag();}
   function v54DragCancel(e){v54FinishDrag(e,false);}
   stage.addEventListener('pointerdown',e=>{
-    if(!['mouse','touch','pen'].includes(e.pointerType)||!e.isPrimary||e.button!==0||v53SpaceDown||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||(e.pointerType==='mouse'&&!v54SelectedPlanBlocks.size))return;
+    if(e.pointerType!=='mouse'||!e.isPrimary||e.button!==0||v53SpaceDown||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||(e.pointerType==='mouse'&&!v54SelectedPlanBlocks.size))return;
     if(e.target.closest('button,input,textarea,[contenteditable],.drawing-surface,.drawing-tools,.plan-mini-resizer'))return;
     const row=e.target.closest('.plan-mini-block[data-block-id]');if(!row)return;
     if(e.pointerType!=='mouse'&&r22PlanPick===row.dataset.planId&&!row.classList.contains('v54-selected')){
@@ -15122,7 +15239,10 @@ function toggleDoc35Plan(owner,key,block){
   // Capture observes releases even if another listener stops bubbling. Defer the
   // fallback until the normal drop handler has had its chance to commit.
   function v114CheckRelease(e){
-    const pending=v114BlockGestures().filter(d=>e.type==='mouseup'||d.pointerId===e.pointerId);
+    const pending=v114BlockGestures().filter(d=>{
+      if(e.type==='lostpointercapture'&&d.touch&&d.row&&(e.target!==d.row||d.row.hasPointerCapture?.(d.pointerId)))return false;
+      return e.type==='mouseup'||d.pointerId===e.pointerId;
+    });
     if(pending.length)setTimeout(()=>{v114CancelBlockGestures(pending);settleRemoteAfterDrag();},0);
     else v114SweepPreviews();
   }
@@ -16071,7 +16191,7 @@ function toggleDoc35Plan(owner,key,block){
   },true);
   document.addEventListener('pointerdown',e=>{if(v121Context&&!v121Context.contains(e.target))v121CloseContext();},true);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){v121Close();v121CloseContext();}else if(v121Dialog&&!e.target.closest('input,textarea,[contenteditable]'))e.stopImmediatePropagation();},true);
-  $('r22MonitorMenu').addEventListener('click',()=>{const a=document.createElement('a');const u=URL.createObjectURL(new Blob([JSON.stringify(r22Monitor(),null,2)],{type:'application/json'}));a.href=u;a.download='Record2-1.0.0.22-Runtime.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);});
+  $('r22MonitorMenu').addEventListener('click',()=>{const a=document.createElement('a');const u=URL.createObjectURL(new Blob([JSON.stringify(r22Monitor(),null,2)],{type:'application/json'}));a.href=u;a.download='Record2-1.0.0.23-Runtime.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);});
   $('archiveMenuItem').addEventListener('click',e=>{e.stopPropagation();v121Open();});
   $('contextArchiveNode').addEventListener('click',e=>{e.stopPropagation();const pick=r22ArchivePick();hideDeleteContext();v121Choose(pick);});
 
@@ -16311,7 +16431,7 @@ function crossBranchSameShape(a,b){return a.length===b.length&&a.every((x,i)=>x.
  return await read('*');
 }
 
-  function crossNoteReport21(){return JSON.stringify({version:'1.0.0.22',project:'xzrlqxrfkccswybiowhc',connected:!!crossNoteReady()&&!!crossNoteLastCheck&&!crossNoteError,rows:crossNoteRows.size,linked:[...crossNoteRows.values()].filter(r=>r.chat_user_id).length,unbound:[...crossNoteRows.values()].filter(r=>!r.chat_user_id).length,realtime:crossRealtime,...crossStats,graphMetaRequests:crossGraphMeta,graphFullRequests:crossGraphFull,graphEstimatedBytes:crossGraphBytes,egress:window.__flowMeter84?.report(),nodes:new Set([...crossNoteRows.values()].map(r=>crossNoteCanonical(r.node_ref))).size,conflicts:crossNoteConflicts.size,lastError:crossNoteError,lastCheck:crossNoteLastCheck},null,2);}
+  function crossNoteReport21(){return JSON.stringify({version:'1.0.0.23',project:'xzrlqxrfkccswybiowhc',connected:!!crossNoteReady()&&!!crossNoteLastCheck&&!crossNoteError,rows:crossNoteRows.size,linked:[...crossNoteRows.values()].filter(r=>r.chat_user_id).length,unbound:[...crossNoteRows.values()].filter(r=>!r.chat_user_id).length,realtime:crossRealtime,...crossStats,graphMetaRequests:crossGraphMeta,graphFullRequests:crossGraphFull,graphEstimatedBytes:crossGraphBytes,egress:window.__flowMeter84?.report(),nodes:new Set([...crossNoteRows.values()].map(r=>crossNoteCanonical(r.node_ref))).size,conflicts:crossNoteConflicts.size,lastError:crossNoteError,lastCheck:crossNoteLastCheck},null,2);}
   let crossNoteLastCheck='';
   function crossNoteKick(delay=100){clearTimeout(crossNoteTimer);crossNoteTimer=setTimeout(()=>void crossNoteTick(),delay);}
   function crossNoteWatch(){

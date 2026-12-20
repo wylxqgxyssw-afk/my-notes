@@ -1,6 +1,6 @@
 /* DIY记录 V155 — same-scope PWA cache, no cloud API caching. */
 'use strict';
-const VERSION = '1.0.185';
+const VERSION = '1.0.186';
 const PREFIX = 'diyrecord2-pwa-shell-';
 const CACHE = PREFIX + VERSION;
 const scope = new URL(self.registration.scope);
