@@ -2,7 +2,7 @@
   "projectRef": "xzrlqxrfkccswybiowhc",
   "branch": "main",
   "desktopRevision": 18,
-  "androidRevision": 15,
+  "androidRevision": 24,
   "desktop": {
     "Main.cs": "ecd5c7b313978694c4f232616dad5f25aaa24522",
     "agent.js": "054a41b978cd481a9be18e832a9c05f34bed58b6",
@@ -13,10 +13,10 @@
     "update-hidden.vbs": "05845dbd74d2668892ba037e748f52bf830c59c2"
   },
   "android": {
-    "AndroidManifest.xml": "b7c07229d28d86cd0eddc901c1bb06330e3dafef",
+    "AndroidManifest.xml": "e43020845f8fbfd890958a989bfbd2621a39108c",
     "MainActivity.java": "d176152c72974b1d265ea2b0047a42d1e86092b9",
-    "NativeUpdates.java": "de383411a2bb80c402510a3b266733031abc7474",
-    "ReleaseStore.java": "1fb063b632a0a667e8c4b5aa095b53d0dd3497d3",
+    "NativeUpdates.java": "4316490a24558f3d14c36de49f3a3f34677f20c0",
+    "ReleaseStore.java": "a56200c9b5feaa6ce39f45b0b28a4a0b000a3152",
     "UpdateProvider.java": "0bc6d8960f036e7101705e02343351b31933346c"
   }
 }
