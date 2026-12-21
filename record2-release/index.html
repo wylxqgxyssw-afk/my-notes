@@ -1056,7 +1056,7 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="application-name" content="有点空・录">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.187">
+<meta name="app-build" content="1.0.188">
 <style>/* DIY_DUAL_MANUAL_UPDATE_V1 */
 #appUpdateBanner:not([hidden]){top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(420px,calc(100vw - 32px))!important;box-sizing:border-box!important;z-index:2147483000!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:10px!important;padding:18px!important;color:var(--text,#20242b)!important;background:var(--panel,#fff)!important;border:1px solid #8392a455!important;box-shadow:0 16px 48px #0005!important;border-radius:14px!important;}
 #appUpdateBanner .app-update-copy{flex:0 0 100%!important;font-size:13px!important;}
@@ -9100,7 +9100,7 @@ function toggleDoc35Plan(owner,key,block){
     if(r22Events.length>100)r22Events.shift();
     try{localStorage.setItem('record2-r24-monitor',JSON.stringify(r22Events));}catch{}
   }
-  function r22Monitor(){let prior=[];try{prior=JSON.parse(localStorage.getItem('record2-r24-monitor')||'[]');}catch{}return {version:'1.0.0.24',events:r22Events.length?r22Events:prior};}
+  function r22Monitor(){let prior=[];try{prior=JSON.parse(localStorage.getItem('record2-r24-monitor')||'[]');}catch{}return {version:'1.0.0.25',events:r22Events.length?r22Events:prior};}
   window.__record2Monitor24=r22Monitor;
   let v54SelectedPlanBlocks=new Set(),v54PlanMarquee=null,v54GroupDrag=null,v54PlanIgnoreClickUntil=0;
   function v54Ref(ownerId,key,id){return JSON.stringify([ownerId,key,id]);}
@@ -16198,7 +16198,7 @@ function toggleDoc35Plan(owner,key,block){
   },true);
   document.addEventListener('pointerdown',e=>{if(v121Context&&!v121Context.contains(e.target))v121CloseContext();},true);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){v121Close();v121CloseContext();}else if(v121Dialog&&!e.target.closest('input,textarea,[contenteditable]'))e.stopImmediatePropagation();},true);
-  $('r22MonitorMenu').addEventListener('click',()=>{const a=document.createElement('a');const u=URL.createObjectURL(new Blob([JSON.stringify(r22Monitor(),null,2)],{type:'application/json'}));a.href=u;a.download='Record2-1.0.0.24-Runtime.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);});
+  $('r22MonitorMenu').addEventListener('click',()=>{const a=document.createElement('a');const u=URL.createObjectURL(new Blob([JSON.stringify(r22Monitor(),null,2)],{type:'application/json'}));a.href=u;a.download='Record2-1.0.0.25-Runtime.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);});
   $('archiveMenuItem').addEventListener('click',e=>{e.stopPropagation();v121Open();});
   $('contextArchiveNode').addEventListener('click',e=>{e.stopPropagation();const pick=r22ArchivePick();hideDeleteContext();v121Choose(pick);});
 
@@ -16365,6 +16365,21 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
   const crossNoteRef=(kind,id)=>kind+':'+String(id);
   const crossNoteCanonical=ref=>ref.replace(/^(topic|plan)-(?:text|branch):/,'$1:');
   const crossNoteBranchRow=row=>/^topic-branch:/.test(row?.node_ref||'');
+// Cross-role shared references: one record row, multiple independent target tuples.
+const roleTargets=r=>{
+  const seen=new Set(),out=[];
+  for(const t of [{chat_user_id:r.chat_user_id,conversation_id:r.conversation_id,agent_id:r.agent_id},...(Array.isArray(r.extra_role_targets)?r.extra_role_targets:[])]){
+    if(!t||!t.chat_user_id||!t.conversation_id||!t.agent_id)continue;
+    const v={chat_user_id:String(t.chat_user_id),conversation_id:String(t.conversation_id),agent_id:String(t.agent_id)},k=JSON.stringify(v);
+    if(!seen.has(k)){seen.add(k);out.push(v);}
+  }return out;
+};
+const targetFor=s=>({chat_user_id:String(s.uid),conversation_id:String(s.conv),agent_id:String(s.agent)});
+const targetMatch=(t,s,id=s.agent)=>t.chat_user_id===String(s.uid)&&t.conversation_id===String(s.conv)&&t.agent_id===String(id);
+const addTarget=(r,s)=>{const ts=roleTargets(r);if(!ts.some(t=>targetMatch(t,s)))ts.push(targetFor(s));return targetPatch(ts);};
+const removeTarget=(r,s)=>targetPatch(roleTargets(r).filter(t=>!targetMatch(t,s)));
+const targetPatch=ts=>({... (ts[0]||{chat_user_id:null,conversation_id:null,agent_id:null}),extra_role_targets:ts.slice(1)});
+
   const crossNoteMode=row=>crossNoteBranchRow(row)?'下级分支正文':crossNoteTextRow(row)?'节点文字':'附注正文';
   function crossBranchDecode(body){
   const result=[];
@@ -16432,13 +16447,13 @@ function crossBranchSameShape(a,b){return a.length===b.length&&a.every((x,i)=>x.
   function crossNoteCache(uid,rows){if(crossNoteOwner!==uid){crossNoteConflicts.clear();crossNoteOwner=uid;}crossNoteRows.clear();for(const row of rows||[]){const ref=row.node_ref;if(!crossNoteRows.has(ref))crossNoteRows.set(ref,row);else {crossNoteConflicts.add(ref);crossNoteError='同一节点存在重复关联，请先处理。';}}}
   async function readRevisionRows(client,table,valid,cache,metrics){
  const read=async(fields)=>{const all=[];for(let offset=0;;offset+=200){const r=await client.from(table).select(fields).order('id').range(offset,offset+199);if(r.error)throw r.error;if(!valid())throw Error('账号已切换');const page=r.data||[];metrics[fields==='*'?'fullRequests':'metaRequests']++;metrics.estimatedBytes+=new TextEncoder().encode(JSON.stringify(page)).length;all.push(...page);if(page.length<200)break;}return all;};
- const fp=rs=>JSON.stringify(rs.map(r=>[r.id,r.revision,r.chat_user_id,r.conversation_id,r.agent_id]));
- const meta=await read('id,revision,chat_user_id,conversation_id,agent_id');
+ const fp=rs=>JSON.stringify(rs.map(r=>[r.id,r.revision,r.chat_user_id,r.conversation_id,r.agent_id,r.extra_role_targets]));
+ const meta=await read('id,revision,chat_user_id,conversation_id,agent_id,extra_role_targets');
  if(cache&&fp(meta)===fp(cache))return cache;
  return await read('*');
 }
 
-  function crossNoteReport21(){return JSON.stringify({version:'1.0.0.24',project:'xzrlqxrfkccswybiowhc',connected:!!crossNoteReady()&&!!crossNoteLastCheck&&!crossNoteError,rows:crossNoteRows.size,linked:[...crossNoteRows.values()].filter(r=>r.chat_user_id).length,unbound:[...crossNoteRows.values()].filter(r=>!r.chat_user_id).length,realtime:crossRealtime,...crossStats,graphMetaRequests:crossGraphMeta,graphFullRequests:crossGraphFull,graphEstimatedBytes:crossGraphBytes,egress:window.__flowMeter84?.report(),nodes:new Set([...crossNoteRows.values()].map(r=>crossNoteCanonical(r.node_ref))).size,conflicts:crossNoteConflicts.size,lastError:crossNoteError,lastCheck:crossNoteLastCheck},null,2);}
+  function crossNoteReport21(){return JSON.stringify({version:'1.0.0.25',project:'xzrlqxrfkccswybiowhc',connected:!!crossNoteReady()&&!!crossNoteLastCheck&&!crossNoteError,rows:crossNoteRows.size,linked:[...crossNoteRows.values()].filter(r=>roleTargets(r).length).length,unbound:[...crossNoteRows.values()].filter(r=>!roleTargets(r).length).length,targetCount:[...crossNoteRows.values()].reduce((n,r)=>n+roleTargets(r).length,0),sharedRows:[...crossNoteRows.values()].filter(r=>roleTargets(r).length>1).length,realtime:crossRealtime,...crossStats,graphMetaRequests:crossGraphMeta,graphFullRequests:crossGraphFull,graphEstimatedBytes:crossGraphBytes,egress:window.__flowMeter84?.report(),nodes:new Set([...crossNoteRows.values()].map(r=>crossNoteCanonical(r.node_ref))).size,conflicts:crossNoteConflicts.size,lastError:crossNoteError,lastCheck:crossNoteLastCheck},null,2);}
   let crossNoteLastCheck='';
   function crossNoteKick(delay=100){clearTimeout(crossNoteTimer);crossNoteTimer=setTimeout(()=>void crossNoteTick(),delay);}
   function crossNoteWatch(){
@@ -16473,7 +16488,7 @@ function crossBranchSameShape(a,b){return a.length===b.length&&a.every((x,i)=>x.
   function crossNoteChoose(hit,kind,existing){return new Promise(resolve=>{
     const d=document.createElement('dialog');d.style.cssText='width:min(92vw,460px);max-height:85vh;overflow:auto;color:#233044;background:#fff;border:1px solid #cbd5df;border-radius:14px;padding:18px';
     const h=document.createElement('h3');h.textContent='关联 V4 · 选择实际同步内容';d.append(h);
-    const desc=document.createElement('p');desc.textContent='每种正文独立关联，可同时保留。已关联：'+(Array.isArray(existing)?existing.map(crossNoteMode).join('、')||'无':existing?crossNoteMode(existing):'无')+'。选择已有类型只刷新该类型。';d.append(desc);
+    const desc=document.createElement('p');desc.textContent='每种正文独立关联，可同时保留。已关联：'+(Array.isArray(existing)?existing.map(r=>crossNoteMode(r)+'（'+roleTargets(r).length+' 个角色）').join('、')||'无':existing?crossNoteMode(existing):'无')+'。选择已有类型只刷新该类型。';d.append(desc);
     const options=[['text','节点本身文字',String(hit.n.text||'')]];
     if(kind==='topic'&&crossNoteBranchItems(hit).length)options.unshift(['branch','下级分支正文（不含父节点标题）',crossBranchEncode(crossNoteBranchItems(hit))]);
     if(hit.n.textMode||String(hit.n.docHTML||'').trim()||Array.isArray(existing)&&existing.some(r=>!crossNoteTextRow(r)&&!crossNoteBranchRow(r)))options.push(['body','右侧补充正文（附注）',crossNotePlain(hit.n)]);
@@ -16484,7 +16499,7 @@ function crossBranchSameShape(a,b){return a.length===b.length&&a.every((x,i)=>x.
   function crossNotePickRow(rows,action){return new Promise(resolve=>{
     if(rows.length===1){resolve(rows[0]);return;}
     const d=document.createElement('dialog');d.style.cssText='width:min(90vw,460px);padding:16px';const title=document.createElement('h3');title.textContent=action==='remove'?'选择要解除的关联':'选择要核对的关联';d.append(title);
-    let selected=null;for(const row of rows){const b=document.createElement('button');b.type='button';b.style.cssText='display:block;margin:8px 0;padding:8px';b.textContent=crossNoteMode(row)+' · '+String(row.body||'').length+' 字';b.onclick=()=>{selected=row;d.close();};d.append(b);}
+    let selected=null;for(const row of rows){const b=document.createElement('button');b.type='button';b.style.cssText='display:block;margin:8px 0;padding:8px';b.textContent=crossNoteMode(row)+' · '+String(row.body||'').length+' 字 · '+roleTargets(row).length+' 个角色';b.onclick=()=>{selected=row;d.close();};d.append(b);}
     const cancel=document.createElement('button');cancel.textContent='取消';cancel.onclick=()=>d.close();d.append(cancel);d.addEventListener('close',()=>{d.remove();resolve(selected);},{once:true});document.body.append(d);d.showModal();
   });}
   async function crossNoteOpen(kind,id,action='open'){
@@ -16504,15 +16519,15 @@ function crossBranchSameShape(a,b){return a.length===b.length&&a.every((x,i)=>x.
         let next;
         if(row){const base=crossNoteBase(uid,row.id);if(row.body!==draft.body&&(!base||base.body!==row.body)&&!confirm('此关联云端内容已变化，确定用记录端正文更新此条？'))return;check();next=await crossNoteWrite(client,row,{body:draft.body,node_title:draft.node_title});}
         else {const res=await client.from(crossNoteTable).insert(draft).select().single();if(res.error)throw Error('创建独立关联失败 ['+(res.error.code||'API')+'] '+res.error.message);next=res.data;}
-        check();crossNoteRows.set(next.node_ref,next);crossNoteSetBase(uid,next);crossNoteConflicts.delete(next.node_ref);notify('已'+(row?'刷新':'添加')+' '+crossNoteMode(next)+' · 当前节点 '+crossNoteList(ref).length+' 条关联 · 共 '+crossNoteRows.size+' 条');return;
+        check();crossNoteRows.set(next.node_ref,next);crossNoteSetBase(uid,next);crossNoteConflicts.delete(next.node_ref);notify('已'+(row?'刷新':'添加')+' '+crossNoteMode(next)+' · 当前节点 '+crossNoteList(ref).length+' 条关联 · 共 '+crossNoteRows.size+' 条 · 本正文 '+roleTargets(next).length+' 个角色');return;
       }
       if(!rows.length){notify('当前节点没有关联');return;}const row=await crossNotePickRow(rows,action);if(!row)return;check();
-      if(action==='remove'){if(!confirm('仅解除「'+crossNoteMode(row)+'」关联？原文及其他关联保留。'))return;check();const d=await client.from(crossNoteTable).delete().eq('id',row.id).eq('revision',row.revision).select('id').maybeSingle();if(d.error)throw d.error;if(!d.data)throw Error('关联已变化，请重新操作');check();crossNoteRows.delete(row.node_ref);crossNoteConflicts.delete(row.node_ref);notify('已解除此条关联，其他关联保留');return;}
+      if(action==='remove'){if(!confirm('取消发布「'+crossNoteMode(row)+'」？这会解除此正文的全部 '+roleTargets(row).length+' 个角色引用，记录原文及其他类型正文保留。若只解除一个角色，请在该角色设置中操作。'))return;check();const d=await client.from(crossNoteTable).delete().eq('id',row.id).eq('revision',row.revision).select('id').maybeSingle();if(d.error)throw d.error;if(!d.data)throw Error('关联已变化，请重新操作');check();crossNoteRows.delete(row.node_ref);crossNoteConflicts.delete(row.node_ref);notify('已解除此条关联，其他关联保留');return;}
       if(action!=='resolve')return;
       const local=crossNoteRead(hit,row);if(local===row.body){crossNoteSetBase(uid,row);crossNoteConflicts.delete(row.node_ref);notify('两端内容已经一致');return;}
       if(confirm('确定采用云端内容覆盖此条关联文字？取消 = 选择是否上传本机文字。')){
         const latest=check();if(crossNoteRead(latest,row)!==local||crossNoteEditing())throw Error('节点正在编辑，请结束编辑后重试');if(crossNoteApply(latest,row)){scheduleSave('跨软件关联 · 采用云端内容');render();}crossNoteSetBase(uid,row);
-      }else if(confirm('确定将本机关联文字覆盖此条角色指令？')){
+      }else if(confirm('确定更新共享正文？所有引用此正文的角色指令均会同步。')){
         const latest=check();if(crossNoteRead(latest,row)!==local||crossNoteEditing())throw Error('节点正在编辑，请结束编辑后重试');crossNoteValidate(row,local);const next=await crossNoteWrite(client,row,{body:local});check();crossNoteRows.set(row.node_ref,next);crossNoteSetBase(uid,next);
       }else return;
       crossNoteConflicts.delete(row.node_ref);notify('此条关联内容已同步');
