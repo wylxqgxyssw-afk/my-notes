@@ -9142,7 +9142,7 @@ function toggleDoc35Plan(owner,key,block){
     if(r22Events.length>100)r22Events.shift();
     try{localStorage.setItem('record2-r24-monitor',JSON.stringify(r22Events));}catch{}
   }
-  function r22Monitor(){let prior=[];try{prior=JSON.parse(localStorage.getItem('record2-r24-monitor')||'[]');}catch{}return {version:'1.0.0.26-R2',events:r22Events.length?r22Events:prior};}
+  function r22Monitor(){let prior=[];try{prior=JSON.parse(localStorage.getItem('record2-r24-monitor')||'[]');}catch{}return {version:'1.0.0.27',events:r22Events.length?r22Events:prior};}
   window.__record2Monitor24=r22Monitor;
   let v54SelectedPlanBlocks=new Set(),v54PlanMarquee=null,v54GroupDrag=null,v54PlanIgnoreClickUntil=0;
   function v54Ref(ownerId,key,id){return JSON.stringify([ownerId,key,id]);}
@@ -16318,7 +16318,7 @@ function toggleDoc35Plan(owner,key,block){
   },true);
   document.addEventListener('pointerdown',e=>{if(v121Context&&!v121Context.contains(e.target))v121CloseContext();},true);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){v121Close();v121CloseContext();}else if(v121Dialog&&!e.target.closest('input,textarea,[contenteditable]'))e.stopImmediatePropagation();},true);
-  $('r22MonitorMenu').addEventListener('click',()=>{const a=document.createElement('a');const u=URL.createObjectURL(new Blob([JSON.stringify(r22Monitor(),null,2)],{type:'application/json'}));a.href=u;a.download='Record2-1.0.0.26-R2-Runtime.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);});
+  $('r22MonitorMenu').addEventListener('click',()=>{const a=document.createElement('a');const u=URL.createObjectURL(new Blob([JSON.stringify(r22Monitor(),null,2)],{type:'application/json'}));a.href=u;a.download='Record2-1.0.0.27-Runtime.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);});
   $('archiveMenuItem').addEventListener('click',e=>{e.stopPropagation();v121Open();});
   $('contextArchiveNode').addEventListener('click',e=>{e.stopPropagation();const pick=r22ArchivePick();hideDeleteContext();v121Choose(pick);});
 
@@ -16573,7 +16573,7 @@ function crossBranchSameShape(a,b){return a.length===b.length&&a.every((x,i)=>x.
  return await read('*');
 }
 
-  function crossNoteReport21(){return JSON.stringify({version:'1.0.0.26-R2',project:'xzrlqxrfkccswybiowhc',connected:!!crossNoteReady()&&!!crossNoteLastCheck&&!crossNoteError,rows:crossNoteRows.size,linked:[...crossNoteRows.values()].filter(r=>roleTargets(r).length).length,unbound:[...crossNoteRows.values()].filter(r=>!roleTargets(r).length).length,targetCount:[...crossNoteRows.values()].reduce((n,r)=>n+roleTargets(r).length,0),sharedRows:[...crossNoteRows.values()].filter(r=>roleTargets(r).length>1).length,realtime:crossRealtime,...crossStats,graphMetaRequests:crossGraphMeta,graphFullRequests:crossGraphFull,graphEstimatedBytes:crossGraphBytes,egress:window.__flowMeter84?.report(),nodes:new Set([...crossNoteRows.values()].map(r=>crossNoteCanonical(r.node_ref))).size,conflicts:crossNoteConflicts.size,lastError:crossNoteError,lastCheck:crossNoteLastCheck},null,2);}
+  function crossNoteReport21(){return JSON.stringify({version:'1.0.0.27',project:'xzrlqxrfkccswybiowhc',connected:!!crossNoteReady()&&!!crossNoteLastCheck&&!crossNoteError,rows:crossNoteRows.size,linked:[...crossNoteRows.values()].filter(r=>roleTargets(r).length).length,unbound:[...crossNoteRows.values()].filter(r=>!roleTargets(r).length).length,targetCount:[...crossNoteRows.values()].reduce((n,r)=>n+roleTargets(r).length,0),sharedRows:[...crossNoteRows.values()].filter(r=>roleTargets(r).length>1).length,realtime:crossRealtime,...crossStats,graphMetaRequests:crossGraphMeta,graphFullRequests:crossGraphFull,graphEstimatedBytes:crossGraphBytes,egress:window.__flowMeter84?.report(),nodes:new Set([...crossNoteRows.values()].map(r=>crossNoteCanonical(r.node_ref))).size,conflicts:crossNoteConflicts.size,lastError:crossNoteError,lastCheck:crossNoteLastCheck},null,2);}
   let crossNoteLastCheck='';
   function crossNoteKick(delay=100){clearTimeout(crossNoteTimer);crossNoteTimer=setTimeout(()=>void crossNoteTick(),delay);}
   function crossNoteWatch(){
@@ -16999,7 +16999,6 @@ if(data.v56RecoveredPlanGroups){
   const BUILD = document.querySelector('meta[name="app-build"]')?.content || '1.0.71';
   const displayBuild = value => {
     const v=String(value||'');
-    if(v==='1.0.190')return '1.0.0.26-R2';
     if(v==='1.0.164')return '1.0.0.0';
     const m=/^1\.0\.(\d+)$/.exec(v);
     if(m&&Number(m[1])>=165)return '1.0.0.'+(Number(m[1])-163);
