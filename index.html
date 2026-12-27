@@ -1056,7 +1056,7 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="application-name" content="有点空・录">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.188">
+<meta name="app-build" content="1.0.189">
 <style>/* DIY_DUAL_MANUAL_UPDATE_V1 */
 #appUpdateBanner:not([hidden]){top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(420px,calc(100vw - 32px))!important;box-sizing:border-box!important;z-index:2147483000!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:10px!important;padding:18px!important;color:var(--text,#20242b)!important;background:var(--panel,#fff)!important;border:1px solid #8392a455!important;box-shadow:0 16px 48px #0005!important;border-radius:14px!important;}
 #appUpdateBanner .app-update-copy{flex:0 0 100%!important;font-size:13px!important;}
@@ -2543,6 +2543,11 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
   background:var(--matrix-bg,#35373b);color:#299bfa;font:600 23px/1 system-ui;box-shadow:0 1px 4px #0004;cursor:pointer;}
 .r23-plan-actions button[data-relation="sibling"]{border-color:#86a4ba;color:var(--app-ink,#ddd);}
 </style>
+<style id="record26-touch">
+.topic:not(.editing),.topic:not(.editing)>.topic-text,.plan-mini-block:not(.is-editing):not(.plan-mini-drawing),.plan-mini-block:not(.is-editing):not(.plan-mini-drawing)>.plan-mini-text,.quadrant-item:not(:has(input)),.plan-move-grip{touch-action:none!important;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.v26-hold-ready{outline:2px solid #20b9ff;outline-offset:2px}
+
+</style>
 </head>
 <body>
 <div class="app">
@@ -2677,6 +2682,10 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
           <svg viewBox="0 0 132 68" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M57 34H35Q28 34 28 20M57 34H35Q28 34 28 50M75 34H96Q104 34 104 20M75 34H96Q104 34 104 50"/></g><g fill="currentColor"><rect x="51" y="23" width="30" height="22" rx="7"/><rect x="4" y="9" width="25" height="18" rx="5"/><rect x="4" y="43" width="25" height="18" rx="5"/><rect x="103" y="9" width="25" height="18" rx="5"/><rect x="103" y="43" width="25" height="18" rx="5"/></g></svg>
           <span>发散式</span><small>围绕中心双向展开</small>
         </button>
+        <button type="button" class="map-style-choice" data-map-layout="bilateral" aria-pressed="false">
+          <svg viewBox="0 0 132 68" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M52 34H38V14H30M38 34V54H30M80 34H94V14H102M94 34V54H102"/></g><g fill="currentColor"><rect x="52" y="25" width="28" height="18" rx="4"/><rect x="4" y="5" width="26" height="18" rx="4"/><rect x="4" y="45" width="26" height="18" rx="4"/><rect x="102" y="5" width="26" height="18" rx="4"/><rect x="102" y="45" width="26" height="18" rx="4"/></g></svg>
+          <span>左右逻辑式</span><small>固定分支左右 · 层级括弧</small>
+        </button>
       </div>
       <label class="map-free-switch" for="mapFreeMode">
         <span class="map-free-label"><strong>自由模式</strong><small>拖动一个节点会带动整条下级分支；左右换边仍然保持整齐的层级括弧。</small></span>
@@ -2740,6 +2749,7 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
 <div class="toast" id="toast" role="status" hidden></div>
 <div class="delete-context" id="deleteContext" role="menu" aria-label="选中项目操作" hidden>
   <button type="button" id="v146Structure" role="menuitem">结构类型 ›</button>
+  <button type="button" id="v26SideToggle" role="menuitem" hidden>左右布局 · 换边</button>
   <button type="button" id="v145InsertLink" role="menuitem">关联 ›</button>
   <button type="button" id="contextArchiveNode" role="menuitem">移动到文件夹…</button>
   <button type="button" id="contextCopyNode" role="menuitem">复制节点</button>
@@ -3527,6 +3537,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       if(n.viewMode==='outline'&&n.kind!=='matrix'&&n.kind!=='plan'&&!legacyQuadrant)node.viewMode='outline';
       if(n.inlineFolded===true)node.inlineFolded=true;
       if(n.foldSide===-1)node.foldSide=-1;
+      if(n.v26Side===1||n.v26Side===-1)node.v26Side=n.v26Side;
+      if(n.id===ROOT_ID&&Array.isArray(n.v26SyncEdges))node.v26SyncEdges=v26CleanEdges(n.v26SyncEdges);
       if(['right','down','downright'].includes(n.v146Layout))node.v146Layout=n.v146Layout;
       // v24：位置与路线属于各节点，不依赖数组顺序；保留在本地、导出和 Supabase JSON 中。
       const fx=n.freeX,fy=n.freeY;
@@ -3558,7 +3570,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       // V100：只记录跟随系统/手动模式，不储存系统当前明暗，否则另一端无法按自己的系统自动适配。
       if(n.id===ROOT_ID && (n.appearanceMode==='system'||n.appearanceMode==='manual'))node.appearanceMode=n.appearanceMode;
       if(n.id===ROOT_ID){
-        node.mapLayout=n.mapLayout==='radial'?'radial':'logic';
+        node.mapLayout=['logic','radial','bilateral'].includes(n.mapLayout)?n.mapLayout:'logic';
         const density=Number(n.mapDensity);
         node.mapDensity=Number.isFinite(density)?Math.min(100,Math.max(0,Math.round(density))):50;
       }
@@ -3796,6 +3808,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   // 而不是每按一个字母记录一次，以免输入过程中产生大量无意义版本。
   function scheduleSave(label='修改主题') {
     if(v136PreviewMode)return;
+    v26AssignSides();
+    if(!suppressUndoCapture)v26SyncBeforeSave(data.topics,lastCommittedTopics);
     v124ReconcileMonthViews(data.topics);
     if(!suppressUndoCapture){
       const latest=cloneTopics();
@@ -5484,7 +5498,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       const height=Math.round(Math.max(420,Math.min(2200,Number(t.boxMinHeight)||620)));
       return {width,height};
     }
-    const compact=currentMapLayout()==='logic';
+    const compact=currentMapLayout()!=='radial';
     const text=String(t.text||'新主题');
     const canvas=getSize.canvas||(getSize.canvas=document.createElement('canvas'));
     const ctx=canvas.getContext('2d');
@@ -5492,7 +5506,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     const lines=text.split('\n');
     const measuredWidth=Math.max(0,...lines.slice(0,400).map(line=>ctx.measureText(line.slice(0,240)).width));
     const paddingX=compact?9:15;
-    const naturalWidth=Math.ceil(Math.max(compact?64:108,Math.min(compact?430:460,measuredWidth+paddingX*2+4+(t.textMode?27:0))));
+    const linkWidth=(v145Other({kind:'topic',id:t.id}).length?22:0)+(v26Edges().some(e=>e.includes(t.id))?22:0);
+    const naturalWidth=Math.ceil(Math.max(compact?64:108,Math.min(compact?430:460,measuredWidth+paddingX*2+4+(t.textMode?27:0)+linkWidth)));
     const userWidth=Number(t.boxWidth);
     const width=Math.round(Number.isFinite(userWidth)&&userWidth>0?Math.max(userWidth,t.images?.length?255:0):Math.max(naturalWidth,t.images?.length?280:0));
     if(!getSize.probe){
@@ -5506,13 +5521,21 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     probe.style.fontSize=compact?'14px':'15px';
     probe.style.fontWeight='640';probe.style.lineHeight='1.35';
     probe.style.padding=compact?'5px 9px':'10px 15px';
-    probe.style.width=Math.max(50,width-(t.textMode?24:0))+'px';probe.textContent=text+'\u200b';
+    probe.style.width=Math.max(50,width-(t.textMode?24:0)-linkWidth)+'px';probe.textContent=text+'\u200b';
     const minHeight=compact?33:46;
     const naturalHeight=Math.max(minHeight,Math.ceil(probe.getBoundingClientRect().height)+4);
     return {width,height:Math.max(naturalHeight+(t.images?.length?177:0),Number(t.boxMinHeight)||minHeight)};
   }
   // v19: 两种真正不同的树形布局。两者均以完整节点宽高测量，表格和长文本不裁剪。
-  function currentMapLayout(){return topicById(ROOT_ID)?.mapLayout==='radial'?'radial':'logic';}
+  function currentMapLayout(){const mode=topicById(ROOT_ID)?.mapLayout;return ['radial','bilateral'].includes(mode)?mode:'logic';}
+  function v26AssignSides(){
+    if(currentMapLayout()!=='bilateral')return;
+    for(const board of boards()){
+      const list=children(board.rootId).filter(n=>!n.detached),count={1:0,'-1':0};
+      for(const n of list)if(n.v26Side===1||n.v26Side===-1)count[n.v26Side]++;
+      for(const n of list)if(n.v26Side!==1&&n.v26Side!==-1){n.v26Side=count[1]<=count[-1]?1:-1;count[n.v26Side]++;}
+    }
+  }
   function currentFreeMode(){return topicById(activeRootId())?.freeMode===true;}
   function captureFreePositions(){
     // 使用当前自动布局的实际位置初始化；已有用户摆放的坐标绝不覆盖。
@@ -5644,6 +5667,19 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         pos.set(id,{x,y,w:s.width,h:s.height,depth,side:1});
       }
       place(rootId,0,-subtree.get(rootId)/2,0);
+    }else if(currentMapLayout()==='bilateral'){
+      // Keep the assigned side even when branch size changes. Each subtree is measured independently.
+      const rs=sizes.get(rootId),left=[],right=[];
+      const mode=id=>topicById(id)?.v146Layout||'right',get=id=>sizes.get(id)||getSize(topicById(id)),kids=id=>visibleChildren(id).map(c=>c.id);
+      for(const [i,c] of rootChildren.entries())(c.v26Side===-1||(!c.v26Side&&i%2===1)?left:right).push(v146Tree(c.id,get,kids,mode,gap));
+      pos.set(rootId,{x:-rs.width/2,y:-rs.height/2,w:rs.width,h:rs.height,depth:0,side:0});
+      for(const [side,trees] of [[1,right],[-1,left]]){
+        const total=trees.reduce((a,t,i)=>a+t.h+(i?gap.y:0),0);let top=-total/2;
+        for(const tree of trees){
+          v146Place(tree,0,top,(id,x,y,z,depth)=>pos.set(id,{x:side===1?rs.width/2+gap.x+x:-rs.width/2-gap.x-x-z.width,y,w:z.width,h:z.height,depth:depth+1,side}));
+          top+=tree.h+gap.y;
+        }
+      }
     }else{
       // 发散式仍然围绕中心向两侧展开，但每一层也只依赖自己的父节点。
       // 独立分支不用因为另一个分支的长标题或宽表格而远距离对齐。
@@ -5695,7 +5731,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       placeDetached(loose.id,originX,originY-(h-sizes.get(loose.id).height)/2,0);
     }
     // Rebuild only when this board actually uses custom local structures. Free coordinates stay untouched.
-    if(!currentFreeMode()&&[...pos.keys()].some(id=>topicById(id)?.v146Layout)){
+    if(!currentFreeMode()&&currentMapLayout()!=='bilateral'&&[...pos.keys()].some(id=>topicById(id)?.v146Layout)){
       const mode=id=>topicById(id)?.v146Layout||'right',get=id=>sizes.get(id)||getSize(topicById(id)),kids=id=>visibleChildren(id).map(c=>c.id);
       const add=(tree,x,y)=>v146Place(tree,x,y,(id,px,py,z,depth)=>pos.set(id,{x:px,y:py,w:z.width,h:z.height,depth,side:1}));
       const tree=v146Tree(rootId,get,kids,mode,gap);pos.clear();add(tree,-tree.x,-tree.y-tree.sz.height/2);
@@ -5836,12 +5872,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     };
     for(const parent of data.topics){
       const p=state.positions.get(parent.id);if(!p)continue;
-      const local=parent.v146Layout;
+      const local=currentMapLayout()==='bilateral'&&parent.id===activeRootId()?null:parent.v146Layout;
       if(!free&&(local==='down'||local==='downright')){
         const children=visibleChildren(parent.id).map(t=>({t,c:state.positions.get(t.id)})).filter(a=>a.c);
         const x=p.x+p.w/2,y=p.y+p.h;
         if(children.length&&local==='down'){const rail=(y+Math.min(...children.map(a=>a.c.y)))/2;for(const {t,c} of children){const cx=c.x+c.w/2;path(`M ${x} ${y} V ${rail} H ${cx} V ${c.y}`,state.selected===t.id?'selected-line':'',t.id);}}
-        if(children.length&&local==='downright'){const rail=p.x+8;for(const {t,c} of children){const cy=c.y+c.h/2;path(`M ${rail} ${y} V ${cy} H ${c.x}`,state.selected===t.id?'selected-line':'',t.id);}}
+        if(children.length&&local==='downright'){const left=currentMapLayout()==='bilateral'&&p.side===-1,rail=left?p.x+p.w-8:p.x+8;for(const {t,c} of children){const cy=c.y+c.h/2;path(`M ${rail} ${y} V ${cy} H ${left?c.x+c.w:c.x}`,state.selected===t.id?'selected-line':'',t.id);}}
         if(parent.collapsed&&directBranchCount(parent.id))path(`M ${local==='down'?x:p.x+8} ${y} v 21`,'fold-stub',null);
         continue;
       }
@@ -5959,9 +5995,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       }
       v110ClearDrop();d.planDrop=v110PlainBranch(d.id)?v110CellAt(e.clientX,e.clientY):null;
       if(d.planDrop){v110MarkDrop(d.planDrop);d.drop=null;topicLayer.querySelectorAll('.drop-child,.drop-before,.drop-after').forEach(el=>el.classList.remove('drop-child','drop-before','drop-after'));}
-      if(d.connectable&&!d.planDrop){
+      if(!d.planDrop){
         topicLayer.querySelectorAll('.drop-child,.drop-before,.drop-after').forEach(el=>el.classList.remove('drop-child','drop-before','drop-after'));
-        const drop=findTopicDropTarget({id:d.id,ignore:new Set(d.ids)},e.clientX,e.clientY);
+        const exact=[...topicLayer.children].find(el=>{
+          if(d.ids.includes(el.dataset.id))return false;
+          const r=el.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
+        });
+        const drop=d.connectable?findTopicDropTarget({id:d.id,ignore:new Set(d.ids)},e.clientX,e.clientY):exact?{id:exact.dataset.id,mode:'child',el:exact}:null;
         d.drop=drop&&drop.id!==d.id&&!descendantsOf(d.id).has(drop.id)?{id:drop.id,mode:topicById(d.id)?.kind==='plan'?drop.mode:'child',el:drop.el}:null;
         if(d.drop)d.drop.el.classList.add('drop-'+d.drop.mode);
       }
@@ -5972,12 +6012,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if(freeNodeDrag?.pointerId===e.pointerId){
       const d=freeNodeDrag;freeNodeDrag=null;v110ClearDrop();
       for(const member of d.elements.values())member.classList.remove('free-moving','free-subtree-moving');
-      if(d.connectable)topicLayer.querySelectorAll('.drop-child,.drop-before,.drop-after').forEach(el=>el.classList.remove('drop-child','drop-before','drop-after'));
+      topicLayer.querySelectorAll('.drop-child,.drop-before,.drop-after').forEach(el=>el.classList.remove('drop-child','drop-before','drop-after'));
       if(d.moved){
         freeIgnoreClickUntil=Date.now()+400;
         if(commit){
           if(d.planDrop){if(!v110TopicToPlan(d.id,d.planDrop)){render();notify('无法安全移入，原节点已保留');}settleRemoteAfterDrag();return true;}
-          if(d.connectable&&d.drop)reorderTopicSubtree(d.id,{id:d.drop.id,mode:d.drop.mode});
+          if(d.drop)reorderTopicSubtree(d.id,{id:d.drop.id,mode:d.drop.mode});
           // 一次操作将整棵子树的实际位置写回同一份导图数据，撤销和云端同步只记录一次。
           for(const memberId of d.ids){
             const p=state.positions.get(memberId),t=topicById(memberId);
@@ -5985,7 +6025,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             t.freeX=Math.round(p.x*100)/100;t.freeY=Math.round(p.y*100)/100;
           }
           const t=topicById(d.id);
-          if(t){state.selected=d.id;scheduleSave('自由模式 · 移动整条分支 · '+t.text.slice(0,26));}
+          if(t){state.selected=d.id;scheduleSave('自由模式 · 移动整条分支 · '+t.text.slice(0,26));r22Log('free-topic-drag','PASS',d.drop?'group':'move');}
         }
         render();
       }
@@ -6090,6 +6130,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     $('contextArchiveNode').textContent=(v127MatrixPick(node)||v118ColumnSelection.ids.size)?'移动所选内容到文件夹…':'移动到文件夹…';
     $('contextCopyNode').hidden=!node;
     $('v145InsertLink').hidden=!node||!!node.kind;
+    $('v26SideToggle').hidden= !node||node.parentId!==activeRootId()||node.detached||currentFreeMode()||currentMapLayout()!=='bilateral';
+    $('v26SideToggle').textContent='左右布局 · 移到'+(state.positions.get(node?.id)?.side===-1?'右':'左')+'侧';
     $('v146Structure').hidden=!node||!!node.kind||node.viewMode==='outline'||currentFreeMode();
     const crossRef=node&&!node.kind?crossNoteRef('topic',node.id):null;
     const crossRow=crossRef&&crossNoteKnown(crossRef);
@@ -6122,7 +6164,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     const startX=e.clientX,startY=e.clientY,pointerId=e.pointerId;
     let timer=null,done=false;
     const cleanup=()=>{
-      if(done)return;done=true;clearTimeout(timer);
+      if(done)return;done=true;clearTimeout(timer);el.classList.remove('v26-hold-ready');
       window.removeEventListener('pointermove',move,true);
       window.removeEventListener('pointerup',end,true);
       window.removeEventListener('pointercancel',end,true);
@@ -6130,32 +6172,26 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     };
     const move=ev=>{
       if(ev.pointerId!==pointerId)return;
-      if(Math.hypot(ev.clientX-startX,ev.clientY-startY)>10)cleanup();
+      if(Math.hypot(ev.clientX-startX,ev.clientY-startY)>=6)cleanup();
     };
-    const end=ev=>{if(ev.pointerId===pointerId)cleanup();};
+    const end=ev=>{
+      if(ev.pointerId!==pointerId)return;
+      const held=ev.type==='pointerup'&&el.classList.contains('v26-hold-ready')&&!topicDrag?.moved&&!freeNodeDrag?.moved;
+      cleanup();if(!held||!el.isConnected||state.editing||state.matrixEditing||state.planEditing)return;
+      if(topicDrag?.pointerId===pointerId)topicDrag=null;
+      if(freeNodeDrag?.pointerId===pointerId)freeNodeDrag=null;
+      if(ev.cancelable)ev.preventDefault();
+      ignoreTopicClickId=id;freeIgnoreClickUntil=Date.now()+400;
+      setTimeout(()=>{if(ignoreTopicClickId===id)ignoreTopicClickId=null;},750);
+      selectInteractive(id);showDeleteContext(startX,startY);
+      r22Log('topic-hold','PASS','release menu');
+    };
     window.addEventListener('pointermove',move,true);
     window.addEventListener('pointerup',end,true);
     window.addEventListener('pointercancel',end,true);
     v104TopicHolds.set(pointerId,cleanup);
-    timer=setTimeout(()=>{
-      if(done||!el.isConnected||state.editing||state.matrixEditing||state.planEditing)return cleanup();
-      // 避免“静止长按”被旧的拖动状态在抬手时再次处理。
-      if(topicDrag?.pointerId===pointerId){
-        if(topicDrag.moved)return cleanup();
-        topicDrag=null;
-      }
-      if(freeNodeDrag?.pointerId===pointerId){
-        if(freeNodeDrag.moved)return cleanup();
-        freeNodeDrag=null;
-      }
-      try{if(el.hasPointerCapture(pointerId))el.releasePointerCapture(pointerId);}catch{}
-      cleanup();
-      ignoreTopicClickId=id;
-      setTimeout(()=>{if(ignoreTopicClickId===id)ignoreTopicClickId=null;},750);
-      selectInteractive(id);
-      showDeleteContext(startX,startY);
-      if(navigator.vibrate)try{navigator.vibrate(15);}catch{}
-    },550);
+    // Wait for release. A stationary hold must not consume a subsequent drag.
+    timer=setTimeout(()=>{if(!done&&el.isConnected)el.classList.add('v26-hold-ready');},550);
   }
 
   function createButton(css,label,callback) {
@@ -8912,8 +8948,8 @@ function toggleDoc35Plan(owner,key,block){
     if(row.classList.contains('is-editing')||planMiniDrag||(e.pointerType==='mouse'&&e.button!==0)||
         (!fromDrawingGrip&&e.target.closest('button,textarea,input,[contenteditable]')))return;
     const touch=e.pointerType==='touch'||e.pointerType==='pen';
-    if((fromDrawingGrip||e.pointerType==='mouse')&&e.cancelable)e.preventDefault();
-    const d={pointerId:e.pointerId,ownerId:owner.id,key,blockId,row,fromDrawingGrip,
+    if((fromDrawingGrip||e.pointerType==='mouse'||touch)&&e.cancelable)e.preventDefault();
+    const d={pointerId:e.pointerId,ownerId:owner.id,key,blockId,row,fromDrawingGrip,holdStarted:Date.now(),
       startX:e.clientX,startY:e.clientY,x:e.clientX,y:e.clientY,active:false,armed:touch,target:null,ghost:null,timer:null,menuTimer:null,touch};
     planMiniDrag=d;
     const begin=()=>{
@@ -9062,6 +9098,12 @@ function toggleDoc35Plan(owner,key,block){
     d.onUp=ev=>{
       if(ev.pointerId!==d.pointerId)return;
       let commit=false;
+      if(d.touch&&!d.active&&Date.now()-d.holdStarted>=650){
+        const latest=topicById(owner.id),item=latest?.kind==='plan'?findPlanBlock(latest,key,blockId):null;
+        endPlanMiniDrag(false);planMiniIgnoreClickUntil=Date.now()+850;
+        if(item)openPlanBlockMenu(latest,key,item,d.startX,d.startY);
+        if(ev.cancelable)ev.preventDefault();ev.stopImmediatePropagation();return;
+      }
       try{
         if(d.active){d.x=ev.clientX;d.y=ev.clientY;reposition();if(ev.cancelable)ev.preventDefault();ev.stopPropagation();planMiniIgnoreClickUntil=Date.now()+700;}
         commit=true;
@@ -9078,14 +9120,7 @@ function toggleDoc35Plan(owner,key,block){
       // 待命时尚不出现拖动虚影；驻留约 0.7 秒才显示操作菜单。
       // 若 0.43 秒后开始移动，则优先正常拖动，菜单自动取消。
       // Touch has native implicit capture; explicit row capture starts only after movement.
-      d.menuTimer=setTimeout(()=>{
-        if(planMiniDrag!==d||d.active||anySurfacePinch||!row.isConnected||row.classList.contains('is-editing')||document.activeElement?.matches?.('.plan-mini-editor'))return;
-        planMiniIgnoreClickUntil=Date.now()+850;
-        cancelPlanMiniDrag();
-        const latest=topicById(owner.id);
-        const item=latest?.kind==='plan'?findPlanBlock(latest,key,blockId):null;
-        if(item)openPlanBlockMenu(latest,key,item,d.startX,d.startY);
-      },720);
+      v114Capture(row,d.pointerId);
     }else if(fromDrawingGrip)begin();
     else d.timer=setTimeout(begin,420);
   }
@@ -9100,7 +9135,7 @@ function toggleDoc35Plan(owner,key,block){
     if(r22Events.length>100)r22Events.shift();
     try{localStorage.setItem('record2-r24-monitor',JSON.stringify(r22Events));}catch{}
   }
-  function r22Monitor(){let prior=[];try{prior=JSON.parse(localStorage.getItem('record2-r24-monitor')||'[]');}catch{}return {version:'1.0.0.25',events:r22Events.length?r22Events:prior};}
+  function r22Monitor(){let prior=[];try{prior=JSON.parse(localStorage.getItem('record2-r24-monitor')||'[]');}catch{}return {version:'1.0.0.26',events:r22Events.length?r22Events:prior};}
   window.__record2Monitor24=r22Monitor;
   let v54SelectedPlanBlocks=new Set(),v54PlanMarquee=null,v54GroupDrag=null,v54PlanIgnoreClickUntil=0;
   function v54Ref(ownerId,key,id){return JSON.stringify([ownerId,key,id]);}
@@ -10454,20 +10489,18 @@ function toggleDoc35Plan(owner,key,block){
       if(e.button!==0||!e.isPrimary)return;
       if(wrap.closest('.world'))v108StartPlanMove(e,t,wrap);
       if(e.pointerType!=='touch'&&e.pointerType!=='pen')return;
-      const pid=e.pointerId,x=e.clientX,y=e.clientY;
-      let timer;
-      const cleanup=()=>{clearTimeout(timer);window.removeEventListener('pointermove',move,true);window.removeEventListener('pointerup',end,true);window.removeEventListener('pointercancel',end,true);};
-      const move=ev=>{if(ev.pointerId===pid&&Math.hypot(ev.clientX-x,ev.clientY-y)>=7)cleanup();};
-      const end=ev=>{if(ev.pointerId===pid)cleanup();};
-      window.addEventListener('pointermove',move,true);window.addEventListener('pointerup',end,true);window.addEventListener('pointercancel',end,true);
-      timer=setTimeout(()=>{
-        cleanup();if(!corner.isConnected)return;
-        if(topicDrag?.pointerId===pid){if(topicDrag.moved)return;topicDrag=null;}
-        if(freeNodeDrag?.pointerId===pid){if(freeNodeDrag.moved)return;freeNodeDrag=null;}
-        try{if(wrap.hasPointerCapture(pid))wrap.releasePointerCapture(pid);}catch{}
+      const pid=e.pointerId,x=e.clientX,y=e.clientY,started=Date.now();
+      const cleanup=()=>{window.removeEventListener('pointermove',move,true);window.removeEventListener('pointerup',end,true);window.removeEventListener('pointercancel',end,true);};
+      const move=ev=>{if(ev.pointerId===pid&&Math.hypot(ev.clientX-x,ev.clientY-y)>=6)cleanup();};
+      const end=ev=>{
+        if(ev.pointerId!==pid)return;cleanup();
+        if(ev.type!=='pointerup'||Date.now()-started<450||!corner.isConnected||topicDrag?.moved||freeNodeDrag?.moved)return;
+        if(topicDrag?.pointerId===pid)topicDrag=null;
+        if(freeNodeDrag?.pointerId===pid)freeNodeDrag=null;
         ignoreTopicClickId=t.id;setTimeout(()=>{if(ignoreTopicClickId===t.id)ignoreTopicClickId=null;},650);
-        openPlanViewMenu(t,x,y);
-      },450);
+        if(ev.cancelable)ev.preventDefault();openPlanViewMenu(t,x,y);
+      };
+      window.addEventListener('pointermove',move,true);window.addEventListener('pointerup',end,true);window.addEventListener('pointercancel',end,true);
     });
     corner.addEventListener('click',e=>{e.stopPropagation();if(ignoreTopicClickId===t.id||Date.now()<freeIgnoreClickUntil)return;selectInteractive(t.id);});
     corner.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();if(topicDrag?.moved||freeNodeDrag?.moved)return;openPlanViewMenu(t,e.clientX,e.clientY);});
@@ -10832,7 +10865,7 @@ function toggleDoc35Plan(owner,key,block){
     const onMove=ev=>{
       if(ev.pointerId!==d.pointerId)return;
       d.x=ev.clientX;d.y=ev.clientY;
-      if(!d.active){if(Math.hypot(d.x-d.startX,d.y-d.startY)>10)cleanup();return;}
+      if(!d.active){if(Math.hypot(d.x-d.startX,d.y-d.startY)<6)return;clearTimeout(d.timer);begin();if(!d.active)return;}
       ev.preventDefault();ev.stopPropagation();d.hasMoved=true;moveVisual();
     };
     const onUp=ev=>{
@@ -10948,7 +10981,7 @@ function toggleDoc35Plan(owner,key,block){
   function v110PlainBranch(id){
     const root=topicById(id);if(!root||root.boardRoot||id===activeRootId())return null;
     const ids=descendantsOf(id),nodes=data.topics.filter(t=>ids.has(t.id));
-    return nodes.length&&nodes.every(t=>!t.kind&&!t.boardRoot&&!t.viewMode&&t.id.length<140)?nodes:null;
+    return nodes.length&&nodes.every(t=>!t.kind&&!t.boardRoot&&!t.viewMode&&t.id.length<140&&!v26Edges().some(e=>e.includes(t.id)))?nodes:null;
   }
   function v110CellAt(x,y){
     // elementsFromPoint also handles the dragged free-mode branch overlapping the destination.
@@ -11036,7 +11069,7 @@ function toggleDoc35Plan(owner,key,block){
   function prepareTopicDrag(e,id,el,allowMatrixCorner=false){
     if((e.pointerType==='mouse'&&e.button!==0)||(!allowMatrixCorner&&e.target.closest('button,input,.topic-editor')))return;
     e.stopPropagation();
-    if(e.pointerType==='mouse'&&e.cancelable&&!e.target.closest('input,textarea,[contenteditable="true"]'))e.preventDefault();
+    if(e.cancelable&&!e.target.closest('input,textarea,[contenteditable="true"]'))e.preventDefault();
     if(currentFreeMode()){startFreeNodeDrag(e,id,el,allowMatrixCorner);return;}
     if(id===activeRootId())return; // 当前画布中心主题固定；其余主题可重组。
     if(state.editing||state.matrixEditing||state.planEditing)return;
@@ -11193,7 +11226,7 @@ function toggleDoc35Plan(owner,key,block){
         }
       }
       state.selected=d.id;
-      if(changed){scheduleSave('移动主题 · '+(topicById(d.id)?.text||'主题').slice(0,28));render();ensureVisible(d.id);notify('已调整主题位置');}
+      if(changed){r22Log('topic-drag','PASS',d.drop?.mode||'move');scheduleSave('移动主题 · '+(topicById(d.id)?.text||'主题').slice(0,28));render();ensureVisible(d.id);notify('已调整主题位置');}
       else{render();if(commit&&d.drop)notify('位置未变化');}
     }
     settleRemoteAfterDrag();
@@ -11534,7 +11567,7 @@ function toggleDoc35Plan(owner,key,block){
     if(rowResize&&rowResize.pointerId===e.pointerId)updateRowResize(rowResize,e);
     if(topicDrag&&topicDrag.pointerId===e.pointerId){
       const d=topicDrag;
-      if(!d.moved&&Math.hypot(e.clientX-d.startX,e.clientY-d.startY)>=8)beginTopicMove(d);
+      if(!d.moved&&Math.hypot(e.clientX-d.startX,e.clientY-d.startY)>= (e.pointerType==='touch'?6:8)){hideDeleteContext();beginTopicMove(d);r22Log('topic-drag','READY',e.pointerType);}
       if(d.moved){e.preventDefault();updateTopicMove(d,e);}
     }
     if(axisDrag&&axisDrag.pointerId===e.pointerId){
@@ -11545,7 +11578,7 @@ function toggleDoc35Plan(owner,key,block){
       }
       if(axisDrag===d&&d.moved){e.preventDefault();updateAxisMove(d,e);}
     }
-  },{passive:false});
+  },{capture:true,passive:false});
   window.addEventListener('pointerup',e=>{
     if(finishFreeGesture(e,true))return;
     cancelMatrixTouchHold(e.pointerId);
@@ -12013,12 +12046,12 @@ function toggleDoc35Plan(owner,key,block){
   }
   document.querySelectorAll('.map-style-choice').forEach(button=>button.addEventListener('click',()=>{
     const mode=button.dataset.mapLayout;
-    const root=topicById(ROOT_ID);if(!root||!['logic','radial'].includes(mode)||currentMapLayout()===mode)return;
+    const root=topicById(ROOT_ID);if(!root||!['logic','radial','bilateral'].includes(mode)||currentMapLayout()===mode)return;
     if(state.editing)endEditing(true);
     if(state.matrixEditing)settleMatrixEditor(true);
     settlePlanEditor();
     root.mapLayout=mode;
-    scheduleSave('切换导图样式 · '+(mode==='radial'?'发散式':'逻辑式'));
+    scheduleSave('切换导图样式 · '+({radial:'发散式',logic:'逻辑式',bilateral:'左右逻辑式'}[mode]));
     refreshMapStyleControls();render();fitToView();
   }));
   $('mapFreeMode').addEventListener('change',e=>{
@@ -13691,7 +13724,7 @@ function toggleDoc35Plan(owner,key,block){
     if(v138FocusActive()&&!doc37IsInsideRoot(doc38FocusId))doc38ApplyFocus(doc35Active.id);
     v98ClearDrawingOverlay();
     refreshMapStyleControls();
-    stage.classList.toggle('layout-logic',currentMapLayout()==='logic');
+    stage.classList.toggle('layout-logic',currentMapLayout()!=='radial');
     stage.classList.toggle('free-mode',currentFreeMode());
     stage.classList.toggle('matrix-touch-select-mode',
       !!(state.selected && topicById(state.selected)?.kind==='matrix' && mobileMatrixEditorAvailable()));
@@ -13735,6 +13768,7 @@ function toggleDoc35Plan(owner,key,block){
       const title=document.createElement('span');title.className='topic-text';renderMarkedText(title,t.text||'新主题',t.marks||[]);
       if(t.textMode)el.classList.add('topic-text-mode');
       el.append(title);v110DecorateTopic(el,t);v145Icon(el,{kind:'topic',id:t.id});
+      if(v26Edges().some(e=>e.includes(t.id))){const sync=document.createElement('button');sync.type='button';sync.className='v145-link-icon v26-sync-icon';sync.textContent='⇄';sync.title='跨画布双向同步';sync.addEventListener('pointerdown',e=>e.stopPropagation());sync.addEventListener('click',e=>{e.stopPropagation();const r=sync.getBoundingClientRect();v145OpenAt(r.right,r.top,v26SyncMenu({kind:'topic',id:t.id}));});el.append(sync);}
       if(t.images?.length)el.append(v78RenderImageStage(t,'节点'));
       if(t.textMode)el.append(doc37EnableIcon(makeDoc35Icon(),()=>{
         selectInteractive(t.id);
@@ -14704,6 +14738,7 @@ function toggleDoc35Plan(owner,key,block){
     // Both fingers inside a drawing board are handled by that board, not the whole page.
     if(e.target.closest('.drawing-surface')||[...e.touches].some(touch=>
       document.elementFromPoint(touch.clientX,touch.clientY)?.closest('.drawing-surface')))return;
+    for(const cancel of [...v104TopicHolds.values()])cancel();
     tablePointerPan=null;cancelPlanMiniDrag();if(v54GroupDrag)v54FinishDrag({pointerId:v54GroupDrag.pointerId},false);
     if(e.cancelable)e.preventDefault();
     cancelMatrixTouchHold();v71CancelHeaderHold();v71CancelCornerHold();
@@ -15279,6 +15314,12 @@ function toggleDoc35Plan(owner,key,block){
     if(!matchMedia('(any-pointer:coarse)').matches||e.key!=='Enter'||e.isComposing||e.keyCode===229||e.ctrlKey||e.metaKey||!field?.matches?.('textarea:not([readonly]):not([aria-hidden="true"])'))return;
     e.stopImmediatePropagation(); // retain native textarea default, including IME repeat
     r22Log('mobile-newline','INFO','Return allowed');
+  },true);
+  document.addEventListener('contextmenu',e=>{
+    if(e.target.closest('textarea:not([readonly]),input:not([readonly]),[contenteditable="true"]'))return;
+    if(v104TopicHolds.size||planMiniDrag?.touch||v54GroupDrag?.touch||quadrantDrag&&e.target.closest('.quadrant-item')||(topicDrag||freeNodeDrag)&&e.target.closest('.plan-corner,.plan-move-grip')){
+      e.preventDefault();e.stopImmediatePropagation();
+    }
   },true);
   // V112: a gesture originating in a node is a node gesture, not browser text selection.
   document.addEventListener('selectstart',e=>{
@@ -15998,6 +16039,7 @@ function toggleDoc35Plan(owner,key,block){
     try{internalPaste(payload);}catch(err){notify('粘贴失败：'+err.message);}
   });
   $('v146Structure').addEventListener('click',e=>{e.stopPropagation();const node=topicById(state.selected),r=e.currentTarget.getBoundingClientRect();if(!node||node.kind||currentFreeMode())return;v146OpenStructure(r.left,r.top,node.v146Layout||'right',mode=>{node.v146Layout=mode;scheduleSave('节点结构 · '+mode);render();ensureVisible(node.id);});});
+  $('v26SideToggle').addEventListener('click',e=>{e.stopPropagation();const n=topicById(state.selected);if(!n||n.parentId!==activeRootId())return;n.v26Side=state.positions.get(n.id)?.side===-1?1:-1;hideDeleteContext();scheduleSave('左右逻辑式 · 分支换边');render();});
   $('v145InsertLink').addEventListener('click',e=>{e.stopPropagation();const id=state.selected;const r=e.currentTarget.getBoundingClientRect();hideDeleteContext();v156Category({kind:'topic',id},r.right,r.top);});
   $('contextToggleOutline').addEventListener('click',e=>{
     e.preventDefault();e.stopPropagation();const id=state.selected;hideDeleteContext();toggleInlineOutlineMode(id);
@@ -16198,7 +16240,7 @@ function toggleDoc35Plan(owner,key,block){
   },true);
   document.addEventListener('pointerdown',e=>{if(v121Context&&!v121Context.contains(e.target))v121CloseContext();},true);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){v121Close();v121CloseContext();}else if(v121Dialog&&!e.target.closest('input,textarea,[contenteditable]'))e.stopImmediatePropagation();},true);
-  $('r22MonitorMenu').addEventListener('click',()=>{const a=document.createElement('a');const u=URL.createObjectURL(new Blob([JSON.stringify(r22Monitor(),null,2)],{type:'application/json'}));a.href=u;a.download='Record2-1.0.0.25-Runtime.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);});
+  $('r22MonitorMenu').addEventListener('click',()=>{const a=document.createElement('a');const u=URL.createObjectURL(new Blob([JSON.stringify(r22Monitor(),null,2)],{type:'application/json'}));a.href=u;a.download='Record2-1.0.0.26-Runtime.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);});
   $('archiveMenuItem').addEventListener('click',e=>{e.stopPropagation();v121Open();});
   $('contextArchiveNode').addEventListener('click',e=>{e.stopPropagation();const pick=r22ArchivePick();hideDeleteContext();v121Choose(pick);});
 
@@ -16453,7 +16495,7 @@ function crossBranchSameShape(a,b){return a.length===b.length&&a.every((x,i)=>x.
  return await read('*');
 }
 
-  function crossNoteReport21(){return JSON.stringify({version:'1.0.0.25',project:'xzrlqxrfkccswybiowhc',connected:!!crossNoteReady()&&!!crossNoteLastCheck&&!crossNoteError,rows:crossNoteRows.size,linked:[...crossNoteRows.values()].filter(r=>roleTargets(r).length).length,unbound:[...crossNoteRows.values()].filter(r=>!roleTargets(r).length).length,targetCount:[...crossNoteRows.values()].reduce((n,r)=>n+roleTargets(r).length,0),sharedRows:[...crossNoteRows.values()].filter(r=>roleTargets(r).length>1).length,realtime:crossRealtime,...crossStats,graphMetaRequests:crossGraphMeta,graphFullRequests:crossGraphFull,graphEstimatedBytes:crossGraphBytes,egress:window.__flowMeter84?.report(),nodes:new Set([...crossNoteRows.values()].map(r=>crossNoteCanonical(r.node_ref))).size,conflicts:crossNoteConflicts.size,lastError:crossNoteError,lastCheck:crossNoteLastCheck},null,2);}
+  function crossNoteReport21(){return JSON.stringify({version:'1.0.0.26',project:'xzrlqxrfkccswybiowhc',connected:!!crossNoteReady()&&!!crossNoteLastCheck&&!crossNoteError,rows:crossNoteRows.size,linked:[...crossNoteRows.values()].filter(r=>roleTargets(r).length).length,unbound:[...crossNoteRows.values()].filter(r=>!roleTargets(r).length).length,targetCount:[...crossNoteRows.values()].reduce((n,r)=>n+roleTargets(r).length,0),sharedRows:[...crossNoteRows.values()].filter(r=>roleTargets(r).length>1).length,realtime:crossRealtime,...crossStats,graphMetaRequests:crossGraphMeta,graphFullRequests:crossGraphFull,graphEstimatedBytes:crossGraphBytes,egress:window.__flowMeter84?.report(),nodes:new Set([...crossNoteRows.values()].map(r=>crossNoteCanonical(r.node_ref))).size,conflicts:crossNoteConflicts.size,lastError:crossNoteError,lastCheck:crossNoteLastCheck},null,2);}
   let crossNoteLastCheck='';
   function crossNoteKick(delay=100){clearTimeout(crossNoteTimer);crossNoteTimer=setTimeout(()=>void crossNoteTick(),delay);}
   function crossNoteWatch(){
@@ -16673,8 +16715,65 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){v145Close();v145Pen
 function v156Axis(t,axis,id){return {kind:'axis',id:[t.id,axis,id].map(encodeURIComponent).join('~')};}
 function v156Matrix(t,axis,index){const a=tableAxes(t),physical=(axis==='col')!==a.trans?'colHeaders':'rowHeaders';return {kind:'matrixaxis',id:[t.id,physical,t.matrix[physical][index-1]||''].map(encodeURIComponent).join('~')};}
 function v156Mark(el,ref){el.dataset.v156Ref=v145Key(ref);v145Icon(el,ref);}
+function v26CleanEdges(raw){
+  const out=[],seen=new Set();
+  for(const e of (Array.isArray(raw)?raw:[]).slice(0,4000)){
+    if(!Array.isArray(e)||e.length!==2||!e.every(id=>typeof id==='string'&&id.length<=150)||e[0]===e[1])continue;
+    const pair=[...e].sort(),key=JSON.stringify(pair);if(!seen.has(key)){seen.add(key);out.push(pair);}
+  }return out;
+}
+function v26Edges(){return topicById(ROOT_ID)?.v26SyncEdges||[];}
+function v26Peers(id,edges=v26Edges()){
+  const seen=new Set([id]),stack=[id];
+  while(stack.length){const a=stack.pop();for(const [x,y] of edges){const b=x===a?y:y===a?x:null;if(b&&!seen.has(b)){seen.add(b);stack.push(b);}}}
+  return [...seen];
+}
+function v26Eligible(n){return n&&!n.kind&&!n.boardRoot&&n.id!==ROOT_ID;}
+function v26Fields(){return ['text','marks','docHTML','images'];}
+function v26Field(n,k){return JSON.stringify(n?.[k]??null);}
+function v26CopyField(from,to,k){if(from[k]===undefined)delete to[k];else to[k]=JSON.parse(JSON.stringify(from[k]));}
+function v26CopyContent(from,to){for(const k of v26Fields())v26CopyField(from,to,k);}
+function v26SyncBeforeSave(topics,prior){
+  const root=topics.find(n=>n.id===ROOT_ID),by=new Map(topics.map(n=>[n.id,n])),old=new Map(prior.map(n=>[n.id,n]));
+  if(!root?.v26SyncEdges)return;
+  const edges=root.v26SyncEdges=v26CleanEdges(root.v26SyncEdges).filter(e=>e.every(id=>v26Eligible(by.get(id))));
+  const seen=new Set();
+  for(const [id] of edges){
+    if(seen.has(id))continue;const group=v26Peers(id,edges).map(id=>by.get(id));group.forEach(n=>seen.add(n.id));
+    for(const k of v26Fields()){
+      const changed=group.filter(n=>old.has(n.id)&&v26Field(n,k)!==v26Field(old.get(n.id),k));
+      const unique=new Set(changed.map(n=>v26Field(n,k)));
+      if(unique.size===1)for(const n of group)v26CopyField(changed[0],n,k);
+      else if(unique.size>1){r22Log('cross-canvas-sync','CONFLICT',k);notify('跨画布关联出现不同修改，已保留原内容；请在关联菜单选择同步本节点。');}
+    }
+  }
+}
+function v26SyncConnect(a,b){
+  const x=topicById(a),y=topicById(b),la=v145Locate({kind:'topic',id:a}),lb=v145Locate({kind:'topic',id:b});
+  if(!v26Eligible(x)||!v26Eligible(y)||!la||!lb||la.board.id===lb.board.id){notify('请选择另一张画布中的普通节点');return;}
+  if(v26Peers(a).includes(b)){notify('已关联');return;}
+  if(!confirm('以「'+x.text.slice(0,40)+'」为初始内容，覆盖目标节点及其同步组的标题、格式、附注和图片？原内容可撤销；父子结构和位置不变。'))return;
+  const root=topicById(ROOT_ID);root.v26SyncEdges=v26CleanEdges([...v26Edges(),[a,b]]);
+  for(const id of v26Peers(a)){const n=topicById(id);if(v26Eligible(n)&&n!==x)v26CopyContent(x,n);}
+  scheduleSave('跨画布关联 · 建立双向同步');render();notify('已建立跨画布双向同步');
+}
+function v26SyncMenu(ref){
+  const source=topicById(ref.id),loc=v145Locate(ref);if(!v26Eligible(source)||!loc)return [];
+  const peers=v26Peers(ref.id),items=[];
+  for(const board of boards().filter(b=>b.id!==loc.board.id&&!v129IsFolder(b))){
+    const candidates=data.topics.filter(n=>v26Eligible(n)&&v135BelongsToBoard(n.id,board.id)&&!peers.includes(n.id));
+    if(candidates.length)items.push([board.name+' ›',null,false,()=>candidates.map(n=>[n.text.slice(0,60)||'未命名',()=>v26SyncConnect(ref.id,n.id)])]);
+  }
+  if(peers.length>1){
+    items.push(['同步本节点内容到关联组',()=>{if(!confirm('将本节点当前内容同步到整个关联组？'))return;for(const id of peers){const n=topicById(id);if(v26Eligible(n)&&n!==source)v26CopyContent(source,n);}scheduleSave('跨画布关联 · 手动同步');render();}]);
+    for(const id of peers.filter(id=>id!==ref.id)){const target=v145Locate({kind:'topic',id});if(target)items.push(['跳转 › '+target.board.name+' / '+target.text.slice(0,35),()=>v145Jump({kind:'topic',id})]);}
+    items.push(['解除本节点同步',()=>{if(!confirm('解除本节点的同步？各节点保留当前内容。'))return;const rest=peers.filter(id=>id!==ref.id);topicById(ROOT_ID).v26SyncEdges=v26CleanEdges([...v26Edges().filter(e=>!e.includes(ref.id)),...rest.slice(1).map(id=>[rest[0],id])]);scheduleSave('跨画布关联 · 解除');render();}]);
+  }
+  return items.length?items:[['暂无其他画布的可关联节点',null,true]];
+}
 function v156CategoryItems(ref,owner,key,block){
   const items=[['主题关联 ›',null,false,()=>v145ThemeItems(ref)]];
+  if(ref.kind==='topic'&&v26Eligible(topicById(ref.id)))items.push(['跨画布关联 · 双向同步 ›',null,false,()=>v26SyncMenu(ref)]);
   if(['topic','plan'].includes(ref.kind))items.push(['跨软件关联 ›',null,false,()=>{const row=crossNoteKnown(crossNoteRef(ref.kind,ref.id));const options=[['角色指令 · '+(row?'管理 / 添加关联':'创建关联'),()=>void crossNoteOpen(ref.kind,ref.id)],['复制关联诊断',()=>{navigator.clipboard.writeText(crossNoteReport21()).then(()=>notify('关联诊断已复制'),()=>notify(crossNoteReport21()));}]];if(row){for(const [label,action] of [['手动核对 / 同步关联内容','resolve'],['添加 / 刷新关联内容','field'],['解除跨软件关联','remove']])options.push([label,()=>void crossNoteOpen(ref.kind,ref.id,action)]);}return options;}]);
   if(block)items.push(['原有事项关联 ›',null,false,()=>{const can=!!stagedPlanBlockSource&&!(stagedPlanBlockSource.ownerId===owner.id&&stagedPlanBlockSource.key===key&&stagedPlanBlockSource.blockId===block.id);return [['设为关联起点',()=>{stagedPlanBlockSource={ownerId:owner.id,key,blockId:block.id};render();notify('已设为关联起点');}],['与当前起点建立关联',()=>linkPlanBlocks(stagedPlanBlockSource,{ownerId:owner.id,key,blockId:block.id}),!can],['高亮关联',()=>{activateAssociatedPeer({kind:'plan',ownerId:owner.id,key,blockId:block.id});v1PlanWarnLegacy(block);}],['切换关联',()=>v107StartSwitch({kind:'plan',ownerId:owner.id,key,blockId:block.id}),!block.linkId],['解除事项关联',()=>clearPlanBlockLink(owner,key,block.id),!block.linkId]];}]);
   return items;
