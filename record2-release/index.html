@@ -1056,7 +1056,7 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="application-name" content="有点空・录">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.192">
+<meta name="app-build" content="1.0.193">
 <style>/* DIY_DUAL_MANUAL_UPDATE_V1 */
 #appUpdateBanner:not([hidden]){top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(420px,calc(100vw - 32px))!important;box-sizing:border-box!important;z-index:2147483000!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:10px!important;padding:18px!important;color:var(--text,#20242b)!important;background:var(--panel,#fff)!important;border:1px solid #8392a455!important;box-shadow:0 16px 48px #0005!important;border-radius:14px!important;}
 #appUpdateBanner .app-update-copy{flex:0 0 100%!important;font-size:13px!important;}
@@ -2549,37 +2549,38 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
 
 </style>
 <style>
-/* V29 row projection: independent placement, canonical cell data, automatic trunks */
-.v29-views{position:absolute;top:calc(100% + 24px);left:0;display:flex;flex-direction:column;gap:14px;z-index:20;pointer-events:auto;color:var(--matrix-ink,#eee);font:13px/1.5 system-ui,sans-serif}
-.v29-panel{border:1px solid #80808080;background:var(--matrix-bg,#363638);border-radius:10px;box-shadow:0 2px 8px #0002;overflow:hidden;max-width:100%}
-.v29-head{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid #80808050}
-.v29-head>span{flex:1;cursor:move;touch-action:none;user-select:none;font-weight:650}
-.v29-panel button,.v29-edit-dialog button{font:inherit;color:inherit;background:transparent;border:1px solid #80808066;border-radius:5px;padding:4px 8px;cursor:pointer}
-.v29-panel button:hover,.v29-edit-dialog button:hover{background:#80808022}
-.v29-scroll{overflow:auto;max-height:520px;overscroll-behavior:contain;touch-action:pan-x pan-y;scrollbar-width:thin}
-.v29-flow{position:relative;display:flex;align-items:stretch;gap:48px;padding:22px 20px;min-width:100%;width:max-content;box-sizing:border-box}
-.v29-column{position:relative;z-index:1;min-width:112px;display:flex;flex-direction:column;justify-content:center;gap:12px}
-.v29-roots{display:flex;flex-direction:column;justify-content:center;gap:12px;flex:1}
-.v29-tree{display:flex;align-items:center;gap:18px;position:relative}
-.v29-children{display:flex;flex-direction:column;gap:8px;border-left:1px solid #8bad76;padding-left:14px;position:relative}
-.v29-children:before,.v29-children>.v29-tree:before{content:'';position:absolute;height:1px;background:#8bad76;width:14px;left:-14px;top:50%}
-.v29-children:before{left:-18px;width:18px}
-.v29-card{position:relative;display:flex;align-items:center;flex-wrap:wrap;max-width:300px;min-width:80px;padding:5px;border:1px solid #8bad76;border-radius:5px;background:var(--matrix-bg,#363638);box-shadow:inset 0 0 0 30px #8bad7612}
-.v29-card-text{white-space:pre-wrap;word-break:break-word;max-width:255px;text-align:left;border:0!important;padding:5px!important}
-.v29-card-actions{display:flex;gap:3px;margin-left:auto}.v29-card-actions button{padding:1px 5px;font-size:11px}
+/* V30: native canvas flow; no separate panel, no color-coded node levels. */
+.v29-views{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:22px;width:max-content;min-width:0;padding:20px 0 8px;box-sizing:border-box;color:var(--matrix-ink);background:transparent;font:inherit;pointer-events:auto}
+.v29-panel{display:flex;flex-direction:column;align-items:flex-start;gap:6px;background:transparent;border:0;box-shadow:none;overflow:visible}
+.v29-head{display:flex;gap:7px;align-items:center;font-size:13px;color:var(--matrix-ink);padding:0 0 0 4px}
+.v29-head>span{font-weight:600}
+.v29-panel button,.v30-inline button{font:inherit;color:inherit;background:transparent;border:0;border-radius:5px;padding:3px 6px;cursor:pointer}
+.v29-panel button:hover,.v30-inline button:hover{background:color-mix(in srgb,var(--matrix-ink) 9%,transparent)}
+.v29-flow{position:relative;display:flex;align-items:stretch;gap:42px;width:max-content;padding:5px 6px;box-sizing:border-box}
+.v29-column{position:relative;z-index:1;min-width:104px;display:flex;flex-direction:column;justify-content:center;gap:9px}
+.v29-roots{display:flex;flex-direction:column;justify-content:center;gap:10px;flex:1;align-items:flex-start}
+.v29-tree{display:flex;align-items:center;gap:24px;position:relative}
+.v29-children{display:flex;flex-direction:column;align-items:flex-start;gap:9px;position:relative}
+.v29-card{position:relative;display:flex;align-items:center;flex-wrap:wrap;max-width:310px;min-width:62px;padding:5px 7px;border:1px solid color-mix(in srgb,var(--wire,#999) 35%,transparent);border-radius:9px;background:var(--topic,var(--matrix-bg));color:var(--matrix-ink);box-sizing:border-box}
+.v29-card-text{white-space:pre-wrap;overflow-wrap:anywhere;max-width:255px;text-align:left;padding:3px!important;border:0!important}
+.v29-card-actions{display:flex;gap:2px;margin-left:auto}.v29-card-actions button{padding:2px 5px;font-size:12px}
 .v29-thumbs img{max-width:110px;max-height:100px;object-fit:contain}
-.v29-tag{align-self:center;display:flex;align-items:center;gap:5px;color:var(--matrix-ink,#eee);background:#cfab3822;border-bottom:2px solid #c8a435;padding:4px 6px;border-radius:4px;max-width:280px;overflow-wrap:anywhere}
-.v29-empty{padding:7px;border:1px dashed #8bad7680;border-radius:5px;text-align:center;opacity:.7}
+.v29-tag{align-self:flex-start;display:flex;align-items:center;gap:5px;color:var(--matrix-ink);padding:3px 5px;max-width:280px;overflow-wrap:anywhere;font-size:12px;opacity:.8}
+.v29-empty{padding:5px 8px;opacity:.55}
 .v29-spine{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:0}
-.v29-spine path{stroke:#5792e5;stroke-width:1.6;fill:none;stroke-linecap:round}
-#planFocusOverlay .v29-views{position:absolute;top:auto;bottom:12px;left:12px;width:calc(100% - 24px)!important;max-height:45%;overflow:auto;z-index:30}
-#planFocusOverlay .v29-scroll{max-height:30vh}
-.v29-edit-dialog{box-sizing:border-box;width:min(480px,94vw);padding:18px;border:1px solid #888;border-radius:12px;color:var(--matrix-ink,#eee);background:var(--matrix-bg,#363638);font:14px/1.5 system-ui,sans-serif;z-index:100200}
-.v29-edit-dialog::backdrop{background:#0006}.v29-edit-dialog h3{margin:0 0 5px}.v29-edit-hint{opacity:.7;margin-bottom:10px}
-.v29-edit-dialog textarea,.v29-edit-dialog select{display:block;width:100%;box-sizing:border-box;border:1px solid #888;border-radius:5px;color:inherit;background:transparent;font:inherit;padding:8px;margin:5px 0 12px}
-.v29-edit-dialog select option{color:var(--matrix-ink,#eee);background:var(--matrix-bg,#363638)}.v29-edit-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
-.v29-edit-error{color:#e49b80;min-height:18px}.v29-primary{background:#3679c6!important;color:#fff!important}
-
+.v29-spine path{stroke:var(--wire,#999);fill:none;stroke-linecap:round;stroke-linejoin:round}
+.v29-spine path.v30-brace{stroke:var(--blue,#5792e5);stroke-width:1.7}
+.plan-node.v30-integrated{background:transparent!important}
+.plan-node.v30-integrated>.plan-scroll{height:auto!important;flex:none!important}
+#planFocusOverlay .plan-node.v30-integrated{overflow:auto!important;display:block}
+#planFocusOverlay .v29-views{position:relative;max-height:none;overflow:visible}
+.v30-inline{display:flex;flex-direction:column;gap:5px;width:100%;min-width:120px;max-width:300px;box-sizing:border-box}
+.v30-inline textarea,.v30-inline select{width:100%;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--wire,#888) 50%,transparent);border-radius:6px;color:inherit;background:var(--matrix-bg);font:inherit;padding:5px;resize:vertical;touch-action:auto;user-select:text}
+.v30-inline textarea{min-height:44px}
+.v30-inline select option{color:var(--matrix-ink);background:var(--matrix-bg)}
+.v30-inline-actions{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+.v30-inline-error{font-size:11px;color:var(--matrix-ink);white-space:normal}
+.v30-inline .v30-save{color:var(--blue,#5792e5)}
 .v29-row-action{position:absolute;top:1px;right:1px;z-index:6;border:0;border-radius:3px;padding:0 4px;line-height:17px;font-size:13px;color:var(--matrix-ink,#eee);background:var(--matrix-bg,#363638);cursor:pointer;opacity:.35}
 .v29-row-action:hover,.v29-row-action:focus{opacity:1}
 @media(any-pointer:coarse){.v29-row-action{opacity:1;min-width:25px;min-height:25px}}
@@ -5461,14 +5462,14 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       const i=Number(handle.dataset.boundary)-1;
       if(!rows[i])continue;
       const line=rows[i].getBoundingClientRect().bottom;
-      handle.style.top=((line-root.top)/scaleY)+'px';
+      handle.style.top=((line-root.top)/scaleY)+'px';handle.style.width=(table.offsetWidth)+'px';
     }
     // 列边界也按表格表头真实几何位置，不受自动列宽和缩放误差影响。
     const head=rows[0];
     if(head)for(const handle of wrap.querySelectorAll(':scope > .plan-col-resizer')){
       const i=Number(handle.dataset.boundary)-1;
       const cell=head.cells[i];if(!cell)continue;
-      handle.style.left=((cell.getBoundingClientRect().right-root.left)/scaleX)+'px';
+      handle.style.left=((cell.getBoundingClientRect().right-root.left)/scaleX)+'px';handle.style.height=table.offsetHeight+'px';handle.style.bottom='auto';
     }
   }
   // V87：上一版虽然有“按真实几何重定位”的函数，但正常打开表格时没有立即执行，
@@ -5497,7 +5498,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         el.style.left=p.x+'px';el.style.top=p.y+'px';el.style.width=p.w+'px';el.style.height=p.h+'px';
         if(!el.classList.contains('plan-node'))continue;
         const t=topicById(el.dataset.id);if(!t||!t.plan)continue;
-        const d=getPlanMetrics(t);
+        const d=getPlanMetrics(t);el.querySelector('.plan-scroll').style.width=d.width+'px';
         el.querySelectorAll('colgroup col').forEach((col,i)=>col.style.width=d.widths[i]+'px');
         for(const cell of el.querySelectorAll('.plan-block-wrap[data-plan-owner-id]')){
           const owner=topicById(cell.dataset.planOwnerId),listEl=cell.querySelector('.plan-block-list');
@@ -5521,13 +5522,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   }
   // V77: real DOM measurements correct differences between plan row-height estimates and
   // the actual table after browser layout. This is view-only; never writes row sizes or alters user data.
-  const planRenderedMinHeights=new Map();
+  const planRenderedMinHeights=new Map(),v30RenderedWidths=new Map();
   function getSize(t) {
     if(t.kind==='drawing')return {
       width:t.drawing?.frameWidth||(t.drawing?.expanded===true?620:384),
       height:t.drawing?.frameHeight||(t.drawing?.expanded===true?435:298)};
     if(t.viewMode==='outline'&&!t.kind)return getInlineOutlineMetrics(t);
-    if(t.kind==='plan'&&t.plan){const d=getPlanMetrics(t);return {width:d.width,height:Math.max(d.height,planRenderedMinHeights.get(t.id)||0)};}
+    if(t.kind==='plan'&&t.plan){const d=getPlanMetrics(t);return {width:Math.max(d.width,v30RenderedWidths.get(t.id)||0),height:Math.max(d.height,planRenderedMinHeights.get(t.id)||0)};}
     if(t.kind==='matrix'&&t.matrix){
       const size=getMatrixMetrics(t);
       return {width:size.width,height:size.height};
@@ -7312,17 +7313,15 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       refreshPlanBlockHighlights();ensureVisible(owner.id);
     }
   }
-  function editAssociatedPeer(entry){
-    const owner=topicById(entry.ownerId);
-    if(!owner)return;
-    activateAssociatedPeer(entry);
-    if(entry.kind==='plan'){
-      const row=[...document.querySelectorAll('.plan-mini-block[data-block-id]')].find(el=>
-        el.dataset.planOwnerId===owner.id&&el.dataset.planKey===entry.key&&el.dataset.blockId===entry.blockId);
-      if(row)openPlanMiniEditor(owner,entry.key,entry.blockId,row);
-      else startPlanBlockInput({owner,key:entry.key,blockId:entry.blockId,title:'编辑关联事项'});
-    }else if(entry.kind==='quadrant')beginQuadrantItemEdit(owner.id,entry.blockId);
-    else if(entry.kind==='topic')startEditing(owner.id);
+  function editAssociatedPeer(entry,anchor){
+    if(!anchor||v136PreviewMode)return;
+    const ref={kind:entry.kind,ownerId:entry.ownerId,key:entry.key,blockId:entry.blockId},p=v107Peer(ref);if(!p||p.block.drawing)return;
+    v30Editor(anchor,p.block.text,(value)=>{
+      const live=v107Peer(ref);if(!live||!value.trim())return false;
+      const block=live.block,text=value.trim();block.marks=validMarks(updateMarksForEdit(block.marks||[],block.text,text),text);block.text=text;
+      if(live.kind==='plan'){planSyncCellTextFromBlocks(live.owner,live.key,false);planReleaseFoldedRowHeight(live.owner,live.key);}
+      scheduleSave('编辑关联事项');render();return true;
+    });
   }
   // V61：展开的关联卡片仅是对原事项的引用。
   // 在引用位置右键解除关联时，直接修改原对象，而不是删除卡片或让用户回原单元格。
@@ -7525,7 +7524,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     panel.className='plan-link-children';panel.hidden=!opened;
     panel.replaceChildren();
     for(const entry of peers){
-      const child=document.createElement('button');child.type='button';child.className='plan-link-child';
+      const child=document.createElement('div');child.tabIndex=0;child.setAttribute('role','button');child.className='plan-link-child';
       child.title='单击定位原事项 · 双击编辑 · 右键或长按切换关联';
       const content=document.createElement('span');content.className='plan-link-child-text';
       renderMarkedText(content,entry.item.text||'事项',entry.item.marks||[]);
@@ -7538,7 +7537,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       child.onpointermove=e=>{if(holdStart&&Math.hypot(e.clientX-holdStart.x,e.clientY-holdStart.y)>9)cancelHold();};
       child.onpointerup=child.onpointercancel=child.onpointerleave=cancelHold;
       child.onclick=e=>{e.stopPropagation();if(holdFired||e.detail>1)return;activateAssociatedPeer(entry);};
-      child.ondblclick=e=>{e.preventDefault();e.stopPropagation();editAssociatedPeer(entry);};
+      const edit=document.createElement('button');edit.type='button';edit.textContent='编辑';edit.className='v30-peer-edit';edit.onpointerdown=e=>e.stopPropagation();edit.onclick=e=>{e.stopPropagation();editAssociatedPeer(entry,child);};child.append(edit);
+      child.ondblclick=e=>{e.preventDefault();e.stopPropagation();editAssociatedPeer(entry,child);};
       // V61：在展开的关联小框上直接右键，无需跳回原计划表。
       child.oncontextmenu=e=>{
         e.preventDefault();e.stopPropagation();
@@ -10594,97 +10594,95 @@ function toggleDoc35Plan(owner,key,block){
     planSyncCellTextFromBlocks(owner,key,false);planReleaseFoldedRowHeight(owner,key);
     scheduleSave('计划表 · 总分总 · '+({add:'新增',delete:'删除',edit:'编辑',up:'上移',down:'下移'}[action]));render();return true;
   }
-  function v29Edit(t,view,slot,id=null,parent=null){
+  // Edit in the clicked card itself, never in a dialog or a copied data object.
+  function v30Editor(anchor,seed,save,setup){
+    if(v136PreviewMode||!anchor?.isConnected||document.querySelector('.v30-inline'))return;
+    const original=[...anchor.childNodes],editor=document.createElement('div');editor.className='v30-inline';
+    const input=document.createElement('textarea');input.rows=2;input.value=seed||'';input.setAttribute('aria-label','事项内容');editor.append(input);
+    const error=document.createElement('div');error.className='v30-inline-error';
+    const buttons=document.createElement('div');buttons.className='v30-inline-actions';
+    const close=()=>{anchor.replaceChildren(...original);v30RefreshViews();};
+    const btn=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=e=>{e.stopPropagation();fn();};buttons.append(b);return b;};
+    let selection=setup?.(editor,btn,close)||null;
+    editor.append(error,buttons);btn('取消',close);
+    const commit=()=>{if(!input.value.trim()){error.textContent='请输入内容';return;}if(save(input.value,selection?.value)!==true)error.textContent='事项已变动，请取消后重试。';};
+    btn('保存',commit).className='v30-save';
+    for(const name of ['pointerdown','click','dblclick','contextmenu','keydown'])editor.addEventListener(name,e=>{e.stopPropagation();if(name==='keydown'&&e.key==='Escape'){e.preventDefault();close();}if(name==='keydown'&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.isComposing){e.preventDefault();commit();}});
+    anchor.replaceChildren(editor);input.focus();v30RefreshViews();
+  }
+  function v29Edit(t,view,slot,id=null,parent=null,anchor=null){
     if(v136PreviewMode)return;
-    const c=v29Resolve(t.id,view.axis,view.rowId,slot);if(!c)return;
+    const c=v29Resolve(t.id,view.axis,view.rowId,slot);if(!c||!anchor)return;
     const item=id?c.list.find(x=>x.id===id):null;if(id&&!item)return;
-    if(item?.drawing){notify('绘图节点请在原表格编辑；内容即时共享');return;}
-    if(document.querySelector('.v29-edit-dialog'))return;
-    const dialog=document.createElement('dialog');dialog.className='v29-edit-dialog';
-    const title=document.createElement('h3');title.textContent=item?'编辑事项':'新增事项';dialog.append(title);
-    const hint=document.createElement('div');hint.textContent=slot.label+' · 与原表格共享';hint.className='v29-edit-hint';dialog.append(hint);
-    const input=document.createElement('textarea');input.rows=5;input.value=item?.text||'';input.placeholder='输入事项（支持换行）';input.setAttribute('aria-label','事项内容');dialog.append(input);
-    let select=null;
-    if(item){
-      const label=document.createElement('label');label.textContent='所属上级';
-      select=document.createElement('select');const root=document.createElement('option');root.value='';root.textContent='无（根节点）';select.append(root);
+    if(item?.drawing){notify('绘图节点请在原表格编辑');return;}
+    const mutate=(action,options)=>v29Mutate(t.id,view.axis,view.rowId,slot,item?id:parent,action,options);
+    v30Editor(anchor,item?.text||'',(text,parentId)=>mutate(item?'edit':'add',{text,parentId}),item?(editor,btn,close)=>{
+      const select=document.createElement('select');select.setAttribute('aria-label','所属上级');
+      const base=document.createElement('option');base.value='';base.textContent='无上级';select.append(base);
       const family=v54PlanDescendants(c.list,item.id);
       for(const x of c.list)if(!family.has(x.id)){const op=document.createElement('option');op.value=x.id;op.textContent=x.text.slice(0,90);select.append(op);}
-      select.value=item.groupParentId||'';label.append(select);dialog.append(label);
-    }
-    const error=document.createElement('div');error.className='v29-edit-error';dialog.append(error);
-    const buttons=document.createElement('div');buttons.className='v29-edit-actions';
-    const close=()=>{dialog.close();dialog.remove();};
-    const btn=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;buttons.append(b);return b;};
-    if(item){
-      btn('上移',()=>{close();v29Mutate(t.id,view.axis,view.rowId,slot,id,'up');});
-      btn('下移',()=>{close();v29Mutate(t.id,view.axis,view.rowId,slot,id,'down');});
-      btn('删除',()=>{if(confirm('删除此事项？原表格也会删除，下级保留。')){close();v29Mutate(t.id,view.axis,view.rowId,slot,id,'delete');}});
-    }
-    btn('取消',close);const save=btn('保存',()=>{if(!input.value.trim()){error.textContent='请输入内容，删除请使用删除按钮。';return;}
-      if(v29Mutate(t.id,view.axis,view.rowId,slot,item?id:parent,item?'edit':'add',{text:input.value,parentId:select?.value}))close();
-      else error.textContent='事项已经移动或不可用，请关闭后重试。';
-    });save.classList.add('v29-primary');
-    dialog.append(buttons);dialog.addEventListener('cancel',e=>{e.preventDefault();close();});document.body.append(dialog);dialog.showModal();input.focus();
+      select.value=item.groupParentId||'';editor.append(select);
+      for(const [label,action] of [['上移','up'],['下移','down']])btn(label,()=>{if(!mutate(action))notify('已到边界');});
+      btn('删除',()=>{if(confirm('删除此事项？原表格同步删除，下级保留。'))mutate('delete');});
+      return select;
+    }:null);
   }
-  function v29CardTree(t,view,slot,list,root,seen){
+  function v29CardTree(t,view,slot,list,root,seen,depth=0){
     if(seen.has(root.id))return null;seen.add(root.id);
-    const tree=document.createElement('div');tree.className='v29-tree';
+    const tree=document.createElement('div');tree.className='v29-tree';tree.dataset.depth=String(depth);
     const card=document.createElement('div');card.className='v29-card';card.dataset.v29BlockId=root.id;
     const content=document.createElement('button');content.type='button';content.className='v29-card-text';content.title='编辑原事项';
-    renderMarkedText(content,root.text,root.marks||[]);content.onclick=()=>v29Edit(t,view,slot,root.id);
+    renderMarkedText(content,root.text,root.marks||[]);content.onclick=()=>v29Edit(t,view,slot,root.id,null,card);
     card.append(content);
     if(root.images?.length){const thumbs=document.createElement('div');thumbs.className='v29-thumbs';for(const im of root.images){const src=im.dataUrl||im.src||im.url;if(typeof src==='string'&&src.startsWith('data:image/')){const img=document.createElement('img');img.src=src;img.alt='原节点图片';thumbs.append(img);}}card.append(thumbs);}
     const actions=document.createElement('div');actions.className='v29-card-actions';
-    const add=document.createElement('button');add.type='button';add.textContent='+';add.title='新增下级';add.setAttribute('aria-label','新增下级');add.onclick=()=>v29Edit(t,view,slot,null,root.id);actions.append(add);
+    const add=document.createElement('button');add.type='button';add.textContent='+';add.title='新增下级';add.setAttribute('aria-label','新增下级');add.onclick=()=>v29Edit(t,view,slot,null,root.id,card);actions.append(add);
     if(root.textMode){const doc=document.createElement('button');doc.type='button';doc.textContent='正文';doc.onclick=()=>openDoc35({kind:'plan',ownerId:slot.ownerId,key:slot.key,blockId:root.id});actions.append(doc);}
     card.append(actions);tree.append(card);
     const kids=list.filter(x=>x.groupParentId===root.id&&!seen.has(x.id));
-    if(kids.length){const branch=document.createElement('div');branch.className='v29-children';for(const k of kids){const node=v29CardTree(t,view,slot,list,k,seen);if(node)branch.append(node);}tree.append(branch);}
+    if(kids.length){const branch=document.createElement('div');branch.className='v29-children';for(const k of kids){const node=v29CardTree(t,view,slot,list,k,seen,depth+1);if(node)branch.append(node);}tree.append(branch);}
     return tree;
   }
   function v29DrawSpine(flow){
     if(!flow.isConnected)return;
     const svg=flow.querySelector('.v29-spine'),groups=[...flow.querySelectorAll('.v29-column')],base=flow.getBoundingClientRect(),scale=base.width/Math.max(1,flow.offsetWidth);
+    if(!scale)return;
     svg.setAttribute('viewBox','0 0 '+flow.offsetWidth+' '+flow.offsetHeight);svg.replaceChildren();
-    const pos=el=>{const r=el.getBoundingClientRect();return {x:(r.left-base.left)/scale,y:(r.top+r.height/2-base.top)/scale,w:r.width/scale};};
-    const path=d=>{const el=document.createElementNS('http://www.w3.org/2000/svg','path');el.setAttribute('d',d);svg.append(el);};
-    for(let i=0;i<groups.length-1;i++){
-      const a=groups[i],b=groups[i+1],ar=a.querySelector('.v29-roots'),br=b.querySelector('.v29-roots');
-      const A=pos(ar),B=pos(br),left=A.x+A.w,right=B.x,mid=(left+right)/2;
-      const leaves=[...ar.querySelectorAll('.v29-tree')].filter(n=>!n.querySelector(':scope > .v29-children')).map(n=>n.querySelector(':scope > .v29-card'));
-      const starts=(leaves.length?leaves:[...ar.children]).map(pos);
-      const ends=[...br.children].map(n=>pos(n.querySelector(':scope > .v29-card')||n));
-      const all=[...starts,...ends].map(n=>n.y);
-      if(!all.length)continue;path('M'+mid+' '+Math.min(...all)+' V'+Math.max(...all));
-      for(const n of starts)path('M'+(n.x+n.w)+' '+n.y+' H'+mid);
-      for(const n of ends)path('M'+mid+' '+n.y+' H'+n.x);
+    const pos=el=>{const r=el.getBoundingClientRect();return {x:(r.left-base.left)/scale,y:(r.top+r.height/2-base.top)/scale,w:r.width/scale,h:r.height/scale};};
+    const path=(d,width,brace=false)=>{const el=document.createElementNS('http://www.w3.org/2000/svg','path');el.setAttribute('d',d);el.setAttribute('stroke-width',String(width));if(brace)el.setAttribute('class','v30-brace');svg.append(el);};
+    for(const tree of flow.querySelectorAll('.v29-tree')){
+      const parent=tree.querySelector(':scope > .v29-card'),branch=tree.querySelector(':scope > .v29-children');
+      if(!parent||!branch)continue;
+      const A=pos(parent),kids=[...branch.children].map(n=>pos(n.querySelector(':scope > .v29-card'))),x=A.x+A.w,mid=(x+Math.min(...kids.map(n=>n.x)))/2;
+      if(!kids.length)continue;
+      const width=Math.max(.75,1.75-Number(tree.dataset.depth||0)*.43);
+      if(kids.length===1){const B=kids[0];path('M'+x+' '+A.y+' H'+mid+' V'+B.y+' H'+B.x,width);continue;}
+      path('M'+x+' '+A.y+' H'+mid+' M'+mid+' '+Math.min(A.y,...kids.map(n=>n.y))+' V'+Math.max(A.y,...kids.map(n=>n.y)),width);
+      for(const B of kids)path('M'+mid+' '+B.y+' H'+B.x,width);
     }
+    // One blue curly brace for each following group, no individual blue links.
+    for(const group of groups.slice(1)){
+      const r=pos(group.querySelector('.v29-roots')),x=r.x-12,top=r.y-r.h/2,bottom=r.y+r.h/2,mid=(top+bottom)/2,h=Math.min(10,r.h/4);
+      path('M'+x+' '+top+' Q'+(x-9)+' '+top+' '+(x-9)+' '+(top+h)+' V'+(mid-h)+' Q'+(x-9)+' '+mid+' '+(x-17)+' '+mid+' Q'+(x-9)+' '+mid+' '+(x-9)+' '+(mid+h)+' V'+(bottom-h)+' Q'+(x-9)+' '+bottom+' '+x+' '+bottom,1.7,true);
+    }
+  }
+  function v30RefreshViews(){
+    requestAnimationFrame(()=>{for(const flow of document.querySelectorAll('.v29-flow'))v29DrawSpine(flow);reconcileRenderedPlanHeights();});
   }
   function v29RenderViews(t,wrap,p){
     const a=planAxes(t),views=(t.plan.v29RowViews||[]).filter(v=>v.axis===a.rowAxis&&a.rows.some(r=>r.id===v.rowId));if(!views.length)return;
+    wrap.classList.add('v30-integrated');
     const host=document.createElement('div');host.className='v29-views';
-    host.style.width=Math.max(480,Math.min(1800,p.w))+'px';
-    host.addEventListener('pointerdown',e=>e.stopPropagation());host.addEventListener('click',e=>e.stopPropagation());host.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();});
+    host.addEventListener('pointerdown',e=>e.stopPropagation());host.addEventListener('click',e=>e.stopPropagation());host.addEventListener('contextmenu',e=>e.stopPropagation());
     for(const view of views){
       const row=a.rows.find(r=>r.id===view.rowId),panel=document.createElement('section');panel.className='v29-panel';panel.dataset.v29RowId=view.rowId;
-      panel.style.transform='translate('+view.dx+'px,'+view.dy+'px)';
       const head=document.createElement('div');head.className='v29-head';
-      const label=document.createElement('span');label.textContent='总分总 · '+row.name;label.title='拖动以独立调整视图位置';head.append(label);
-      const drag=e=>{
-        if(e.button!==0||!e.isPrimary||v136PreviewMode)return;e.preventDefault();e.stopPropagation();
-        const x=e.clientX,y=e.clientY,scale=panel.getBoundingClientRect().width/Math.max(1,panel.offsetWidth),dx=view.dx,dy=view.dy;let nx=dx,ny=dy;
-        const move=ev=>{if(ev.pointerId!==e.pointerId)return;nx=dx+(ev.clientX-x)/scale;ny=dy+(ev.clientY-y)/scale;panel.style.transform='translate('+nx+'px,'+ny+'px)';};
-        const end=ev=>{if(ev.pointerId!==e.pointerId)return;window.removeEventListener('pointermove',move,true);window.removeEventListener('pointerup',end,true);window.removeEventListener('pointercancel',end,true);if(ev.type==='pointercancel'){panel.style.transform='translate('+dx+'px,'+dy+'px)';return;}if(Math.hypot(nx-dx,ny-dy)>3){view.dx=nx;view.dy=ny;scheduleSave('计划表 · 总分总视图位置');render();}};
-        window.addEventListener('pointermove',move,true);window.addEventListener('pointerup',end,true);window.addEventListener('pointercancel',end,true);
-      };label.addEventListener('pointerdown',drag);
+      const label=document.createElement('span');label.textContent=row.name;head.append(label);
       const btn=(text,title,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.title=title;b.setAttribute('aria-label',title);b.onclick=()=>{if(!v136PreviewMode)fn();};head.append(b);};
       btn(view.collapsed?'展开':'收起','展开或收起总分总',()=>{view.collapsed=!view.collapsed;scheduleSave('计划表 · 总分总展开收起');render();});
-      btn('复位','回到表格附近',()=>{view.dx=0;view.dy=0;scheduleSave('计划表 · 总分总位置复位');render();});
       btn('×','移除衍生视图（保留表格数据）',()=>{t.plan.v29RowViews=v29Views(t).filter(x=>x!==view);scheduleSave('计划表 · 移除总分总视图');render();});
       panel.append(head);
       if(!view.collapsed){
-        const scroll=document.createElement('div');scroll.className='v29-scroll';
         const flow=document.createElement('div');flow.className='v29-flow';
         const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','v29-spine');flow.append(svg);
         for(const slot of v29RowSlots(t,view.axis,view.rowId)){
@@ -10695,10 +10693,10 @@ function toggleDoc35Plan(owner,key,block){
           for(const item of [...first,...c.list]){if(seen.has(item.id))continue;const tree=v29CardTree(t,view,slot,c.list,item,seen);if(tree)roots.append(tree);}
           if(!roots.children.length){const empty=document.createElement('div');empty.className='v29-empty';empty.textContent='暂无事项';roots.append(empty);}
           const tag=document.createElement('div');tag.className='v29-tag';tag.textContent=slot.label;
-          const add=document.createElement('button');add.type='button';add.textContent='＋';add.title='新增事项';add.setAttribute('aria-label',slot.label+' 新增事项');add.onclick=()=>v29Edit(t,view,slot);
+          const add=document.createElement('button');add.type='button';add.textContent='＋';add.title='新增事项';add.setAttribute('aria-label',slot.label+' 新增事项');add.onclick=()=>v29Edit(t,view,slot,null,null,tag);
           tag.append(add);column.append(roots,tag);flow.append(column);
         }
-        scroll.append(flow);panel.append(scroll);requestAnimationFrame(()=>v29DrawSpine(flow));
+        panel.append(flow);requestAnimationFrame(()=>v29DrawSpine(flow));
       }
       host.append(panel);
     }
@@ -10719,7 +10717,7 @@ function toggleDoc35Plan(owner,key,block){
       if(e.target.closest('textarea,input,.plan-axis-target,.plan-corner'))return;
       e.preventDefault();e.stopPropagation();selectInteractive(t.id);showDeleteContext(e.clientX,e.clientY);
     });
-    const body=document.createElement('div');body.className='plan-scroll';
+    const body=document.createElement('div');body.className='plan-scroll';body.style.width=d.width+'px';
     const table=document.createElement('table');table.className='plan-table plan-table-live';
     table.setAttribute('aria-label',plan.periodKind==='year'?'年计划横纵表格':plan.periodKind==='month'?'月计划横纵表格':'周计划横纵表格');if(plan.periodKind==='year')wrap.classList.add('v115-year-plan');
     const cg=document.createElement('colgroup');
@@ -13810,7 +13808,6 @@ function toggleDoc35Plan(owner,key,block){
   }
 
   function reconcileRenderedPlanHeights(){
-    if(currentFreeMode())return;
     let changed=false;
     for(const el of topicLayer.querySelectorAll(':scope > .plan-node.plan-inline[data-id]')){
       const id=el.dataset.id,t=topicById(id),table=el.querySelector('.plan-table-live');
@@ -13825,6 +13822,9 @@ function toggleDoc35Plan(owner,key,block){
         const box=child.getBoundingClientRect();
         if(box.width>0&&box.height>0)bottom=Math.max(bottom,box.bottom);
       }
+      const projection=el.querySelector(':scope > .v29-views');if(projection)bottom=Math.max(bottom,projection.getBoundingClientRect().bottom);
+      const width=projection?Math.ceil(projection.offsetWidth):0;
+      if(Math.abs(width-(v30RenderedWidths.get(id)||0))>1){v30RenderedWidths.set(id,width);changed=true;}
       const measured=Math.ceil((bottom-tableRect.top)/Math.max(.1,state.zoom)+2);
       const predicted=getPlanMetrics(t).height;
       const required=Math.max(predicted,measured);
@@ -14807,7 +14807,7 @@ function toggleDoc35Plan(owner,key,block){
   $('cloudUseRemote').addEventListener('click',()=>void useRemote());
   $('cloudUseLocal').addEventListener('click',()=>void useLocal());
   // V107: one recovery loop for startup, foreground, bfcache and changing networks.
-  function v107CloudBusy(){return document.querySelector('.v29-edit-dialog[open]')||r22DrawingPointers.size||v127Gesture||planMiniDrag||quadrantDrag||v54GroupDrag||cloud.sending||state.editing||state.matrixEditing||state.planEditing||quadrantEditing||doc35Active&&doc35Saving||document.body.classList.contains('plan-is-dragging')||document.body.classList.contains('plan-resize-active')||document.querySelector('.plan-mini-resizer.resizing,.topic-resize-handle.dragging')||topicDrag||freeNodeDrag||freeWireDrag||axisDrag||columnResize||rowResize||boardTabDrag||outlineDrag?.active||outlineRenaming||inlineEditing||inlineDragging?.active;}
+  function v107CloudBusy(){return document.querySelector('.v30-inline')||r22DrawingPointers.size||v127Gesture||planMiniDrag||quadrantDrag||v54GroupDrag||cloud.sending||state.editing||state.matrixEditing||state.planEditing||quadrantEditing||doc35Active&&doc35Saving||document.body.classList.contains('plan-is-dragging')||document.body.classList.contains('plan-resize-active')||document.querySelector('.plan-mini-resizer.resizing,.topic-resize-handle.dragging')||topicDrag||freeNodeDrag||freeWireDrag||axisDrag||columnResize||rowResize||boardTabDrag||outlineDrag?.active||outlineRenaming||inlineEditing||inlineDragging?.active;}
   let crossMetaOwner='',crossMetaCache=null,crossStats={metaRequests:0,fullRequests:0,estimatedBytes:0},crossRealtime='not_connected',crossGraphMeta=0,crossGraphFull=0,crossGraphBytes=0,crossGraphAudit=0,crossGraphOwner='';
   function v107WakeCloud(force=false){
     if(v136PreviewMode)return Promise.resolve();
@@ -17290,7 +17290,7 @@ if(data.v56RecoveredPlanGroups){
   function r24Draft(){
     return r24Composing||crossNoteComposing||state.editing||state.matrixEditing||state.planEditing||
       inlineEditing||quadrantEditing||outlineDocEditing||outlineRenaming||doc38Editing||
-      doc35SaveTimer||doc35Saving||document.querySelector('.plan-mini-editor,.v29-edit-dialog[open]');
+      doc35SaveTimer||doc35Saving||document.querySelector('.plan-mini-editor,.v30-inline');
   }
   function r24UpdateState(){
     try{
