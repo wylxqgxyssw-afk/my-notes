@@ -1056,7 +1056,7 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="application-name" content="有点空・录">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.191">
+<meta name="app-build" content="1.0.192">
 <style>/* DIY_DUAL_MANUAL_UPDATE_V1 */
 #appUpdateBanner:not([hidden]){top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(420px,calc(100vw - 32px))!important;box-sizing:border-box!important;z-index:2147483000!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:10px!important;padding:18px!important;color:var(--text,#20242b)!important;background:var(--panel,#fff)!important;border:1px solid #8392a455!important;box-shadow:0 16px 48px #0005!important;border-radius:14px!important;}
 #appUpdateBanner .app-update-copy{flex:0 0 100%!important;font-size:13px!important;}
@@ -2548,6 +2548,42 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
 .v26-hold-ready{outline:2px solid #20b9ff;outline-offset:2px}
 
 </style>
+<style>
+/* V29 row projection: independent placement, canonical cell data, automatic trunks */
+.v29-views{position:absolute;top:calc(100% + 24px);left:0;display:flex;flex-direction:column;gap:14px;z-index:20;pointer-events:auto;color:var(--matrix-ink,#eee);font:13px/1.5 system-ui,sans-serif}
+.v29-panel{border:1px solid #80808080;background:var(--matrix-bg,#363638);border-radius:10px;box-shadow:0 2px 8px #0002;overflow:hidden;max-width:100%}
+.v29-head{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid #80808050}
+.v29-head>span{flex:1;cursor:move;touch-action:none;user-select:none;font-weight:650}
+.v29-panel button,.v29-edit-dialog button{font:inherit;color:inherit;background:transparent;border:1px solid #80808066;border-radius:5px;padding:4px 8px;cursor:pointer}
+.v29-panel button:hover,.v29-edit-dialog button:hover{background:#80808022}
+.v29-scroll{overflow:auto;max-height:520px;overscroll-behavior:contain;touch-action:pan-x pan-y;scrollbar-width:thin}
+.v29-flow{position:relative;display:flex;align-items:stretch;gap:48px;padding:22px 20px;min-width:100%;width:max-content;box-sizing:border-box}
+.v29-column{position:relative;z-index:1;min-width:112px;display:flex;flex-direction:column;justify-content:center;gap:12px}
+.v29-roots{display:flex;flex-direction:column;justify-content:center;gap:12px;flex:1}
+.v29-tree{display:flex;align-items:center;gap:18px;position:relative}
+.v29-children{display:flex;flex-direction:column;gap:8px;border-left:1px solid #8bad76;padding-left:14px;position:relative}
+.v29-children:before,.v29-children>.v29-tree:before{content:'';position:absolute;height:1px;background:#8bad76;width:14px;left:-14px;top:50%}
+.v29-children:before{left:-18px;width:18px}
+.v29-card{position:relative;display:flex;align-items:center;flex-wrap:wrap;max-width:300px;min-width:80px;padding:5px;border:1px solid #8bad76;border-radius:5px;background:var(--matrix-bg,#363638);box-shadow:inset 0 0 0 30px #8bad7612}
+.v29-card-text{white-space:pre-wrap;word-break:break-word;max-width:255px;text-align:left;border:0!important;padding:5px!important}
+.v29-card-actions{display:flex;gap:3px;margin-left:auto}.v29-card-actions button{padding:1px 5px;font-size:11px}
+.v29-thumbs img{max-width:110px;max-height:100px;object-fit:contain}
+.v29-tag{align-self:center;display:flex;align-items:center;gap:5px;color:var(--matrix-ink,#eee);background:#cfab3822;border-bottom:2px solid #c8a435;padding:4px 6px;border-radius:4px;max-width:280px;overflow-wrap:anywhere}
+.v29-empty{padding:7px;border:1px dashed #8bad7680;border-radius:5px;text-align:center;opacity:.7}
+.v29-spine{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:0}
+.v29-spine path{stroke:#5792e5;stroke-width:1.6;fill:none;stroke-linecap:round}
+#planFocusOverlay .v29-views{position:absolute;top:auto;bottom:12px;left:12px;width:calc(100% - 24px)!important;max-height:45%;overflow:auto;z-index:30}
+#planFocusOverlay .v29-scroll{max-height:30vh}
+.v29-edit-dialog{box-sizing:border-box;width:min(480px,94vw);padding:18px;border:1px solid #888;border-radius:12px;color:var(--matrix-ink,#eee);background:var(--matrix-bg,#363638);font:14px/1.5 system-ui,sans-serif;z-index:100200}
+.v29-edit-dialog::backdrop{background:#0006}.v29-edit-dialog h3{margin:0 0 5px}.v29-edit-hint{opacity:.7;margin-bottom:10px}
+.v29-edit-dialog textarea,.v29-edit-dialog select{display:block;width:100%;box-sizing:border-box;border:1px solid #888;border-radius:5px;color:inherit;background:transparent;font:inherit;padding:8px;margin:5px 0 12px}
+.v29-edit-dialog select option{color:var(--matrix-ink,#eee);background:var(--matrix-bg,#363638)}.v29-edit-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.v29-edit-error{color:#e49b80;min-height:18px}.v29-primary{background:#3679c6!important;color:#fff!important}
+
+.v29-row-action{position:absolute;top:1px;right:1px;z-index:6;border:0;border-radius:3px;padding:0 4px;line-height:17px;font-size:13px;color:var(--matrix-ink,#eee);background:var(--matrix-bg,#363638);cursor:pointer;opacity:.35}
+.v29-row-action:hover,.v29-row-action:focus{opacity:1}
+@media(any-pointer:coarse){.v29-row-action{opacity:1;min-width:25px;min-height:25px}}
+</style>
 </head>
 <body>
 <div class="app">
@@ -3670,6 +3706,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         node.kind='plan';node.plan={periodKind:['year','month'].includes(p.periodKind)?p.periodKind:'week',
           layout:p.layout==='cards'?'cards':'table',group:p.group==='category'?'category':'date',
           v134Fold:v134CleanFold(p.v134Fold,['date','category']),
+          v29RowViews:v29CleanViews(p.v29RowViews,categories,periods),
           ...(p.archiveStorage===true?{archiveStorage:true}:{}),categories,periods,cells,blockCells,richMap:readPlanRichMap(p.richMap,categories,periods,cells),
           // 行列宽高以 axisId 存储，排序切换后始终跟随原分类/日期。
           colSizes:{date:cleanPlanDims(p.colSizes?.date),category:cleanPlanDims(p.colSizes?.category)},
@@ -7044,6 +7081,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       }
     }
     const dead=arr.splice(idx,1)[0];
+    if(t.plan.v29RowViews)t.plan.v29RowViews=t.plan.v29RowViews.filter(v=>v.axis!==axis||v.rowId!==id);
     if(selectedPlanAxis?.planId===t.id&&selectedPlanAxis.id===id)selectedPlanAxis=null;
     for(const key of new Set([...Object.keys(t.plan.cells),...Object.keys(t.plan.blockCells||{})])){
       const [c,p]=key.split('|');if(axis==='categories'?c===dead.id:p===dead.id){
@@ -8656,6 +8694,11 @@ function toggleDoc35Plan(owner,key,block){
     const v112Header=document.elementFromPoint(clientX,clientY)?.closest('th[data-v112-column-id]');
     const v112HeaderPlan=topicById(v112Header?.dataset.v112PlanId);
     if(v112HeaderPlan?.kind==='plan'&&v112Header.dataset.v112ColumnId!==MONTH_MEMO_PERIOD.id)menu.append(makeItem('＋ 在此列后插入新列',()=>planAddAxis(v112HeaderPlan,planAxes(v112HeaderPlan).colAxis,v112Header.dataset.v112ColumnId)));
+    const v29Hit=document.elementFromPoint(clientX,clientY)?.closest('tr[data-axis-id]'),v29Table=v29Hit?.closest('.plan-node'),v29Topic=topicById(v29Table?.dataset.id);
+    if(v29Topic?.kind==='plan'&&v29Hit&&v29Hit.firstElementChild?.contains(document.elementFromPoint(clientX,clientY))){
+      const v29Axis=planAxes(v29Topic).rowAxis,v29Id=v29Hit.dataset.axisId;
+      if(planAxes(v29Topic).rows.some(r=>r.id===v29Id))menu.append(makeItem('生成 / 展开总分总视图',()=>v29ToggleRow(v29Topic,v29Axis,v29Id)));
+    }
     if(!block.drawing)menu.append(makeItem('跨画布关联 · 内容双向同步',()=>v26SyncPicker({kind:'plan',id:block.id})));
     if(!block.drawing){const linkBtn=makePlanButton('关联 ›',()=>{});v145BindButtonSubmenu(linkBtn,()=>v156CategoryItems({kind:'plan',id:block.id},owner,key,block),0);menu.append(linkBtn);}
     menu.append(makeItem('编辑这个小块标题',()=>{const row=[...document.querySelectorAll('.plan-mini-block[data-block-id]')].find(el=>el.dataset.planOwnerId===owner.id&&el.dataset.planKey===key&&el.dataset.blockId===block.id);if(row)openPlanMiniEditor(owner,key,block.id,row);}));
@@ -9142,7 +9185,7 @@ function toggleDoc35Plan(owner,key,block){
     if(r22Events.length>100)r22Events.shift();
     try{localStorage.setItem('record2-r24-monitor',JSON.stringify(r22Events));}catch{}
   }
-  function r22Monitor(){let prior=[];try{prior=JSON.parse(localStorage.getItem('record2-r24-monitor')||'[]');}catch{}return {version:'1.0.0.28',events:r22Events.length?r22Events:prior};}
+  function r22Monitor(){let prior=[];try{prior=JSON.parse(localStorage.getItem('record2-r24-monitor')||'[]');}catch{}return {version:'1.0.0.29',events:r22Events.length?r22Events:prior};}
   window.__record2Monitor24=r22Monitor;
   let v54SelectedPlanBlocks=new Set(),v54PlanMarquee=null,v54GroupDrag=null,v54PlanIgnoreClickUntil=0;
   function v54Ref(ownerId,key,id){return JSON.stringify([ownerId,key,id]);}
@@ -10261,6 +10304,7 @@ function toggleDoc35Plan(owner,key,block){
     hidePlanViewMenu();const menu=document.createElement('div');menu.className='plan-view-menu';menu.setAttribute('role','menu');
     const title=document.createElement('div');title.className='plan-view-menu-caption';title.textContent='表头操作';menu.append(title);v156MenuEntry(menu,v156Axis(t,axis,id),x,y);
     const item=t.plan[axis]?.find(a=>a.id===id);
+    if(item&&axis===planAxes(t).rowAxis)menu.append(makePlanButton('生成 / 展开总分总视图',()=>{hidePlanViewMenu();v29ToggleRow(t,axis,id);}));
     if(item&&axis===planAxes(t).colAxis)v134PlanFoldMenu(menu,t,item);
     if(axis==='periods'&&t.plan.periodKind==='month')menu.append(makePlanButton('关联周计划',()=>{hidePlanViewMenu();openPlanLinkPicker(t,id,x,y);}));
     if(axis==='periods'&&t.plan.periodKind==='year')menu.append(makePlanButton('关联月计划',()=>{hidePlanViewMenu();openYearMonthPicker(t,id,x,y);}));
@@ -10466,6 +10510,201 @@ function toggleDoc35Plan(owner,key,block){
       if(owner?.kind==='plan'&&add)openPlanMiniEditor(owner,key,null,add);
     });
   }
+  // V29: a row projection, not a copied table. Every card resolves a canonical
+  // owner/key/block ID at the moment it is edited. Only view placement is saved.
+  function v29CleanViews(raw,categories,periods){
+    if(!Array.isArray(raw))return [];
+    const seen=new Set();
+    return raw.filter(v=>v&&['categories','periods'].includes(v.axis)&&typeof v.rowId==='string'&&
+      (v.axis==='categories'?categories:periods).some(r=>r.id===v.rowId)&&
+      !seen.has(v.axis+'|'+v.rowId)&&seen.add(v.axis+'|'+v.rowId)).slice(0,60).map(v=>({
+        axis:v.axis,rowId:v.rowId,collapsed:v.collapsed===true,
+        dx:Math.max(-10000,Math.min(10000,Number(v.dx)||0)),dy:Math.max(-10000,Math.min(10000,Number(v.dy)||0))
+      }));
+  }
+  function v29Views(t){return t.plan.v29RowViews||=([]);}
+  function v29ToggleRow(t,axis,rowId){
+    if(v136PreviewMode)return;
+    const views=v29Views(t),existing=views.find(v=>v.axis===axis&&v.rowId===rowId);
+    if(existing)existing.collapsed=false;
+    else views.push({axis,rowId,collapsed:false,dx:0,dy:0});
+    scheduleSave('计划表 · 生成总分总视图');render();
+  }
+  function v29RowSlots(t,axis,rowId){
+    const a=planAxes(t);if(a.rowAxis!==axis)return [];
+    const row=a.rows.find(x=>x.id===rowId);if(!row)return [];
+    const result=[],add=(label,slot)=>result.push({label,ownerId:slot.owner.id,key:planCellKey(slot.cat,slot.period)});
+    if(t.plan.group==='date'){
+      if(hasIntegratedMonth(t))add('月计划',integratedMonthSlot(t,row));
+      add(t.plan.periodKind==='week'?'周计划':t.plan.periodKind==='month'?'月计划':'年计划',planCategoryHeaderSlot(t,row));
+    }
+    // Include folded/hidden columns too. Their actual data remain accessible.
+    for(const col of a.cols){
+      const cat=t.plan.group==='date'?row:col,period=t.plan.group==='date'?col:row;
+      add(col.name,planPeriodSlot(t,cat,period));
+    }
+    return result;
+  }
+  function v29Resolve(tId,axis,rowId,slot){
+    const t=topicById(tId);
+    if(t?.kind!=='plan')return null;
+    const s=v29RowSlots(t,axis,rowId).find(x=>x.ownerId===slot.ownerId&&x.key===slot.key);
+    const owner=s&&topicById(s.ownerId);return owner?.kind==='plan'?{owner,key:s.key,list:planBlockList(owner,s.key)}:null;
+  }
+  function v29Mutate(tId,axis,rowId,slot,blockId,action,options={}){
+    if(v136PreviewMode)return false;
+    const c=v29Resolve(tId,axis,rowId,slot);if(!c)return false;
+    const {owner,key,list}=c,item=list.find(x=>x.id===blockId);
+    if(blockId&&!item)return false;
+    const text=String(options.text??'').trim();
+    if(action==='delete'){
+      if(!item)return false;
+      // Delete only the selected node, promoting its children (same as original menu).
+      for(const child of list)if(child.groupParentId===item.id){
+        if(item.groupParentId)child.groupParentId=item.groupParentId;
+        else{delete child.groupParentId;delete child.groupLayout;}
+      }
+      list.splice(list.indexOf(item),1);
+    }else if(action==='add'){
+      if(!text||list.length>=400)return false;
+      const fresh={id:makeId(),text,linkId:null};
+      if(item){fresh.groupParentId=item.id;fresh.groupLayout='branch';item.groupCollapsed=false;}
+      list.push(fresh);
+    }else if(action==='edit'){
+      if(!item||item.drawing||!text)return false;
+      const parentId=options.parentId||'',family=v54PlanDescendants(list,item.id);
+      if(parentId&&(!list.some(x=>x.id===parentId)||family.has(parentId)))return false;
+      item.marks=validMarks(updateMarksForEdit(item.marks||[],item.text,text),text);
+      item.text=text;
+      if(parentId!==String(item.groupParentId||'')){
+        if(parentId){item.groupParentId=parentId;item.groupLayout='branch';list.find(x=>x.id===parentId).groupCollapsed=false;}
+        else{delete item.groupParentId;delete item.groupLayout;}
+      }
+    }else if(action==='up'||action==='down'){
+      if(!item)return false;
+      const peers=list.filter(x=>(x.groupParentId||'')===(item.groupParentId||'')),at=peers.indexOf(item),other=peers[at+(action==='up'?-1:1)];
+      if(!other)return false;
+      // Move the full subtree together, never duplicate node IDs.
+      const family=v54PlanDescendants(list,item.id),group=list.filter(x=>family.has(x.id));
+      const remain=list.filter(x=>!family.has(x.id)),otherFamily=v54PlanDescendants(remain,other.id);
+      let dest=remain.indexOf(other);
+      if(action==='down')while(dest+1<remain.length&&otherFamily.has(remain[dest+1].id))dest++;
+      remain.splice(dest+(action==='down'?1:0),0,...group);list.splice(0,list.length,...remain);
+    }else return false;
+    planSyncCellTextFromBlocks(owner,key,false);planReleaseFoldedRowHeight(owner,key);
+    scheduleSave('计划表 · 总分总 · '+({add:'新增',delete:'删除',edit:'编辑',up:'上移',down:'下移'}[action]));render();return true;
+  }
+  function v29Edit(t,view,slot,id=null,parent=null){
+    if(v136PreviewMode)return;
+    const c=v29Resolve(t.id,view.axis,view.rowId,slot);if(!c)return;
+    const item=id?c.list.find(x=>x.id===id):null;if(id&&!item)return;
+    if(item?.drawing){notify('绘图节点请在原表格编辑；内容即时共享');return;}
+    if(document.querySelector('.v29-edit-dialog'))return;
+    const dialog=document.createElement('dialog');dialog.className='v29-edit-dialog';
+    const title=document.createElement('h3');title.textContent=item?'编辑事项':'新增事项';dialog.append(title);
+    const hint=document.createElement('div');hint.textContent=slot.label+' · 与原表格共享';hint.className='v29-edit-hint';dialog.append(hint);
+    const input=document.createElement('textarea');input.rows=5;input.value=item?.text||'';input.placeholder='输入事项（支持换行）';input.setAttribute('aria-label','事项内容');dialog.append(input);
+    let select=null;
+    if(item){
+      const label=document.createElement('label');label.textContent='所属上级';
+      select=document.createElement('select');const root=document.createElement('option');root.value='';root.textContent='无（根节点）';select.append(root);
+      const family=v54PlanDescendants(c.list,item.id);
+      for(const x of c.list)if(!family.has(x.id)){const op=document.createElement('option');op.value=x.id;op.textContent=x.text.slice(0,90);select.append(op);}
+      select.value=item.groupParentId||'';label.append(select);dialog.append(label);
+    }
+    const error=document.createElement('div');error.className='v29-edit-error';dialog.append(error);
+    const buttons=document.createElement('div');buttons.className='v29-edit-actions';
+    const close=()=>{dialog.close();dialog.remove();};
+    const btn=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;buttons.append(b);return b;};
+    if(item){
+      btn('上移',()=>{close();v29Mutate(t.id,view.axis,view.rowId,slot,id,'up');});
+      btn('下移',()=>{close();v29Mutate(t.id,view.axis,view.rowId,slot,id,'down');});
+      btn('删除',()=>{if(confirm('删除此事项？原表格也会删除，下级保留。')){close();v29Mutate(t.id,view.axis,view.rowId,slot,id,'delete');}});
+    }
+    btn('取消',close);const save=btn('保存',()=>{if(!input.value.trim()){error.textContent='请输入内容，删除请使用删除按钮。';return;}
+      if(v29Mutate(t.id,view.axis,view.rowId,slot,item?id:parent,item?'edit':'add',{text:input.value,parentId:select?.value}))close();
+      else error.textContent='事项已经移动或不可用，请关闭后重试。';
+    });save.classList.add('v29-primary');
+    dialog.append(buttons);dialog.addEventListener('cancel',e=>{e.preventDefault();close();});document.body.append(dialog);dialog.showModal();input.focus();
+  }
+  function v29CardTree(t,view,slot,list,root,seen){
+    if(seen.has(root.id))return null;seen.add(root.id);
+    const tree=document.createElement('div');tree.className='v29-tree';
+    const card=document.createElement('div');card.className='v29-card';card.dataset.v29BlockId=root.id;
+    const content=document.createElement('button');content.type='button';content.className='v29-card-text';content.title='编辑原事项';
+    renderMarkedText(content,root.text,root.marks||[]);content.onclick=()=>v29Edit(t,view,slot,root.id);
+    card.append(content);
+    if(root.images?.length){const thumbs=document.createElement('div');thumbs.className='v29-thumbs';for(const im of root.images){const src=im.dataUrl||im.src||im.url;if(typeof src==='string'&&src.startsWith('data:image/')){const img=document.createElement('img');img.src=src;img.alt='原节点图片';thumbs.append(img);}}card.append(thumbs);}
+    const actions=document.createElement('div');actions.className='v29-card-actions';
+    const add=document.createElement('button');add.type='button';add.textContent='+';add.title='新增下级';add.setAttribute('aria-label','新增下级');add.onclick=()=>v29Edit(t,view,slot,null,root.id);actions.append(add);
+    if(root.textMode){const doc=document.createElement('button');doc.type='button';doc.textContent='正文';doc.onclick=()=>openDoc35({kind:'plan',ownerId:slot.ownerId,key:slot.key,blockId:root.id});actions.append(doc);}
+    card.append(actions);tree.append(card);
+    const kids=list.filter(x=>x.groupParentId===root.id&&!seen.has(x.id));
+    if(kids.length){const branch=document.createElement('div');branch.className='v29-children';for(const k of kids){const node=v29CardTree(t,view,slot,list,k,seen);if(node)branch.append(node);}tree.append(branch);}
+    return tree;
+  }
+  function v29DrawSpine(flow){
+    if(!flow.isConnected)return;
+    const svg=flow.querySelector('.v29-spine'),groups=[...flow.querySelectorAll('.v29-column')],base=flow.getBoundingClientRect(),scale=base.width/Math.max(1,flow.offsetWidth);
+    svg.setAttribute('viewBox','0 0 '+flow.offsetWidth+' '+flow.offsetHeight);svg.replaceChildren();
+    const pos=el=>{const r=el.getBoundingClientRect();return {x:(r.left-base.left)/scale,y:(r.top+r.height/2-base.top)/scale,w:r.width/scale};};
+    const path=d=>{const el=document.createElementNS('http://www.w3.org/2000/svg','path');el.setAttribute('d',d);svg.append(el);};
+    for(let i=0;i<groups.length-1;i++){
+      const a=groups[i],b=groups[i+1],ar=a.querySelector('.v29-roots'),br=b.querySelector('.v29-roots');
+      const A=pos(ar),B=pos(br),left=A.x+A.w,right=B.x,mid=(left+right)/2;
+      const leaves=[...ar.querySelectorAll('.v29-tree')].filter(n=>!n.querySelector(':scope > .v29-children')).map(n=>n.querySelector(':scope > .v29-card'));
+      const starts=(leaves.length?leaves:[...ar.children]).map(pos);
+      const ends=[...br.children].map(n=>pos(n.querySelector(':scope > .v29-card')||n));
+      const all=[...starts,...ends].map(n=>n.y);
+      if(!all.length)continue;path('M'+mid+' '+Math.min(...all)+' V'+Math.max(...all));
+      for(const n of starts)path('M'+(n.x+n.w)+' '+n.y+' H'+mid);
+      for(const n of ends)path('M'+mid+' '+n.y+' H'+n.x);
+    }
+  }
+  function v29RenderViews(t,wrap,p){
+    const a=planAxes(t),views=(t.plan.v29RowViews||[]).filter(v=>v.axis===a.rowAxis&&a.rows.some(r=>r.id===v.rowId));if(!views.length)return;
+    const host=document.createElement('div');host.className='v29-views';
+    host.style.width=Math.max(480,Math.min(1800,p.w))+'px';
+    host.addEventListener('pointerdown',e=>e.stopPropagation());host.addEventListener('click',e=>e.stopPropagation());host.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();});
+    for(const view of views){
+      const row=a.rows.find(r=>r.id===view.rowId),panel=document.createElement('section');panel.className='v29-panel';panel.dataset.v29RowId=view.rowId;
+      panel.style.transform='translate('+view.dx+'px,'+view.dy+'px)';
+      const head=document.createElement('div');head.className='v29-head';
+      const label=document.createElement('span');label.textContent='总分总 · '+row.name;label.title='拖动以独立调整视图位置';head.append(label);
+      const drag=e=>{
+        if(e.button!==0||!e.isPrimary||v136PreviewMode)return;e.preventDefault();e.stopPropagation();
+        const x=e.clientX,y=e.clientY,scale=panel.getBoundingClientRect().width/Math.max(1,panel.offsetWidth),dx=view.dx,dy=view.dy;let nx=dx,ny=dy;
+        const move=ev=>{if(ev.pointerId!==e.pointerId)return;nx=dx+(ev.clientX-x)/scale;ny=dy+(ev.clientY-y)/scale;panel.style.transform='translate('+nx+'px,'+ny+'px)';};
+        const end=ev=>{if(ev.pointerId!==e.pointerId)return;window.removeEventListener('pointermove',move,true);window.removeEventListener('pointerup',end,true);window.removeEventListener('pointercancel',end,true);if(ev.type==='pointercancel'){panel.style.transform='translate('+dx+'px,'+dy+'px)';return;}if(Math.hypot(nx-dx,ny-dy)>3){view.dx=nx;view.dy=ny;scheduleSave('计划表 · 总分总视图位置');render();}};
+        window.addEventListener('pointermove',move,true);window.addEventListener('pointerup',end,true);window.addEventListener('pointercancel',end,true);
+      };label.addEventListener('pointerdown',drag);
+      const btn=(text,title,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.title=title;b.setAttribute('aria-label',title);b.onclick=()=>{if(!v136PreviewMode)fn();};head.append(b);};
+      btn(view.collapsed?'展开':'收起','展开或收起总分总',()=>{view.collapsed=!view.collapsed;scheduleSave('计划表 · 总分总展开收起');render();});
+      btn('复位','回到表格附近',()=>{view.dx=0;view.dy=0;scheduleSave('计划表 · 总分总位置复位');render();});
+      btn('×','移除衍生视图（保留表格数据）',()=>{t.plan.v29RowViews=v29Views(t).filter(x=>x!==view);scheduleSave('计划表 · 移除总分总视图');render();});
+      panel.append(head);
+      if(!view.collapsed){
+        const scroll=document.createElement('div');scroll.className='v29-scroll';
+        const flow=document.createElement('div');flow.className='v29-flow';
+        const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','v29-spine');flow.append(svg);
+        for(const slot of v29RowSlots(t,view.axis,view.rowId)){
+          const c=v29Resolve(t.id,view.axis,view.rowId,slot);if(!c)continue;
+          const column=document.createElement('div');column.className='v29-column';
+          const roots=document.createElement('div');roots.className='v29-roots';
+          const seen=new Set(),ids=new Set(c.list.map(x=>x.id)),first=c.list.filter(x=>!x.groupParentId||!ids.has(x.groupParentId));
+          for(const item of [...first,...c.list]){if(seen.has(item.id))continue;const tree=v29CardTree(t,view,slot,c.list,item,seen);if(tree)roots.append(tree);}
+          if(!roots.children.length){const empty=document.createElement('div');empty.className='v29-empty';empty.textContent='暂无事项';roots.append(empty);}
+          const tag=document.createElement('div');tag.className='v29-tag';tag.textContent=slot.label;
+          const add=document.createElement('button');add.type='button';add.textContent='＋';add.title='新增事项';add.setAttribute('aria-label',slot.label+' 新增事项');add.onclick=()=>v29Edit(t,view,slot);
+          tag.append(add);column.append(roots,tag);flow.append(column);
+        }
+        scroll.append(flow);panel.append(scroll);requestAnimationFrame(()=>v29DrawSpine(flow));
+      }
+      host.append(panel);
+    }
+    wrap.append(host);
+  }
+
   function renderPlanNode(t,p){
     planStableFields(t);
     const plan=t.plan,d=getPlanMetrics(t),axes=d.axes,byDate=plan.group==='date';
@@ -10571,6 +10810,13 @@ function toggleDoc35Plan(owner,key,block){
         if(!note.classList.contains('plan-block-wrap')&&!note.classList.contains('plan-linked-month'))note.style.height=(d.heights[r+1]-1)+'px';
         td.append(note);registerPlanMiniDropCell(td);tr.append(td);
       }
+      // Also expose a row action on an empty first cell and on touch.
+      if(!monthRow){
+        const first=tr.firstElementChild;
+        const rowAction=document.createElement('button');rowAction.type='button';rowAction.className='v29-row-action';rowAction.textContent='⋯';rowAction.title='生成 / 展开总分总视图';rowAction.setAttribute('aria-label','生成 / 展开总分总视图');
+        rowAction.onpointerdown=e=>e.stopPropagation();rowAction.onclick=e=>{e.stopPropagation();v29ToggleRow(t,axes.rowAxis,row.id);};first.append(rowAction);
+        first.addEventListener('contextmenu',e=>{if(e.target.closest('.plan-mini-block,.plan-axis-label,textarea,input,button'))return;e.preventDefault();e.stopPropagation();openPlanAxisContext(t,axes.rowAxis,row.id,e.clientX,e.clientY);});
+      }
       tbody.append(tr);
     }
     table.append(tbody);body.append(table);wrap.append(body);v130AddColumnRail(wrap,t);
@@ -10619,6 +10865,7 @@ function toggleDoc35Plan(owner,key,block){
     const archiveCols=document.createElement('button');archiveCols.type='button';archiveCols.className='r22-plan-archive';archiveCols.textContent='归档选列';archiveCols.onpointerdown=e=>{e.preventDefault();e.stopPropagation();};archiveCols.onclick=e=>{e.stopPropagation();const c=v118ColumnSelection;if(c.tableId!==t.id||!c.ids.size){notify('请先框选需要移动的列');return;}v121Choose(v121ColumnSelection(t,[...c.ids][0]));};wrap.append(archiveCols);
     body.addEventListener('scroll',()=>queuePlanDividerSync(wrap),{passive:true});
     queuePlanDividerSync(wrap);
+    v29RenderViews(t,wrap,p);
     return wrap;
   }
 
@@ -14560,7 +14807,7 @@ function toggleDoc35Plan(owner,key,block){
   $('cloudUseRemote').addEventListener('click',()=>void useRemote());
   $('cloudUseLocal').addEventListener('click',()=>void useLocal());
   // V107: one recovery loop for startup, foreground, bfcache and changing networks.
-  function v107CloudBusy(){return r22DrawingPointers.size||v127Gesture||planMiniDrag||quadrantDrag||v54GroupDrag||cloud.sending||state.editing||state.matrixEditing||state.planEditing||quadrantEditing||doc35Active&&doc35Saving||document.body.classList.contains('plan-is-dragging')||document.body.classList.contains('plan-resize-active')||document.querySelector('.plan-mini-resizer.resizing,.topic-resize-handle.dragging')||topicDrag||freeNodeDrag||freeWireDrag||axisDrag||columnResize||rowResize||boardTabDrag||outlineDrag?.active||outlineRenaming||inlineEditing||inlineDragging?.active;}
+  function v107CloudBusy(){return document.querySelector('.v29-edit-dialog[open]')||r22DrawingPointers.size||v127Gesture||planMiniDrag||quadrantDrag||v54GroupDrag||cloud.sending||state.editing||state.matrixEditing||state.planEditing||quadrantEditing||doc35Active&&doc35Saving||document.body.classList.contains('plan-is-dragging')||document.body.classList.contains('plan-resize-active')||document.querySelector('.plan-mini-resizer.resizing,.topic-resize-handle.dragging')||topicDrag||freeNodeDrag||freeWireDrag||axisDrag||columnResize||rowResize||boardTabDrag||outlineDrag?.active||outlineRenaming||inlineEditing||inlineDragging?.active;}
   let crossMetaOwner='',crossMetaCache=null,crossStats={metaRequests:0,fullRequests:0,estimatedBytes:0},crossRealtime='not_connected',crossGraphMeta=0,crossGraphFull=0,crossGraphBytes=0,crossGraphAudit=0,crossGraphOwner='';
   function v107WakeCloud(force=false){
     if(v136PreviewMode)return Promise.resolve();
@@ -16342,7 +16589,7 @@ function toggleDoc35Plan(owner,key,block){
   },true);
   document.addEventListener('pointerdown',e=>{if(v121Context&&!v121Context.contains(e.target))v121CloseContext();},true);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){v121Close();v121CloseContext();}else if(v121Dialog&&!e.target.closest('input,textarea,[contenteditable]'))e.stopImmediatePropagation();},true);
-  $('r22MonitorMenu').addEventListener('click',()=>{const a=document.createElement('a');const u=URL.createObjectURL(new Blob([JSON.stringify(r22Monitor(),null,2)],{type:'application/json'}));a.href=u;a.download='Record2-1.0.0.28-Runtime.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);});
+  $('r22MonitorMenu').addEventListener('click',()=>{const a=document.createElement('a');const u=URL.createObjectURL(new Blob([JSON.stringify(r22Monitor(),null,2)],{type:'application/json'}));a.href=u;a.download='Record2-1.0.0.29-Runtime.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);});
   $('archiveMenuItem').addEventListener('click',e=>{e.stopPropagation();v121Open();});
   $('contextArchiveNode').addEventListener('click',e=>{e.stopPropagation();const pick=r22ArchivePick();hideDeleteContext();v121Choose(pick);});
 
@@ -16597,7 +16844,7 @@ function crossBranchSameShape(a,b){return a.length===b.length&&a.every((x,i)=>x.
  return await read('*');
 }
 
-  function crossNoteReport21(){return JSON.stringify({version:'1.0.0.28',project:'xzrlqxrfkccswybiowhc',connected:!!crossNoteReady()&&!!crossNoteLastCheck&&!crossNoteError,rows:crossNoteRows.size,linked:[...crossNoteRows.values()].filter(r=>roleTargets(r).length).length,unbound:[...crossNoteRows.values()].filter(r=>!roleTargets(r).length).length,targetCount:[...crossNoteRows.values()].reduce((n,r)=>n+roleTargets(r).length,0),sharedRows:[...crossNoteRows.values()].filter(r=>roleTargets(r).length>1).length,realtime:crossRealtime,...crossStats,graphMetaRequests:crossGraphMeta,graphFullRequests:crossGraphFull,graphEstimatedBytes:crossGraphBytes,egress:window.__flowMeter84?.report(),nodes:new Set([...crossNoteRows.values()].map(r=>crossNoteCanonical(r.node_ref))).size,conflicts:crossNoteConflicts.size,lastError:crossNoteError,lastCheck:crossNoteLastCheck},null,2);}
+  function crossNoteReport21(){return JSON.stringify({version:'1.0.0.29',project:'xzrlqxrfkccswybiowhc',connected:!!crossNoteReady()&&!!crossNoteLastCheck&&!crossNoteError,rows:crossNoteRows.size,linked:[...crossNoteRows.values()].filter(r=>roleTargets(r).length).length,unbound:[...crossNoteRows.values()].filter(r=>!roleTargets(r).length).length,targetCount:[...crossNoteRows.values()].reduce((n,r)=>n+roleTargets(r).length,0),sharedRows:[...crossNoteRows.values()].filter(r=>roleTargets(r).length>1).length,realtime:crossRealtime,...crossStats,graphMetaRequests:crossGraphMeta,graphFullRequests:crossGraphFull,graphEstimatedBytes:crossGraphBytes,egress:window.__flowMeter84?.report(),nodes:new Set([...crossNoteRows.values()].map(r=>crossNoteCanonical(r.node_ref))).size,conflicts:crossNoteConflicts.size,lastError:crossNoteError,lastCheck:crossNoteLastCheck},null,2);}
   let crossNoteLastCheck='';
   function crossNoteKick(delay=100){clearTimeout(crossNoteTimer);crossNoteTimer=setTimeout(()=>void crossNoteTick(),delay);}
   function crossNoteWatch(){
@@ -17043,7 +17290,7 @@ if(data.v56RecoveredPlanGroups){
   function r24Draft(){
     return r24Composing||crossNoteComposing||state.editing||state.matrixEditing||state.planEditing||
       inlineEditing||quadrantEditing||outlineDocEditing||outlineRenaming||doc38Editing||
-      doc35SaveTimer||doc35Saving||document.querySelector('.plan-mini-editor');
+      doc35SaveTimer||doc35Saving||document.querySelector('.plan-mini-editor,.v29-edit-dialog[open]');
   }
   function r24UpdateState(){
     try{
