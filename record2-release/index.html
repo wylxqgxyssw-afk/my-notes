@@ -1056,7 +1056,7 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="application-name" content="有点空・录">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.193">
+<meta name="app-build" content="1.0.194">
 <style>/* DIY_DUAL_MANUAL_UPDATE_V1 */
 #appUpdateBanner:not([hidden]){top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(420px,calc(100vw - 32px))!important;box-sizing:border-box!important;z-index:2147483000!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:10px!important;padding:18px!important;color:var(--text,#20242b)!important;background:var(--panel,#fff)!important;border:1px solid #8392a455!important;box-shadow:0 16px 48px #0005!important;border-radius:14px!important;}
 #appUpdateBanner .app-update-copy{flex:0 0 100%!important;font-size:13px!important;}
@@ -6897,7 +6897,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     return !!(String(t.plan.cells?.[key]||'').trim()||t.plan.blockCells?.[key]?.length||t.plan.richMap?.[planCellMarkKey(key)]?.length);
   }
   // V137: overwrite an occupied link in one transaction. Preserve the displaced views locally.
-  function bindMonthPeriod(month,periodId,week,direction=null,monthDirection=null){
+  function bindMonthPeriod(month,periodId,week,direction=null){
     if(month?.plan?.periodKind!=='month'||week?.plan?.periodKind!=='week')return false;
     settlePlanEditor();
     const period=month.plan.periods.find(p=>p.id===periodId);if(!period)return false;
@@ -6905,13 +6905,16 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if(prior?.month.id===month.id&&prior.period.id===periodId&&occupied?.week.id===week.id){
       if(v124ReconcileMonthViews(data.topics))scheduleSave('补齐月周共享分类');render();notify('当前已共享该周次');return true;
     }
-    const current=topicById(week.plan.integratedMonthRef?.monthId);
-    const result=v124IntegratedMapping(week,month,prior?.month.id===month.id?prior.link.categoryMap:null,true);
+    // V31: selecting a week column must not change the separate monthly memo source.
+    const memoRef=week.plan.integratedMonthRef;
+    const previous=prior?.month.id===month.id?prior.link.categoryMap:
+      memoRef?.monthId===month.id?v124ReverseMap(memoRef.categoryMap):{};
+    const result=v124MonthMap(month,week,previous,{initial:true});
     if(!result.complete){notify('分类已达20个上限，未更改原关联');return false;}
     const label=month.text+' / '+period.name;
     if(direction===null){
       v134Choose(week.text+' · 周计划',label,'week','month',d=>bindMonthPeriod(month,periodId,week,d),
-        '新关联自动替换旧周次关联。'+(current?.id!==month.id?'周表的月计划也会切换到目标月表，但不覆盖月计划正文；如需覆盖月计划，请在月计划列头单独操作。':'原有月计划关联保持不变。')+' 被替换的旧表保留原内容。');return false;
+        '只覆盖选中的周次与周计划分类事项；周表的月计划列及其来源不变。被替换的旧周次保留原内容。');return false;
     }
     if(!['week','month'].includes(direction))return false;
     scheduleSave('重新关联前备份 · '+label);
@@ -6919,8 +6922,6 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if(prior)unlinkMonthPeriod(prior.month,prior.period.id);
     if(occupied&&occupied.week.id!==week.id)unlinkMonthPeriod(month,periodId);
     week.plan.categories=result.rows;
-    if(current?.id!==month.id)v137SetIntegrated(week,month,result,monthDirection||'month');
-    else v137SetIntegrated(week,month,result,'month');
     for(const [mc,wc] of Object.entries(result.map)){
       const wk=wc+'|__categoryMemo__',mk=mc+'|'+periodId;
       if(direction==='week')v122MoveCell(week,wk,month,mk);else v122ClearCell(week,wk);
@@ -6934,15 +6935,20 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if(axis!=='categories')return;
     if(t.plan.periodKind==='week'){
       const bound=linkedMonthForWeek(t),ref=t.plan.integratedMonthRef;
-      const month=bound?.month||topicById(ref?.monthId);
-      if(month?.plan?.periodKind!=='month')return;
-      const used=new Set(Object.values(ref?.monthId===month.id?ref.categoryMap||{}:{}));
-      for(const mc of Object.keys(bound?.link.categoryMap||{}))used.add(mc);
-      let mc=month.plan.categories.find(c=>!used.has(c.id)&&c.name===next.name);
-      if(!mc&&month.plan.categories.length<20){mc={id:makeId(),name:next.name};month.plan.categories.push(mc);}
-      if(!mc){notify('月计划分类已达20个上限，此分类暂为周表独立事项');return;}
-      if(bound)bound.link.categoryMap[mc.id]=next.id;
-      t.plan.integratedMonthRef={monthId:month.id,categoryMap:{...(ref?.monthId===month.id?ref.categoryMap:{}),[next.id]:mc.id}};
+      // V31: maintain each explicitly linked column separately; never create a new monthly memo link here.
+      const memo=topicById(ref?.monthId);
+      const owners=new Map();
+      if(bound)owners.set(bound.month.id,{month:bound.month,weekly:true});
+      if(memo?.plan?.periodKind==='month')owners.set(memo.id,{...owners.get(memo.id),month:memo,memo:true});
+      for(const {month,weekly,memo:monthly} of owners.values()){
+        const used=new Set(monthly?Object.values(ref.categoryMap||{}):[]);
+        if(weekly)for(const mc of Object.keys(bound.link.categoryMap||{}))used.add(mc);
+        let mc=month.plan.categories.find(c=>!used.has(c.id)&&c.name===next.name);
+        if(!mc&&month.plan.categories.length<20){mc={id:makeId(),name:next.name};month.plan.categories.push(mc);}
+        if(!mc){notify('月计划分类已达20个上限，此分类暂为周表独立事项');continue;}
+        if(weekly)bound.link.categoryMap[mc.id]=next.id;
+        if(monthly)ref.categoryMap={...ref.categoryMap,[next.id]:mc.id};
+      }
       return;
     }
     if(t.plan.periodKind!=='year')return;
@@ -9567,14 +9573,18 @@ function toggleDoc35Plan(owner,key,block){
     for(const week of topics){if(week.plan?.periodKind!=='week')continue;
       const ref=week.plan.monthRef,legacyMonth=ref&&lookup.get(ref.monthId),legacyLink=legacyMonth?.plan?.weekLinks?.[ref.periodId];
       const legacy=legacyLink?.weekId===week.id?legacyLink:null;
-      const old=week.plan.integratedMonthRef;
-      const month=legacy?legacyMonth:lookup.get(old?.monthId);
-      // Only explicit or existing valid references; never guess a different month from nearby tables.
+      // V31: both bindings are independently reconciled; a null memo reference is intentionally local.
+      if(legacy&&legacyMonth.plan?.periodKind==='month'){
+        const result=v124MonthMap(legacyMonth,week,legacy.categoryMap,{hasLocal:id=>v123HasCellContent(week,id+'|__categoryMemo__')});
+        if(JSON.stringify(legacy.categoryMap)!==JSON.stringify(result.map)||result.rows.length!==week.plan.categories.length){
+          week.plan.categories=result.rows;legacy.categoryMap=result.map;changed=true;
+        }
+      }
+      const old=week.plan.integratedMonthRef,month=lookup.get(old?.monthId);
       if(month?.plan?.periodKind!=='month')continue;
-      const result=v124IntegratedMapping(week,month,legacy?.categoryMap,false);
+      const result=v124IntegratedMapping(week,month,null,false);
       const next={monthId:month.id,categoryMap:v124ReverseMap(result.map)};
       if(JSON.stringify(old)!==JSON.stringify(next)||result.rows.length!==week.plan.categories.length){week.plan.categories=result.rows;week.plan.integratedMonthRef=next;changed=true;}
-      if(legacy&&JSON.stringify(legacy.categoryMap)!==JSON.stringify(result.map)){legacy.categoryMap=result.map;changed=true;}
     }return changed;
   }
 
@@ -9600,9 +9610,9 @@ function toggleDoc35Plan(owner,key,block){
     const period=year.plan.periods.find(p=>p.id===pid);if(!period)return false;
     const bound=yearMonthBinding(year,pid),legacy=linkedMonthForWeek(week),current=topicById(week.plan.integratedMonthRef?.monthId);
     const month=bound?.month||(current?.plan?.periodKind==='month'?current:null);
-    if(bound&&current?.id===month.id&&(!legacy||legacy.month.id===month.id)){render();notify('当前已共享该月份');return true;}
+    if(bound&&current?.id===month.id){render();notify('当前已共享该月份');return true;}
     const label=year.text+' / '+period.name;
-    if(direction===null){v134Choose(week.text+' · 月计划',label,'week','year',d=>v125BindWeekYear(week,year,pid,mode,d),'自动替换旧关联，旧月份保留原内容。若切换到另一月表，旧周次自动退出，周事项保留。');return false;}
+    if(direction===null){v134Choose(week.text+' · 月计划',label,'week','year',d=>v125BindWeekYear(week,year,pid,mode,d),'仅切换月计划来源，旧月份及原周次关联保持不变。');return false;}
     if(!['week','year'].includes(direction))return false;
     if(bound)return v134BindWeekMonth(week,month,direction==='year'?'month':'week');
     if(!month&&data.topics.length>=4000){notify('节点数量已达上限');return false;}
@@ -9613,7 +9623,6 @@ function toggleDoc35Plan(owner,key,block){
     scheduleSave('三表关联前备份 · '+label);
     const old=yearBindingForMonth(owner);if(old)unlinkYearMonth(old.year,old.period.id);
     if(!month)data.topics.splice(subtreeLastIndex(owner.parentId)+1,0,owner);
-    if(legacy&&legacy.month.id!==owner.id)unlinkMonthPeriod(legacy.month,legacy.period.id);
     year.plan.categories=yr.rows;
     if(direction==='year')for(const [mc,yc] of Object.entries(yr.map))v122MoveCell(year,yc+'|'+pid,owner,mc+'|__categoryMemo__');
     v137SetIntegrated(week,owner,wr,direction==='week'?'week':'month');
@@ -9720,16 +9729,15 @@ function toggleDoc35Plan(owner,key,block){
   function v134BindWeekMonth(week,month,direction=null){
     settlePlanEditor();if(week?.plan?.periodKind!=='week'||month?.plan?.periodKind!=='month')return false;
     const legacy=linkedMonthForWeek(week),current=topicById(week.plan.integratedMonthRef?.monthId);
-    if(current?.id===month.id&&(!legacy||legacy.month.id===month.id)){
+    if(current?.id===month.id){
       if(v124ReconcileMonthViews(data.topics))scheduleSave('补齐月计划共享分类');render();notify('当前已共享该月计划');return true;
     }
     const result=v124IntegratedMapping(week,month,legacy?.month.id===month.id?legacy.link.categoryMap:null,true);
     if(!result.complete){notify('分类达到20个上限，未更改原关联');return false;}
     if(direction===null){v134Choose(week.text+' · 月计划',month.text+' · 月计划','week','month',d=>v134BindWeekMonth(week,month,d),
-      legacy&&legacy.month.id!==month.id?'自动切换月计划来源；旧周次关联自动退出并保留两边原内容。新月表的具体周次可在周计划列头选择。':'自动替换旧月计划来源，旧月表保留原内容。');return false;}
+      '仅替换月计划来源，旧月表保留原内容；原周次关联保持不变。');return false;}
     if(!['week','month'].includes(direction))return false;
     scheduleSave('周表月计划关联前备份 · '+week.text);
-    if(legacy&&legacy.month.id!==month.id)unlinkMonthPeriod(legacy.month,legacy.period.id);
     v137SetIntegrated(week,month,result,direction);
     scheduleSave('周表月计划双向共享 · '+month.text);render();notify('已切换月计划关联，之后双向同步');return true;
   }
@@ -13916,7 +13924,7 @@ function toggleDoc35Plan(owner,key,block){
         b[k][id]={...link,categoryMap:map};delete a[k][col.id];
         if(k==='weekLinks'){
           const week=topicById(link.weekId);if(!week?.plan||week.plan.monthRef?.monthId!==source.id||week.plan.monthRef?.periodId!==col.id)return fail('原周计划关联已失效，请先检查关联');
-          refChanges.push({week,ref:{monthId:dest.id,periodId:id},integrated:{monthId:dest.id,categoryMap:Object.fromEntries(Object.entries(map).map(([mc,wc])=>[wc,mc]))}});
+          refChanges.push({week,ref:{monthId:dest.id,periodId:id}});
         }
       }
     }
@@ -13927,7 +13935,7 @@ function toggleDoc35Plan(owner,key,block){
     if(!a[axis].length)a[axis].push({id:fresh(a[axis]),name:axis==='periods'?'新时间段':'新分类'});
     // A shared year month retains its original month's owner; ordinary cells move with their actual node IDs.
     source.plan=a;dest.plan=b;
-    for(const {week,ref,integrated} of refChanges){week.plan.monthRef=ref;week.plan.integratedMonthRef=integrated;}
+    for(const {week,ref} of refChanges)week.plan.monthRef=ref;
     return {ok:true,newIds,added};
   }
   function v118PaintColumns(){

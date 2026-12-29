@@ -1,8 +1,8 @@
 /* DIY记录 V155 — same-scope PWA cache, no cloud API caching. */
 'use strict';
-const VERSION = '1.0.193';
+const VERSION = '1.0.194';
 const PREFIX = 'diyrecord2-pwa-shell-';
-const CACHE = PREFIX + VERSION + '-v30';
+const CACHE = PREFIX + VERSION + '-v31';
 const scope = new URL(self.registration.scope);
 const shell = new URL('index.html', scope).href;
 const assets = ['manifest.webmanifest', 'icons/ink-v167-192.png', 'icons/ink-v167-512.png', 'icons/butterfly-v130-192.png', 'icons/butterfly-v130-512.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icon-192.png', 'icon-512.png'].map(p => new URL(p, scope).href);
