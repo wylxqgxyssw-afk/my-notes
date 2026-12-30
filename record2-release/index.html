@@ -1056,7 +1056,7 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="application-name" content="有点空・录">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.194">
+<meta name="app-build" content="1.0.195">
 <style>/* DIY_DUAL_MANUAL_UPDATE_V1 */
 #appUpdateBanner:not([hidden]){top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(420px,calc(100vw - 32px))!important;box-sizing:border-box!important;z-index:2147483000!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:10px!important;padding:18px!important;color:var(--text,#20242b)!important;background:var(--panel,#fff)!important;border:1px solid #8392a455!important;box-shadow:0 16px 48px #0005!important;border-radius:14px!important;}
 #appUpdateBanner .app-update-copy{flex:0 0 100%!important;font-size:13px!important;}
@@ -2585,6 +2585,21 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
 .v29-row-action:hover,.v29-row-action:focus{opacity:1}
 @media(any-pointer:coarse){.v29-row-action{opacity:1;min-width:25px;min-height:25px}}
 </style>
+
+<style id="v32-annual-style">
+.v32-annual .plan-scroll{padding:0!important;overflow:visible!important}
+.v32-annual .plan-table-live{table-layout:fixed!important;border-collapse:collapse!important}
+.v32-annual .plan-table-live th{vertical-align:middle;text-align:center;white-space:normal}
+.v32-annual .plan-table-live td{vertical-align:top;overflow:hidden}
+.v32-annual .v32-annual-cell>div:first-child:not(.plan-block-wrap){font-size:12px;opacity:.8;text-align:center;padding:3px 0;border-bottom:1px solid var(--matrix-grid,#aaa)}
+.v32-annual .v32-month-start>td,.v32-annual .v32-month-start>th{border-top:2px solid var(--matrix-grid,#999)!important}
+.v32-annual .v32-month-label{font-weight:700}
+.v32-annual .v32-unused{background:var(--matrix-grid,#aaa);opacity:.22}
+.v32-annual-full{display:block;margin:6px auto 0;border:1px solid var(--matrix-grid,#aaa);background:transparent;color:inherit;border-radius:5px;padding:4px;cursor:pointer}
+.plan-focus-overlay .v32-annual{overflow:auto!important}
+.plan-focus-overlay .v32-annual-full{display:none}
+</style>
+
 </head>
 <body>
 <div class="app">
@@ -2626,6 +2641,7 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
         <button type="button" class="menu-entry" id="insertWeeklyPlan">周计划横纵表格</button>
         <button type="button" class="menu-entry" id="insertYearlyPlan">年计划横纵表格</button>
         <button type="button" class="menu-entry" id="insertMonthlyPlan">月计划横纵表格</button>
+        <button type="button" class="menu-entry" id="insertFullYearPlan">全年计划总表（年 / 月 / 周 / 日）</button>
       </div>
     </div>
   </header>
@@ -3704,7 +3720,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             }));
           }
         }
-        node.kind='plan';node.plan={periodKind:['year','month'].includes(p.periodKind)?p.periodKind:'week',
+        node.kind='plan';node.plan={periodKind:categories.some(c=>c.id==='fy-year')&&periods.some(d=>d.id==='fy-annual')?'fullYear':['year','month'].includes(p.periodKind)?p.periodKind:'week',
           layout:p.layout==='cards'?'cards':'table',group:p.group==='category'?'category':'date',
           v134Fold:v134CleanFold(p.v134Fold,['date','category']),
           v29RowViews:v29CleanViews(p.v29RowViews,categories,periods),
@@ -5352,6 +5368,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   }
   // v11: 行列尺寸与普通横纵表格使用同一种自动测量；保存原计划的稳定日期/分类 ID。
   function getPlanMetrics(t){
+    if(t.plan.periodKind==='fullYear')return v32AnnualMetrics(t);
     planStableFields(t);
     const axes=planDisplayAxes(t),group=t.plan.group;
     const widthMap=t.plan.colSizes[group],heightMap=t.plan.rowSizes[group];
@@ -6645,6 +6662,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     settlePlanEditor();hidePlanViewMenu();expandedPlanId=null;document.getElementById('planFocusOverlay')?.remove();render();
   }
   function createPlanData(kind){
+    if(kind==='fullYear')return v32AnnualData();
     const days=['周一','周二','周三','周四','周五','周六','周日'];
     const weeks=['第1周','第2周','第3周','第4周','第5周'];
     return {periodKind:kind,layout:'table',group:'date',
@@ -6658,7 +6676,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     settlePlanEditor();
     const selected=topicById(state.selected);
     const parent=selected?.kind==='plan'?(selected.parentId||activeRootId()):(selected?.id||activeRootId());
-    const t={id:makeId(),parentId:parent,text:kind==='year'?'年计划':kind==='month'?'月计划':'周计划',kind:'plan',plan:createPlanData(kind)};
+    const t={id:makeId(),parentId:parent,text:kind==='fullYear'?'全年计划总表':kind==='year'?'年计划':kind==='month'?'月计划':'周计划',kind:'plan',plan:createPlanData(kind)};
     data.topics.splice(subtreeLastIndex(parent)+1,0,t);
     state.selected=t.id;state.matrixSelection=null;
     scheduleSave('插入计划横纵表格 · '+t.text);render();
@@ -6668,7 +6686,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       if(pos){state.panX=stage.clientWidth*.10-(pos.x+8)*state.zoom;
         state.panY=stage.clientHeight*.22-(pos.y+8)*state.zoom;applyTransform();}
     }else ensureVisible(t.id);
-    notify('已插入计划横纵表格：双击表头编辑，右键左上角切换横纵（手机长按左上角）');
+    notify(kind==='fullYear'?'已插入全年计划总表，点击任意格内的＋新增事项':'已插入计划横纵表格：双击表头编辑，右键左上角切换横纵（手机长按左上角）');
   }
   // v12: 两张计划表显式绑定，不复制周一~周日的内容。
   function monthWeekBinding(month,periodId){
@@ -9528,7 +9546,7 @@ function toggleDoc35Plan(owner,key,block){
     add.addEventListener('pointerdown',e=>e.stopPropagation());
     add.addEventListener('click',e=>{e.stopPropagation();openPlanMiniEditor(owner,key,null,add);});
     board.append(listEl,add);wrap.append(hidden,visual,board);
-    requestAnimationFrame(()=>{if(wrap.isConnected)refreshPlanBlockHighlights();});
+    if(owner.plan.periodKind!=='fullYear'||list.length)requestAnimationFrame(()=>{if(wrap.isConnected)refreshPlanBlockHighlights();});
     return wrap;
   }
   // V115: 年表月份与独立月表的分类事项共用真实 owner/key/ID。
@@ -10349,6 +10367,7 @@ function toggleDoc35Plan(owner,key,block){
   }
   // v11: 只在选中时显示与普通横纵表格相同的两颗蓝色 +；不使用上方的分类/日期按钮。
   function showPlanControls(wrap,t){
+    if(t.plan.periodKind==='fullYear')return;
     if(wrap.querySelector(':scope > .plan-plus'))return;
     const axes=planAxes(t);
     for(const [side,axis,caption] of [['col',axes.colAxis,'添加一列'],['row',axes.rowAxis,'添加一行']]){
@@ -10711,7 +10730,68 @@ function toggleDoc35Plan(owner,key,block){
     wrap.append(host);
   }
 
+
+  // V32: a single native plan node with stable independent year/month/week/day keys.
+  // Fits the existing normalization limits (13 categories, 37 periods).
+  function v32AnnualData(){
+    const categories=[{id:'fy-year',name:'全年'},...Array.from({length:12},(_,i)=>({id:'fy-m'+(i+1),name:(i+1)+'月'}))];
+    const periods=[{id:'fy-annual',name:'年计划'},{id:'fy-month',name:'月计划'},...Array.from({length:4},(_,i)=>({id:'fy-w'+(i+1),name:'第'+(i+1)+'周'})),...Array.from({length:31},(_,i)=>({id:'fy-d'+(i+1),name:(i+1)+'日'}))];
+    return {periodKind:'fullYear',layout:'table',group:'date',categories,periods,cells:{},blockCells:{},richMap:{},colSizes:{date:{},category:{}},rowSizes:{date:{},category:{}}};
+  }
+  function v32AnnualRows(){
+    const days=[31,29,31,30,31,30,31,31,30,31,30,31],result=[];
+    for(let m=1;m<=12;m++)for(let w=1;w<=5;w++)result.push({m,w,days:Array.from({length:7},(_,i)=>(w-1)*7+i+1).filter(d=>d<=days[m-1])});
+    return result;
+  }
+  function v32AnnualMetrics(t){
+    planStableFields(t);
+    const widths=[78,200,96,200,...Array(7).fill(175)],rows=v32AnnualRows(),heights=[76,42];
+    const height=(key,width)=>Math.max(70,planBlockAutoHeight(t,key,width)+22);
+    heights[0]=Math.max(76,height('fy-year|fy-annual',widths.slice(1).reduce((a,b)=>a+b,0)));
+    for(const r of rows){
+      const c='fy-m'+r.m;let h=70;
+      if(r.w===1)h=Math.max(h,height(c+'|fy-month',widths[1])/5);
+      if(r.w<=4)h=Math.max(h,height(c+'|fy-w'+r.w,widths[3]));
+      r.days.forEach((d,i)=>{h=Math.max(h,height(c+'|fy-d'+d,widths[4+i]));});
+      heights.push(Math.ceil(h));
+    }
+    return {axes:planAxes(t),widths,heights,width:widths.reduce((a,b)=>a+b,0),height:heights.reduce((a,b)=>a+b,0)+2};
+  }
+  function v32RenderAnnual(t,p){
+    const d=v32AnnualMetrics(t),wrap=document.createElement('section');wrap.className='plan-node plan-inline v32-annual';
+    wrap.dataset.id=t.id;wrap.setAttribute('aria-label','全年计划总表');if(state.selected===t.id)wrap.classList.add('selected');
+    Object.assign(wrap.style,{left:p.x+'px',top:p.y+'px',width:p.w+'px',height:p.h+'px'});
+    wrap.addEventListener('pointerdown',e=>e.stopPropagation());wrap.addEventListener('click',e=>{e.stopPropagation();if(state.selected!==t.id)selectInteractive(t.id);});
+    wrap.addEventListener('contextmenu',e=>{if(e.target.closest('.plan-mini-block,textarea,input,button'))return;e.preventDefault();e.stopPropagation();selectInteractive(t.id);showDeleteContext(e.clientX,e.clientY);});
+    const body=document.createElement('div');body.className='plan-scroll';body.style.width=d.width+'px';
+    const table=document.createElement('table');table.className='plan-table plan-table-live';table.setAttribute('aria-label','全年计划总表');
+    const cg=document.createElement('colgroup');for(const width of d.widths){const col=document.createElement('col');col.style.width=width+'px';cg.append(col);}table.append(cg);
+    function label(tag,txt){const e=document.createElement(tag);e.textContent=txt;return e;}
+    function cell(key,title,width){const td=document.createElement('td');td.className='v32-annual-cell';if(title)td.append(label('div',title));const note=renderPlanBlockCell(t,key,title||'计划事项',false,{planId:t.id,categoryId:key.split('|')[0],role:'progress',columnWidth:width});td.append(note);registerPlanMiniDropCell(td);return td;}
+    const head=document.createElement('thead'),annual=document.createElement('tr');annual.style.height=d.heights[0]+'px';
+    const grip=label('th','年计划');grip.className='plan-corner v32-year-grip';grip.title='拖动整张表';
+    grip.addEventListener('pointerdown',e=>{if(wrap.closest('.world'))v108StartPlanMove(e,t,wrap);});
+    const full=label('button','全屏');full.type='button';full.className='v32-annual-full';full.onpointerdown=e=>e.stopPropagation();full.onclick=e=>{e.stopPropagation();openExpandedPlan(t.id);};grip.append(full);
+    const ac=cell('fy-year|fy-annual','',d.width-d.widths[0]);ac.colSpan=10;annual.append(grip,ac);head.append(annual);
+    const header=document.createElement('tr');header.style.height=d.heights[1]+'px';
+    ['月','月计划','周','周计划','第1天','第2天','第3天','第4天','第5天','第6天','第7天'].forEach(x=>header.append(label('th',x)));head.append(header);table.append(head);
+    const tbody=document.createElement('tbody');
+    v32AnnualRows().forEach((r,i)=>{
+      const tr=document.createElement('tr');tr.dataset.axisId='fy-m'+r.m+'-w'+r.w;tr.style.height=d.heights[i+2]+'px';const c='fy-m'+r.m;
+      if(r.w===1){tr.classList.add('v32-month-start');const month=label('th',r.m+'月');month.rowSpan=5;month.className='v32-month-label';const memo=cell(c+'|fy-month','',d.widths[1]);memo.rowSpan=5;tr.append(month,memo);}
+      tr.append(label('th',r.w<=4?'第'+r.w+'周':'月末补充'));
+      if(r.w<=4)tr.append(cell(c+'|fy-w'+r.w,'',d.widths[3]));else {const blank=label('td','');blank.className='v32-unused';tr.append(blank);}
+      for(let day=0;day<7;day++){
+        const n=r.days[day];if(n){const title=n+'日'+(r.m===2&&n===29?'（闰年）':'');tr.append(cell(c+'|fy-d'+n,title,d.widths[4+day]));}
+        else {const blank=label('td','');blank.className='v32-unused';tr.append(blank);}
+      }
+      tbody.append(tr);
+    });table.append(tbody);body.append(table);wrap.append(body);
+    v156Mark(grip,{kind:'table',id:t.id});return wrap;
+  }
+
   function renderPlanNode(t,p){
+    if(t.plan.periodKind==='fullYear')return v32RenderAnnual(t,p);
     planStableFields(t);
     const plan=t.plan,d=getPlanMetrics(t),axes=d.axes,byDate=plan.group==='date';
     const integrated=hasIntegratedMonth(t)&&byDate,offset=integrated?1:0;
@@ -16661,6 +16741,7 @@ function toggleDoc35Plan(owner,key,block){
   $('insertWeeklyPlan').addEventListener('click',e=>{e.stopPropagation();setMenu(false);insertPlan('week');});
   $('insertYearlyPlan').addEventListener('click',e=>{e.stopPropagation();setMenu(false);insertPlan('year');});
   $('insertMonthlyPlan').addEventListener('click',e=>{e.stopPropagation();setMenu(false);insertPlan('month');});
+  $('insertFullYearPlan').addEventListener('click',e=>{e.stopPropagation();setMenu(false);insertPlan('fullYear');});
   $('historyClose').addEventListener('click',()=>$('historyPanel').hidden=true);
   document.addEventListener('pointerdown',e=>{
     if(!e.target.closest('#deleteContext'))hideDeleteContext();
