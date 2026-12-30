@@ -12,8 +12,8 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyTitle("有点空・录")]
 [assembly: AssemblyProduct("有点空・录")]
-[assembly: AssemblyFileVersion("1.0.0.18")]
-[assembly: AssemblyVersion("1.0.0.18")]
+[assembly: AssemblyFileVersion("1.0.0.19")]
+[assembly: AssemblyVersion("1.0.0.19")]
 internal static class Program {
  [STAThread] static void Main(string[] args) {
   Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
@@ -72,7 +72,7 @@ internal sealed class MainWindow:Form {
   if(m.Msg==0x001A||m.Msg==0x031A||m.Msg==0x0320)ApplySystemTheme(true);
  }
  string brandIconPath=""; void RefreshBrand(){try{string name=File.ReadAllText(Path.Combine(appDir,"brand-name.txt")).Trim();if(name.Length>0)Text=name;string icon=File.ReadAllText(Path.Combine(appDir,"brand-icon-path.txt")).Trim();if(icon!=brandIconPath && File.Exists(icon)){using(var image=new Icon(icon)){Icon=(Icon)image.Clone();}brandIconPath=icon;}}catch{}}
- public MainWindow(){ Text="有点空・录"; Width=1150; Height=800; MinimumSize=new Size(430,520); StartPosition=FormStartPosition.CenterScreen; ShowInTaskbar=true; ShowIcon=true; Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath); status.Dock=DockStyle.Fill; status.TextAlign=ContentAlignment.MiddleCenter; status.Text="正在启动记录2…"; status.BackColor=Color.White; status.ForeColor=Color.Black; Controls.Add(status); var timer=new System.Windows.Forms.Timer();timer.Interval=2000;timer.Tick+=(a,b)=>{RefreshBrand();ApplySystemTheme(false);};timer.Start();RefreshBrand();FormClosed+=(a,b)=>timer.Dispose();Shown+=async delegate { LaunchReport("START version=1.0.0.18 pid="+Process.GetCurrentProcess().Id+" exe="+Application.ExecutablePath); ApplySystemTheme(true); KickUpdater(); await StartApp(); }; FormClosed+=(a,b)=>KickUpdater(); }
+ public MainWindow(){ Text="有点空・录"; Width=1150; Height=800; MinimumSize=new Size(430,520); StartPosition=FormStartPosition.CenterScreen; ShowInTaskbar=true; ShowIcon=true; Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath); status.Dock=DockStyle.Fill; status.TextAlign=ContentAlignment.MiddleCenter; status.Text="正在启动记录2…"; status.BackColor=Color.White; status.ForeColor=Color.Black; Controls.Add(status); var timer=new System.Windows.Forms.Timer();timer.Interval=2000;timer.Tick+=(a,b)=>{RefreshBrand();ApplySystemTheme(false);};timer.Start();RefreshBrand();FormClosed+=(a,b)=>timer.Dispose();Shown+=async delegate { LaunchReport("START version=1.0.0.19 pid="+Process.GetCurrentProcess().Id+" exe="+Application.ExecutablePath); ApplySystemTheme(true); KickUpdater(); await StartApp(); }; FormClosed+=(a,b)=>KickUpdater(); }
  void KickUpdater(){try {string node=File.ReadAllText(Path.Combine(appDir,"node-path.txt")).Trim(); string script=Path.Combine(appDir,"record-updater.js"); if(!File.Exists(node)||!File.Exists(script))return; var si=new ProcessStartInfo(node,"\""+script+"\"");si.UseShellExecute=false;si.CreateNoWindow=true;si.WorkingDirectory=appDir;Process.Start(si);}catch(Exception e){LaunchReport("Updater start: "+e.Message);}}
  bool LocalUrl(string s){Uri u;return Uri.TryCreate(s,UriKind.Absolute,out u)&&u.Scheme=="http"&&u.Host==baseUri.Host&&u.Port==baseUri.Port;}
  void LaunchReport(string message){try{File.AppendAllText(Path.Combine(root,"Record2-window.log"),Environment.NewLine+"WINDOW: "+message+Environment.NewLine);}catch{}}
