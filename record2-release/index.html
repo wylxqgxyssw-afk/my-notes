@@ -1056,7 +1056,7 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="application-name" content="有点空・录">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.197">
+<meta name="app-build" content="1.0.198">
 <style>/* DIY_DUAL_MANUAL_UPDATE_V1 */
 #appUpdateBanner:not([hidden]){top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(420px,calc(100vw - 32px))!important;box-sizing:border-box!important;z-index:2147483000!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:10px!important;padding:18px!important;color:var(--text,#20242b)!important;background:var(--panel,#fff)!important;border:1px solid #8392a455!important;box-shadow:0 16px 48px #0005!important;border-radius:14px!important;}
 #appUpdateBanner .app-update-copy{flex:0 0 100%!important;font-size:13px!important;}
@@ -2591,7 +2591,7 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
 .v32-annual .plan-table-live{table-layout:fixed!important;border-collapse:collapse!important}
 .v32-annual .plan-table-live th{vertical-align:middle;text-align:center;white-space:normal}
 .v32-annual .plan-table-live td{vertical-align:top;overflow:hidden}
-.v32-annual .v32-annual-cell>div:first-child:not(.plan-block-wrap){font-size:12px;opacity:.8;text-align:center;padding:3px 0;border-bottom:1px solid var(--matrix-grid,#aaa)}
+.v32-annual .v32-annual-cell>div:first-child:not(.plan-block-wrap):not(.v35-annual-slot){font-size:12px;opacity:.8;text-align:center;padding:3px 0;border-bottom:1px solid var(--matrix-grid,#aaa)}
 .v32-annual .v32-month-start>td,.v32-annual .v32-month-start>th{border-top:2px solid var(--matrix-grid,#999)!important}
 .v32-annual .v32-month-label{font-weight:700}
 .v32-annual .v32-unused{background:var(--matrix-grid,#aaa);opacity:.22}
@@ -2613,6 +2613,17 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
 .plan-node.plan-inline.v33-vertical .plan-table-live tr.v33-week-start>td{border-top:2px solid var(--matrix-grid,#999)!important}
 .plan-node.plan-inline.v33-vertical .plan-table-live tr.v32-month-start>td{border-top:3px solid var(--matrix-grid,#999)!important}
 .v33-tail{text-align:center;padding-top:6px!important;font-size:12px}
+.v32-annual .plan-table-live thead th{position:relative;overflow:visible!important;padding-right:12px!important}
+.v32-annual .v35-month-picker{display:block;max-width:100%;margin:4px auto;font-size:12px;color:inherit;background:var(--matrix-bg,#fff);border:1px solid var(--matrix-grid,#999);border-radius:4px;padding:3px;touch-action:manipulation}
+.v32-annual .plan-col-resizer.v35-annual-resizer{position:absolute;top:0;bottom:0;left:auto;right:0;width:18px;margin:0;z-index:20;touch-action:none!important;cursor:ew-resize}
+.v32-annual .v35-annual-resizer:before{background:var(--matrix-grid,#888)!important;width:2px!important;left:15px!important;opacity:.75}
+.v32-annual .v35-annual-resizer:hover:before,.v32-annual .v35-annual-resizer.resizing:before{background:var(--blue,#238fee)!important;opacity:1}
+.v32-annual .v35-annual-slot{display:block;box-sizing:border-box;min-width:0;overflow:auto}
+.v32-annual .v35-annual-slot+.v35-annual-slot{border-top:1px solid var(--matrix-grid,#aaa)}
+.v32-annual .v35-annual-slot>div:first-child:not(.plan-block-wrap){font-size:12px;text-align:center;padding:3px 0;border-bottom:1px solid var(--matrix-grid,#aaa)}
+.v32-annual .v35-annual-slot>.plan-block-wrap{height:auto!important;min-height:44px!important}
+.v32-annual .v35-annual-slot>.plan-block-wrap .plan-block-board{height:auto!important;min-height:42px!important}
+
 </style>
 
 </head>
@@ -10469,7 +10480,7 @@ function toggleDoc35Plan(owner,key,block){
     const t=wrap&&topicById(wrap.dataset.id);
     if(!cell||!t?.plan)return false;
     if(t.plan.periodKind==='fullYear'){
-      const index=v33AnnualColumnIndex(t,cell.dataset.planKey);
+      const index=v33AnnualColumnIndex(t,row.dataset.planKey||cell.dataset.planKey);
       if(index<0)return false;
       const need=Math.min(1200,Math.ceil(Number(cardWidth)+36));
       if(!Number.isFinite(need)||need<=v33AnnualWidths(t)[index])return false;
@@ -10505,7 +10516,7 @@ function toggleDoc35Plan(owner,key,block){
     const table=cell?.closest('.plan-node');
     const t=table&&topicById(table.dataset.id);
     const fullYear=t?.plan?.periodKind==='fullYear';
-    const i=fullYear?v33AnnualColumnIndex(t,cell?.dataset.planKey):(cell?.cellIndex||0),axisId=fullYear?(i>=0?v33AnnualColumnId(t,i):null):(t?.plan?planGridColumnIds(t)[i]:null);
+    const i=fullYear?v33AnnualColumnIndex(t,row.dataset.planKey||cell?.dataset.planKey):(cell?.cellIndex||0),axisId=fullYear?(i>=0?v33AnnualColumnId(t,i):null):(t?.plan?planGridColumnIds(t)[i]:null);
     const widthMap=t?.plan?.colSizes?.[fullYear?'date':t.plan.group];
     const previousColumn=widthMap&&axisId?widthMap[axisId]:undefined;
     let changed=false;
@@ -10764,22 +10775,67 @@ function toggleDoc35Plan(owner,key,block){
     const periods=[{id:'fy-annual',name:'年计划'},{id:'fy-month',name:'月计划'},...Array.from({length:4},(_,i)=>({id:'fy-w'+(i+1),name:'第'+(i+1)+'周'})),...Array.from({length:31},(_,i)=>({id:'fy-d'+(i+1),name:(i+1)+'日'}))];
     return {periodKind:'fullYear',fullYearOrientation:'vertical',layout:'table',group:'date',categories,periods,cells:{},blockCells:{},richMap:{},colSizes:{date:{},category:{}},rowSizes:{date:{},category:{}}};
   }
-  function v32AnnualRows(){
-    const days=[31,29,31,30,31,30,31,31,30,31,30,31],result=[];
-    for(let m=1;m<=12;m++)for(let w=1;w<=5;w++)result.push({m,w,days:Array.from({length:7},(_,i)=>(w-1)*7+i+1).filter(d=>d<=days[m-1])});
-    return result;
+  // V35: view only. All twelve months and 31 day keys remain stored.
+  const v35AnnualMonthViews=new Map();
+  function v35AnnualMonth(t,now=new Date()){return v35AnnualMonthViews.get(t.id)||now.getMonth()+1;}
+  function v32AnnualRows(t,now=new Date()){
+    const m=v35AnnualMonth(t,now),actual=new Date(now.getFullYear(),m,0).getDate();
+    // Preserve access to an existing Feb 29 note even in a non-leap year.
+    const leapKey='fy-m2|fy-d29',last=m===2&&actual===28&&(t.plan.cells?.[leapKey]||t.plan.blockCells?.[leapKey]?.length)?29:actual;
+    return Array.from({length:4},(_,i)=>({m,w:i+1,days:Array.from({length:7},(_,j)=>i*7+j+1),tail:i===3?Array.from({length:last-28},(_,j)=>29+j):[]}));
+  }
+  function v35AnnualMonthPicker(t,host){
+    const select=document.createElement('select');select.className='v35-month-picker';select.setAttribute('aria-label','显示月份');
+    for(let i=1;i<=12;i++){const o=document.createElement('option');o.value=String(i);o.textContent=i+'月';select.append(o);}
+    select.value=String(v35AnnualMonth(t));select.onpointerdown=e=>e.stopPropagation();select.onclick=e=>e.stopPropagation();
+    select.onchange=e=>{e.stopPropagation();settlePlanEditor();v35AnnualMonthViews.set(t.id,Number(select.value));planRenderedMinHeights.delete(t.id);v30RenderedWidths.delete(t.id);render();};
+    host.append(select);
+  }
+  function v35AnnualResize(t,wrap,table,body,index,handle,e){
+    if(e.pointerType==='mouse'&&e.button!==0||e.isPrimary===false||document.body.classList.contains('plan-resize-active'))return;
+    e.preventDefault();e.stopPropagation();
+    if(state.planEditing)settlePlanEditor();
+    planStableFields(t);
+    const map=t.plan.colSizes.date,id=v33AnnualColumnId(t,index),previous=map[id],initial=v33AnnualWidths(t),origin=initial[index],start=e.clientX;
+    const scale=wrap.closest('#planFocusOverlay')?1:(table.getBoundingClientRect().width/Math.max(1,table.offsetWidth)||state.zoom||1);
+    const cols=table.querySelectorAll('colgroup col');
+    const focused=wrap.closest('#planFocusOverlay')?wrap:null,scrollX=focused?.scrollLeft||0,scrollY=focused?.scrollTop||0;
+    let value=origin;
+    handle.classList.add('resizing');document.body.classList.add('plan-resize-active','matrix-resizing');
+    function move(ev){if(ev.pointerId!==e.pointerId)return;ev.preventDefault();ev.stopPropagation();
+      value=Math.round(Math.max(85,Math.min(1800,origin+(ev.clientX-start)/Math.max(.05,scale))));
+      cols[index].style.width=value+'px';const total=initial.reduce((a,b)=>a+b,0)-origin+value;
+      body.style.width=total+'px';table.style.width=total+'px';if(!wrap.closest('#planFocusOverlay'))wrap.style.width=total+'px';
+    }
+    function finish(ev){if(ev.pointerId!==e.pointerId)return;
+      window.removeEventListener('pointermove',move,true);window.removeEventListener('pointerup',finish,true);window.removeEventListener('pointercancel',finish,true);
+      handle.classList.remove('resizing');document.body.classList.remove('plan-resize-active','matrix-resizing');
+      if(ev.type!=='pointercancel'&&value!==origin){map[id]=value;scheduleSave('全年计划总表 · 调整列宽');}
+      else if(previous===undefined)delete map[id];else map[id]=previous;
+      planRenderedMinHeights.delete(t.id);v30RenderedWidths.delete(t.id);render();
+      if(focused){const updated=document.querySelector('#planFocusOverlay .v32-annual');if(updated){updated.scrollLeft=scrollX;updated.scrollTop=scrollY;}}
+    }
+    window.addEventListener('pointermove',move,{capture:true,passive:false});window.addEventListener('pointerup',finish,true);window.addEventListener('pointercancel',finish,true);
+    try{handle.setPointerCapture(e.pointerId);}catch{}
+  }
+  function v35AnnualHandles(t,wrap,table,body,header){
+    Array.from(header.cells).forEach((th,index)=>{
+      const h=document.createElement('div');h.className='plan-col-resizer v35-annual-resizer';h.dataset.annualColumn=String(index);
+      h.setAttribute('role','separator');h.setAttribute('aria-orientation','vertical');h.setAttribute('aria-label','调整第'+(index+1)+'列宽度');h.title='左右拖动调整本列宽度';
+      h.addEventListener('pointerdown',e=>v35AnnualResize(t,wrap,table,body,index,h,e));h.onclick=e=>{e.preventDefault();e.stopPropagation();};th.append(h);
+    });
   }
   function v32AnnualMetrics(t){
     if(t.plan.fullYearOrientation!=='horizontal')return v33VerticalMetrics(t);
     planStableFields(t);
-    const widths=v33AnnualWidths(t),rows=v32AnnualRows(),heights=[76,42];
+    const widths=v33AnnualWidths(t),rows=v32AnnualRows(t),heights=[118,42];
     const height=(key,width)=>Math.max(70,planBlockAutoHeight(t,key,width)+22);
-    heights[0]=Math.max(76,height('fy-year|fy-annual',widths.slice(1).reduce((a,b)=>a+b,0)));
+    heights[0]=Math.max(118,height('fy-year|fy-annual',widths.slice(1).reduce((a,b)=>a+b,0)));
     for(const r of rows){
       const c='fy-m'+r.m;let h=70;
-      if(r.w===1)h=Math.max(h,height(c+'|fy-month',widths[1])/5);
+      if(r.w===1)h=Math.max(h,height(c+'|fy-month',widths[1])/4);
       if(r.w<=4)h=Math.max(h,height(c+'|fy-w'+r.w,widths[3]));
-      r.days.forEach((d,i)=>{h=Math.max(h,height(c+'|fy-d'+d,widths[4+i]));});
+      r.days.forEach((d,i)=>{const extra=i===6?r.tail.reduce((sum,n)=>sum+height(c+'|fy-d'+n,widths[10]),0):0;h=Math.max(h,height(c+'|fy-d'+d,widths[4+i])+extra);});
       heights.push(Math.ceil(h));
     }
     return {axes:planAxes(t),widths,heights,width:widths.reduce((a,b)=>a+b,0),height:heights.reduce((a,b)=>a+b,0)+2};
@@ -10791,7 +10847,7 @@ function toggleDoc35Plan(owner,key,block){
     const horizontal=t.plan.fullYearOrientation==='horizontal';
     const base=horizontal?[78,200,96,200,...Array(7).fill(175)]:[150,172,172,260];
     const map=t.plan.colSizes?.date||{};
-    return base.map((width,i)=>Math.max(width,Math.min(1200,Number(map[v33AnnualColumnId(t,i)])||0)));
+    return base.map((width,i)=>{const saved=Number(map[v33AnnualColumnId(t,i)]);return Number.isFinite(saved)&&saved>=85?Math.min(1800,saved):width;});
   }
   function v33AnnualColumnIndex(t,key){
     const pid=String(key||'').split('|')[1]||'';
@@ -10799,22 +10855,22 @@ function toggleDoc35Plan(owner,key,block){
     if(pid==='fy-annual')return horizontal?-1:0;
     if(pid==='fy-month')return 1;
     if(/^fy-w[1-4]$/.test(pid))return horizontal?3:2;
-    if(/^fy-d\d+$/.test(pid))return horizontal?4+(Number(pid.slice(4))-1)%7:3;
+    if(/^fy-d\d+$/.test(pid))return horizontal?(Number(pid.slice(4))>28?10:4+(Number(pid.slice(4))-1)%7):3;
     return -1;
   }
-  function v33DayRows(){
-    return v32AnnualRows().flatMap(r=>r.days.map((day,index)=>({...r,day,index,monthStart:r.w===1&&index===0,weekStart:index===0})));
+  function v33DayRows(t){
+    return v32AnnualRows(t).flatMap(r=>r.days.map((day,index)=>({...r,day,index,monthStart:r.w===1&&index===0,weekStart:index===0})));
   }
   function v33VerticalMetrics(t){
     planStableFields(t);
-    const widths=v33AnnualWidths(t),rows=v33DayRows(),heights=[64];
+    const widths=v33AnnualWidths(t),rows=v33DayRows(t),heights=[118];
     // Reuse the native block measurement. Merged cells contribute height only
     // to their own span; they must never multiply the height of the whole table.
     const height=(key,w)=>Math.max(68,planBlockAutoHeight(t,key,w)+26);
     const annual=height('fy-year|fy-annual',widths[0]);
     for(const r of rows){
       const c='fy-m'+r.m;
-      let h=Math.max(68,height(c+'|fy-d'+r.day,widths[3]),annual/rows.length);
+      let h=Math.max(68,height(c+'|fy-d'+r.day,widths[3]),annual/rows.length);if(r.day===28)h+=r.tail.reduce((sum,n)=>sum+height(c+'|fy-d'+n,widths[3]),0);
       if(r.monthStart){
         const count=rows.filter(x=>x.m===r.m).length;
         h=Math.max(h,height(c+'|fy-month',widths[1])-(count-1)*68);
@@ -10850,10 +10906,11 @@ function toggleDoc35Plan(owner,key,block){
     const head=document.createElement('thead'),header=document.createElement('tr');header.style.height=d.heights[0]+'px';
     const grip=label('th','年');grip.className='plan-corner v32-year-grip';grip.title='拖动整张表，或切换横纵结构';
     grip.addEventListener('pointerdown',e=>{if(wrap.closest('.world'))v108StartPlanMove(e,t,wrap);});
-    v33StructureButton(t,grip);
+    v33StructureButton(t,grip);v35AnnualMonthPicker(t,grip);
     const full=label('button','全屏');full.type='button';full.className='v32-annual-full';full.onpointerdown=e=>e.stopPropagation();full.onclick=e=>{e.stopPropagation();openExpandedPlan(t.id);};grip.append(full);
     header.append(grip,label('th','月'),label('th','周'),label('th','日'));head.append(header);table.append(head);
-    const tbody=document.createElement('tbody'),rows=v33DayRows();
+    v35AnnualHandles(t,wrap,table,body,header);
+    const tbody=document.createElement('tbody'),rows=v33DayRows(t);
     const span=(key,title,width,count,level)=>{const td=cell(key,title,width);td.rowSpan=count;td.classList.add('v33-level-'+level);return td;};
     for(const [i,r] of rows.entries()){
       const tr=document.createElement('tr');tr.dataset.axisId='fy-m'+r.m+'-d'+r.day;tr.style.height=d.heights[i+1]+'px';
@@ -10870,6 +10927,7 @@ function toggleDoc35Plan(owner,key,block){
         else {const tail=label('td','月末补充');tail.rowSpan=r.days.length;tail.className='v33-level-week v33-tail';tr.append(tail);}
       }
       const day=cell(c+'|fy-d'+r.day,r.day+'日'+(r.m===2&&r.day===29?'（闰年）':''),d.widths[3]);
+      if(r.day===28)for(const n of r.tail)cell.appendDay(day,c+'|fy-d'+n,n+'日',d.widths[3]);
       day.classList.add('v33-level-day');tr.append(day);tbody.append(tr);
     }
     table.append(tbody);body.append(table);wrap.append(body);v156Mark(grip,{kind:'table',id:t.id});return wrap;
@@ -10886,23 +10944,28 @@ function toggleDoc35Plan(owner,key,block){
     const table=document.createElement('table');table.className='plan-table plan-table-live';table.setAttribute('aria-label','全年计划总表');
     const cg=document.createElement('colgroup');for(const width of d.widths){const col=document.createElement('col');col.style.width=width+'px';cg.append(col);}table.append(cg);
     function label(tag,txt){const e=document.createElement(tag);e.textContent=txt;return e;}
-    function cell(key,title,width){const td=document.createElement('td');td.className='v32-annual-cell';if(title)td.append(label('div',title));const note=renderPlanBlockCell(t,key,title||'计划事项',false,{planId:t.id,categoryId:key.split('|')[0],role:'progress',columnWidth:width});td.append(note);registerPlanMiniDropCell(td);return td;}
+    function addDay(host,key,title,width){const section=document.createElement('div');section.className='v35-annual-slot';section.dataset.planKey=key;if(title)section.append(label('div',title));section.append(renderPlanBlockCell(t,key,title||'计划事项',false,{planId:t.id,categoryId:key.split('|')[0],role:'progress',columnWidth:width}));registerPlanMiniDropCell(section);host.append(section);}
+    function cell(key,title,width){const td=document.createElement('td');td.className='v32-annual-cell';td.dataset.planKey=key;
+      if(key.endsWith('|fy-d28'))addDay(td,key,title,width);
+      else{if(title)td.append(label('div',title));td.append(renderPlanBlockCell(t,key,title||'计划事项',false,{planId:t.id,categoryId:key.split('|')[0],role:'progress',columnWidth:width}));registerPlanMiniDropCell(td);}
+      return td;}
+    cell.appendDay=addDay;
     if(vertical)return v33RenderVertical(t,wrap,body,table,d,label,cell);
     const head=document.createElement('thead'),annual=document.createElement('tr');annual.style.height=d.heights[0]+'px';
     const grip=label('th','年计划');grip.className='plan-corner v32-year-grip';grip.title='拖动整张表';
     grip.addEventListener('pointerdown',e=>{if(wrap.closest('.world'))v108StartPlanMove(e,t,wrap);});
-    const full=label('button','全屏');full.type='button';full.className='v32-annual-full';full.onpointerdown=e=>e.stopPropagation();full.onclick=e=>{e.stopPropagation();openExpandedPlan(t.id);};grip.append(full);v33StructureButton(t,grip);
+    const full=label('button','全屏');full.type='button';full.className='v32-annual-full';full.onpointerdown=e=>e.stopPropagation();full.onclick=e=>{e.stopPropagation();openExpandedPlan(t.id);};grip.append(full);v33StructureButton(t,grip);v35AnnualMonthPicker(t,grip);
     const ac=cell('fy-year|fy-annual','',d.width-d.widths[0]);ac.colSpan=10;annual.append(grip,ac);head.append(annual);
     const header=document.createElement('tr');header.style.height=d.heights[1]+'px';
-    ['月','月计划','周','周计划','第1天','第2天','第3天','第4天','第5天','第6天','第7天'].forEach(x=>header.append(label('th',x)));head.append(header);table.append(head);
+    ['月','月计划','周','周计划','第1天','第2天','第3天','第4天','第5天','第6天','第7天'].forEach(x=>header.append(label('th',x)));head.append(header);table.append(head);v35AnnualHandles(t,wrap,table,body,header);
     const tbody=document.createElement('tbody');
-    v32AnnualRows().forEach((r,i)=>{
+    v32AnnualRows(t).forEach((r,i)=>{
       const tr=document.createElement('tr');tr.dataset.axisId='fy-m'+r.m+'-w'+r.w;tr.style.height=d.heights[i+2]+'px';const c='fy-m'+r.m;
-      if(r.w===1){tr.classList.add('v32-month-start');const month=label('th',r.m+'月');month.rowSpan=5;month.className='v32-month-label';const memo=cell(c+'|fy-month','',d.widths[1]);memo.rowSpan=5;tr.append(month,memo);}
+      if(r.w===1){tr.classList.add('v32-month-start');const month=label('th',r.m+'月');month.rowSpan=4;month.className='v32-month-label';const memo=cell(c+'|fy-month','',d.widths[1]);memo.rowSpan=4;tr.append(month,memo);}
       tr.append(label('th',r.w<=4?'第'+r.w+'周':'月末补充'));
       if(r.w<=4)tr.append(cell(c+'|fy-w'+r.w,'',d.widths[3]));else {const blank=label('td','');blank.className='v32-unused';tr.append(blank);}
       for(let day=0;day<7;day++){
-        const n=r.days[day];if(n){const title=n+'日'+(r.m===2&&n===29?'（闰年）':'');tr.append(cell(c+'|fy-d'+n,title,d.widths[4+day]));}
+        const n=r.days[day];if(n){const title=n+'日'+(r.m===2&&n===29?'（闰年）':'');const td=cell(c+'|fy-d'+n,title,d.widths[4+day]);if(n===28)for(const extra of r.tail)cell.appendDay(td,c+'|fy-d'+extra,extra+'日',d.widths[4+day]);tr.append(td);}
         else {const blank=label('td','');blank.className='v32-unused';tr.append(blank);}
       }
       tbody.append(tr);
