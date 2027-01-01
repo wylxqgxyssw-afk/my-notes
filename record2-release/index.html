@@ -1056,7 +1056,7 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="application-name" content="有点空・录">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.198">
+<meta name="app-build" content="1.0.199">
 <style>/* DIY_DUAL_MANUAL_UPDATE_V1 */
 #appUpdateBanner:not([hidden]){top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(420px,calc(100vw - 32px))!important;box-sizing:border-box!important;z-index:2147483000!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:10px!important;padding:18px!important;color:var(--text,#20242b)!important;background:var(--panel,#fff)!important;border:1px solid #8392a455!important;box-shadow:0 16px 48px #0005!important;border-radius:14px!important;}
 #appUpdateBanner .app-update-copy{flex:0 0 100%!important;font-size:13px!important;}
@@ -2613,11 +2613,14 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
 .plan-node.plan-inline.v33-vertical .plan-table-live tr.v33-week-start>td{border-top:2px solid var(--matrix-grid,#999)!important}
 .plan-node.plan-inline.v33-vertical .plan-table-live tr.v32-month-start>td{border-top:3px solid var(--matrix-grid,#999)!important}
 .v33-tail{text-align:center;padding-top:6px!important;font-size:12px}
-.v32-annual .plan-table-live thead th{position:relative;overflow:visible!important;padding-right:12px!important}
+.v32-annual .plan-table-live thead th{position:relative;overflow:visible!important}
 .v32-annual .v35-month-picker{display:block;max-width:100%;margin:4px auto;font-size:12px;color:inherit;background:var(--matrix-bg,#fff);border:1px solid var(--matrix-grid,#999);border-radius:4px;padding:3px;touch-action:manipulation}
-.v32-annual .plan-col-resizer.v35-annual-resizer{position:absolute;top:0;bottom:0;left:auto;right:0;width:18px;margin:0;z-index:20;touch-action:none!important;cursor:ew-resize}
-.v32-annual .v35-annual-resizer:before{background:var(--matrix-grid,#888)!important;width:2px!important;left:15px!important;opacity:.75}
-.v32-annual .v35-annual-resizer:hover:before,.v32-annual .v35-annual-resizer.resizing:before{background:var(--blue,#238fee)!important;opacity:1}
+/* V36: full-length hit strips are siblings of the table, never trapped in a TH.
+   The actual rendered border is the center of the strip. */
+.v32-annual>.plan-scroll>.v36-annual-resizer{position:absolute!important;top:0;bottom:auto!important;right:auto!important;margin:0!important;transform:translateX(-50%);z-index:120!important;cursor:ew-resize!important;touch-action:none!important;pointer-events:auto!important;user-select:none!important;-webkit-user-select:none!important;background:transparent;}
+.v32-annual>.plan-scroll>.v36-annual-resizer:hover,.v32-annual>.plan-scroll>.v36-annual-resizer.resizing{background:linear-gradient(to right,transparent calc(50% - 1px),var(--blue,#238fee) calc(50% - 1px),var(--blue,#238fee) calc(50% + 1px),transparent calc(50% + 1px));}
+#planFocusOverlay .plan-node.v32-annual{overflow:auto!important;}
+#planFocusOverlay .plan-node.v32-annual>.plan-scroll{height:auto!important;overflow:visible!important;touch-action:pan-x pan-y!important;}
 .v32-annual .v35-annual-slot{display:block;box-sizing:border-box;min-width:0;overflow:auto}
 .v32-annual .v35-annual-slot+.v35-annual-slot{border-top:1px solid var(--matrix-grid,#aaa)}
 .v32-annual .v35-annual-slot>div:first-child:not(.plan-block-wrap){font-size:12px;text-align:center;padding:3px 0;border-bottom:1px solid var(--matrix-grid,#aaa)}
@@ -5496,6 +5499,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   // 当单元格被内容撑高时，第 2、3、4 行抓手会逐行偏离，造成无法抓住原线和假横线。
   function syncPlanDividerPositions(wrap){
     if(!wrap?.isConnected)return;
+    if(wrap.classList.contains('v32-annual')){v36AnnualSync(wrap);return;}
     const table=wrap.querySelector('.plan-table-live');if(!table)return;
     const rows=Array.from(table.rows);
     const root=wrap.getBoundingClientRect();
@@ -5538,11 +5542,11 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       planGeometryQueued=false;if(!topicLayer.isConnected)return;
       computeLayout();drawConnections();
       for(const el of topicLayer.children){
-        const p=state.positions.get(el.dataset.id);if(!p)continue;
+        const p=state.positions.get(el.dataset.id);if(!p||v36AnnualDrag?.id===el.dataset.id)continue;
         el.style.left=p.x+'px';el.style.top=p.y+'px';el.style.width=p.w+'px';el.style.height=p.h+'px';
         if(!el.classList.contains('plan-node'))continue;
         const t=topicById(el.dataset.id);if(!t||!t.plan)continue;
-        const d=getPlanMetrics(t);el.querySelector('.plan-scroll').style.width=d.width+'px';
+        const d=getPlanMetrics(t);el.querySelector('.plan-scroll').style.width=d.width+'px';if(t.plan.periodKind==='fullYear')el.querySelector('.plan-table-live').style.width=d.width+'px';
         el.querySelectorAll('colgroup col').forEach((col,i)=>col.style.width=d.widths[i]+'px');
         for(const cell of el.querySelectorAll('.plan-block-wrap[data-plan-owner-id]')){
           const owner=topicById(cell.dataset.planOwnerId),listEl=cell.querySelector('.plan-block-list');
@@ -5555,7 +5559,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             n.style.height=Math.max(0,d.heights[i]-1)+'px';
           });
         });
-        el.querySelectorAll('.plan-col-resizer').forEach(handle=>{
+        el.querySelectorAll(':scope > .plan-col-resizer[data-boundary]').forEach(handle=>{
           const index=Number(handle.dataset.boundary);handle.style.left=d.widths.slice(0,index).reduce((a,b)=>a+b,0)+'px';
         });
         // DOM 已更新行高：马上用真实 tr 边界重定位，而不是预测值累加。
@@ -10791,39 +10795,85 @@ function toggleDoc35Plan(owner,key,block){
     select.onchange=e=>{e.stopPropagation();settlePlanEditor();v35AnnualMonthViews.set(t.id,Number(select.value));planRenderedMinHeights.delete(t.id);v30RenderedWidths.delete(t.id);render();};
     host.append(select);
   }
-  function v35AnnualResize(t,wrap,table,body,index,handle,e){
-    if(e.pointerType==='mouse'&&e.button!==0||e.isPrimary===false||document.body.classList.contains('plan-resize-active'))return;
-    e.preventDefault();e.stopPropagation();
-    if(state.planEditing)settlePlanEditor();
-    planStableFields(t);
-    const map=t.plan.colSizes.date,id=v33AnnualColumnId(t,index),previous=map[id],initial=v33AnnualWidths(t),origin=initial[index],start=e.clientX;
-    const scale=wrap.closest('#planFocusOverlay')?1:(table.getBoundingClientRect().width/Math.max(1,table.offsetWidth)||state.zoom||1);
-    const cols=table.querySelectorAll('colgroup col');
-    const focused=wrap.closest('#planFocusOverlay')?wrap:null,scrollX=focused?.scrollLeft||0,scrollY=focused?.scrollTop||0;
-    let value=origin;
-    handle.classList.add('resizing');document.body.classList.add('plan-resize-active','matrix-resizing');
-    function move(ev){if(ev.pointerId!==e.pointerId)return;ev.preventDefault();ev.stopPropagation();
-      value=Math.round(Math.max(85,Math.min(1800,origin+(ev.clientX-start)/Math.max(.05,scale))));
-      cols[index].style.width=value+'px';const total=initial.reduce((a,b)=>a+b,0)-origin+value;
-      body.style.width=total+'px';table.style.width=total+'px';if(!wrap.closest('#planFocusOverlay'))wrap.style.width=total+'px';
+  // One active gesture. Full table layout refreshes are deferred until release.
+  let v36AnnualDrag=null;
+  function v36AnnualSync(wrap){
+    if(!wrap?.isConnected)return;
+    const body=wrap.querySelector(':scope > .plan-scroll'),table=body?.querySelector('.plan-table-live');
+    const head=table?.tHead?.rows[table.tHead.rows.length-1];if(!head||!body)return;
+    const root=body.getBoundingClientRect(),rect=table.getBoundingClientRect();
+    const scale=rect.width/Math.max(1,table.offsetWidth);
+    if(!Number.isFinite(scale)||scale<=0||!rect.height)return;
+    const cells=Array.from(head.cells),headRect=head.getBoundingClientRect();
+    for(const h of body.querySelectorAll(':scope > .v36-annual-resizer')){
+      const i=Number(h.dataset.annualColumn),cell=cells[i];if(!cell)continue;
+      const box=cell.getBoundingClientRect(),next=cells[i+1]?.getBoundingClientRect();
+      // Finger target stays usable at a reduced canvas zoom, without covering adjacent columns.
+      const hit=Math.min(box.width/(2*scale),next?next.width/(2*scale):Infinity,Math.max(18,24/scale));
+      const top=i===0?rect.top:headRect.top;
+      h.style.left=((box.right-root.left)/scale)+'px';
+      h.style.top=((top-root.top)/scale)+'px';
+      h.style.height=((rect.bottom-top)/scale)+'px';
+      h.style.width=Math.max(8,hit)+'px';
     }
-    function finish(ev){if(ev.pointerId!==e.pointerId)return;
-      window.removeEventListener('pointermove',move,true);window.removeEventListener('pointerup',finish,true);window.removeEventListener('pointercancel',finish,true);
+  }
+  function v36AnnualResize(t,wrap,table,body,index,handle,e){
+    if((e.pointerType==='mouse'&&e.button!==0)||e.isPrimary===false||v36AnnualDrag||document.body.classList.contains('plan-resize-active')||v136PreviewMode)return;
+    e.preventDefault();e.stopImmediatePropagation();
+    if(state.planEditing)settlePlanEditor();
+    if(!wrap.isConnected)return;
+    planStableFields(t);
+    const id=v33AnnualColumnId(t,index),initial=v33AnnualWidths(t),origin=initial[index],start=e.clientX;
+    const scale=table.getBoundingClientRect().width/Math.max(1,table.offsetWidth);
+    if(!Number.isFinite(scale)||scale<=0)return;
+    const cols=table.querySelectorAll('colgroup col'),focused=wrap.closest('#planFocusOverlay')?wrap:null;
+    if(!cols[index])return;
+    const scrollX=focused?.scrollLeft||0,scrollY=focused?.scrollTop||0;
+    const g={id:t.id,pointerId:e.pointerId,wrap};v36AnnualDrag=g;
+    let value=origin,moved=false,finished=false;
+    handle.classList.add('resizing');document.body.classList.add('plan-resize-active','matrix-resizing');
+    function preview(x){
+      if(!Number.isFinite(x))return;
+      const delta=(x-start)/scale;if(Math.abs(x-start)>=2)moved=true;
+      if(!moved)return;
+      value=Math.round(Math.max(65,Math.min(1800,origin+delta)));
+      const total=initial.reduce((a,b)=>a+b,0)-origin+value;
+      cols[index].style.width=value+'px';body.style.width=total+'px';table.style.width=total+'px';
+      if(!focused)wrap.style.width=total+'px';
+      v36AnnualSync(wrap);
+    }
+    function move(ev){if(ev.pointerId!==g.pointerId||finished)return;ev.preventDefault();ev.stopImmediatePropagation();preview(ev.clientX);}
+    function finish(ev,commit=false){
+      if(finished||ev?.pointerId!==undefined&&ev.pointerId!==g.pointerId)return;
+      if(commit)preview(ev.clientX);
+      finished=true;v36AnnualDrag=null;
+      window.removeEventListener('pointermove',move,true);window.removeEventListener('pointerup',up,true);window.removeEventListener('pointercancel',cancel,true);
+      window.removeEventListener('blur',cancel);window.removeEventListener('keydown',escape,true);
+      handle.removeEventListener('lostpointercapture',cancel);
       handle.classList.remove('resizing');document.body.classList.remove('plan-resize-active','matrix-resizing');
-      if(ev.type!=='pointercancel'&&value!==origin){map[id]=value;scheduleSave('全年计划总表 · 调整列宽');}
-      else if(previous===undefined)delete map[id];else map[id]=previous;
+      if(commit&&moved&&value!==origin&&topicById(t.id)===t&&v33AnnualColumnId(t,index)===id){
+        t.plan.colSizes.date[id]=value;scheduleSave('全年计划总表 · 调整列宽');
+      }
       planRenderedMinHeights.delete(t.id);v30RenderedWidths.delete(t.id);render();
       if(focused){const updated=document.querySelector('#planFocusOverlay .v32-annual');if(updated){updated.scrollLeft=scrollX;updated.scrollTop=scrollY;}}
     }
-    window.addEventListener('pointermove',move,{capture:true,passive:false});window.addEventListener('pointerup',finish,true);window.addEventListener('pointercancel',finish,true);
+    function up(ev){if(ev.pointerId!==g.pointerId)return;ev.preventDefault();ev.stopImmediatePropagation();finish(ev,true);}
+    function cancel(ev){finish(ev,false);}
+    function escape(ev){if(ev.key==='Escape'){ev.preventDefault();ev.stopImmediatePropagation();finish(null,false);}}
+    g.cancel=()=>finish(null,false);
+    window.addEventListener('pointermove',move,{capture:true,passive:false});window.addEventListener('pointerup',up,true);window.addEventListener('pointercancel',cancel,true);
+    window.addEventListener('blur',cancel);window.addEventListener('keydown',escape,true);handle.addEventListener('lostpointercapture',cancel);
     try{handle.setPointerCapture(e.pointerId);}catch{}
   }
-  function v35AnnualHandles(t,wrap,table,body,header){
-    Array.from(header.cells).forEach((th,index)=>{
-      const h=document.createElement('div');h.className='plan-col-resizer v35-annual-resizer';h.dataset.annualColumn=String(index);
-      h.setAttribute('role','separator');h.setAttribute('aria-orientation','vertical');h.setAttribute('aria-label','调整第'+(index+1)+'列宽度');h.title='左右拖动调整本列宽度';
-      h.addEventListener('pointerdown',e=>v35AnnualResize(t,wrap,table,body,index,h,e));h.onclick=e=>{e.preventDefault();e.stopPropagation();};th.append(h);
+  function v36AnnualHandles(t,wrap,table,body){
+    const widths=v33AnnualWidths(t),height=v32AnnualMetrics(t).height;let left=0;
+    widths.forEach((w,index)=>{
+      const h=document.createElement('div');h.className='plan-col-resizer v36-annual-resizer';h.dataset.annualColumn=String(index);
+      left+=w;h.style.left=left+'px';h.style.width='24px';h.style.height=height+'px';
+      h.setAttribute('role','separator');h.setAttribute('aria-orientation','vertical');h.setAttribute('aria-label','调整第'+(index+1)+'列宽度');h.title='沿整条边框左右拖动调整本列宽度';
+      h.addEventListener('pointerdown',e=>v36AnnualResize(t,wrap,table,body,index,h,e));h.onclick=e=>{e.preventDefault();e.stopImmediatePropagation();};h.oncontextmenu=e=>{e.preventDefault();e.stopImmediatePropagation();};body.append(h);
     });
+    requestAnimationFrame(()=>v36AnnualSync(wrap));
   }
   function v32AnnualMetrics(t){
     if(t.plan.fullYearOrientation!=='horizontal')return v33VerticalMetrics(t);
@@ -10847,7 +10897,7 @@ function toggleDoc35Plan(owner,key,block){
     const horizontal=t.plan.fullYearOrientation==='horizontal';
     const base=horizontal?[78,200,96,200,...Array(7).fill(175)]:[150,172,172,260];
     const map=t.plan.colSizes?.date||{};
-    return base.map((width,i)=>{const saved=Number(map[v33AnnualColumnId(t,i)]);return Number.isFinite(saved)&&saved>=85?Math.min(1800,saved):width;});
+    return base.map((width,i)=>{const saved=Number(map[v33AnnualColumnId(t,i)]);return Number.isFinite(saved)&&saved>=65?Math.min(1800,saved):width;});
   }
   function v33AnnualColumnIndex(t,key){
     const pid=String(key||'').split('|')[1]||'';
@@ -10909,7 +10959,6 @@ function toggleDoc35Plan(owner,key,block){
     v33StructureButton(t,grip);v35AnnualMonthPicker(t,grip);
     const full=label('button','全屏');full.type='button';full.className='v32-annual-full';full.onpointerdown=e=>e.stopPropagation();full.onclick=e=>{e.stopPropagation();openExpandedPlan(t.id);};grip.append(full);
     header.append(grip,label('th','月'),label('th','周'),label('th','日'));head.append(header);table.append(head);
-    v35AnnualHandles(t,wrap,table,body,header);
     const tbody=document.createElement('tbody'),rows=v33DayRows(t);
     const span=(key,title,width,count,level)=>{const td=cell(key,title,width);td.rowSpan=count;td.classList.add('v33-level-'+level);return td;};
     for(const [i,r] of rows.entries()){
@@ -10930,7 +10979,7 @@ function toggleDoc35Plan(owner,key,block){
       if(r.day===28)for(const n of r.tail)cell.appendDay(day,c+'|fy-d'+n,n+'日',d.widths[3]);
       day.classList.add('v33-level-day');tr.append(day);tbody.append(tr);
     }
-    table.append(tbody);body.append(table);wrap.append(body);v156Mark(grip,{kind:'table',id:t.id});return wrap;
+    table.append(tbody);body.append(table);v36AnnualHandles(t,wrap,table,body);wrap.append(body);v156Mark(grip,{kind:'table',id:t.id});return wrap;
   }
 
   function v32RenderAnnual(t,p){
@@ -10941,7 +10990,7 @@ function toggleDoc35Plan(owner,key,block){
     wrap.addEventListener('pointerdown',e=>e.stopPropagation());wrap.addEventListener('click',e=>{e.stopPropagation();if(state.selected!==t.id)selectInteractive(t.id);});
     wrap.addEventListener('contextmenu',e=>{if(e.target.closest('.plan-mini-block,textarea,input,button'))return;e.preventDefault();e.stopPropagation();selectInteractive(t.id);showDeleteContext(e.clientX,e.clientY);});
     const body=document.createElement('div');body.className='plan-scroll';body.style.width=d.width+'px';
-    const table=document.createElement('table');table.className='plan-table plan-table-live';table.setAttribute('aria-label','全年计划总表');
+    const table=document.createElement('table');table.className='plan-table plan-table-live';table.style.width=d.width+'px';table.setAttribute('aria-label','全年计划总表');
     const cg=document.createElement('colgroup');for(const width of d.widths){const col=document.createElement('col');col.style.width=width+'px';cg.append(col);}table.append(cg);
     function label(tag,txt){const e=document.createElement(tag);e.textContent=txt;return e;}
     function addDay(host,key,title,width){const section=document.createElement('div');section.className='v35-annual-slot';section.dataset.planKey=key;if(title)section.append(label('div',title));section.append(renderPlanBlockCell(t,key,title||'计划事项',false,{planId:t.id,categoryId:key.split('|')[0],role:'progress',columnWidth:width}));registerPlanMiniDropCell(section);host.append(section);}
@@ -10957,7 +11006,7 @@ function toggleDoc35Plan(owner,key,block){
     const full=label('button','全屏');full.type='button';full.className='v32-annual-full';full.onpointerdown=e=>e.stopPropagation();full.onclick=e=>{e.stopPropagation();openExpandedPlan(t.id);};grip.append(full);v33StructureButton(t,grip);v35AnnualMonthPicker(t,grip);
     const ac=cell('fy-year|fy-annual','',d.width-d.widths[0]);ac.colSpan=10;annual.append(grip,ac);head.append(annual);
     const header=document.createElement('tr');header.style.height=d.heights[1]+'px';
-    ['月','月计划','周','周计划','第1天','第2天','第3天','第4天','第5天','第6天','第7天'].forEach(x=>header.append(label('th',x)));head.append(header);table.append(head);v35AnnualHandles(t,wrap,table,body,header);
+    ['月','月计划','周','周计划','第1天','第2天','第3天','第4天','第5天','第6天','第7天'].forEach(x=>header.append(label('th',x)));head.append(header);table.append(head);
     const tbody=document.createElement('tbody');
     v32AnnualRows(t).forEach((r,i)=>{
       const tr=document.createElement('tr');tr.dataset.axisId='fy-m'+r.m+'-w'+r.w;tr.style.height=d.heights[i+2]+'px';const c='fy-m'+r.m;
@@ -10969,7 +11018,7 @@ function toggleDoc35Plan(owner,key,block){
         else {const blank=label('td','');blank.className='v32-unused';tr.append(blank);}
       }
       tbody.append(tr);
-    });table.append(tbody);body.append(table);wrap.append(body);
+    });table.append(tbody);body.append(table);v36AnnualHandles(t,wrap,table,body);wrap.append(body);
     v156Mark(grip,{kind:'table',id:t.id});return wrap;
   }
 
@@ -14286,6 +14335,7 @@ function toggleDoc35Plan(owner,key,block){
   window.addEventListener('pointercancel',v118CancelColumnGesture,true);window.addEventListener('blur',v118CancelColumnGesture);
   window.addEventListener('keydown',e=>{if(e.key==='Escape'){v118CancelColumnGesture();v118ClearColumns();}},true);
   function render() {
+    if(v36AnnualDrag)return;
     if(r22DrawingPointers.size){r22RenderPending=true;return;}
     if(quadrantItemActive&&state.selected!==quadrantItemActive.topicId&&!quadrantEditing)quadrantItemActive=null;
     v127Gesture=null;v118CancelColumnGesture();
@@ -14598,6 +14648,7 @@ function toggleDoc35Plan(owner,key,block){
   }
   function applyTransform() {
     world.style.transform=`translate(${state.panX}px,${state.panY}px) scale(${state.zoom})`;
+    for(const wrap of topicLayer.querySelectorAll('.v32-annual'))v36AnnualSync(wrap);
     const pct=state.zoom*100;
     $('zoomValue').textContent=(pct<1?pct.toFixed(1):Math.round(pct))+'%';
     rememberBoardView();
@@ -15309,6 +15360,7 @@ function toggleDoc35Plan(owner,key,block){
   stage.addEventListener('pointercancel',finishTablePointerPan,true);
   stage.addEventListener('touchstart',e=>{
     if(e.touches.length<2||anySurfacePinch)return;
+    if(v36AnnualDrag)v36AnnualDrag.cancel();
     // Both fingers inside a drawing board are handled by that board, not the whole page.
     if(e.target.closest('.drawing-surface')||[...e.touches].some(touch=>
       document.elementFromPoint(touch.clientX,touch.clientY)?.closest('.drawing-surface')))return;
