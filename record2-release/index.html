@@ -1057,6 +1057,7 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
 <meta name="app-build" content="1.0.199">
+<meta name="app-repair" content="36-r2">
 <style>/* DIY_DUAL_MANUAL_UPDATE_V1 */
 #appUpdateBanner:not([hidden]){top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(420px,calc(100vw - 32px))!important;box-sizing:border-box!important;z-index:2147483000!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:10px!important;padding:18px!important;color:var(--text,#20242b)!important;background:var(--panel,#fff)!important;border:1px solid #8392a455!important;box-shadow:0 16px 48px #0005!important;border-radius:14px!important;}
 #appUpdateBanner .app-update-copy{flex:0 0 100%!important;font-size:13px!important;}
@@ -17622,7 +17623,14 @@ if(data.v56RecoveredPlanGroups){
       if(r24Gesture())return {ready:false,code:'gesture',detail:'正在完成拖动或绘图，松手后继续'};
       if(r24Draft())return {ready:false,code:'draft',detail:'正在保存当前输入'};
       if(cloud.conflict)return {ready:false,code:'conflict',detail:'云端有同步冲突，请先选择保留版本'};
-      if(!cloud.user||!cloud.ready)return {ready:false,code:'cloud-login',detail:'等待云端登录或连接确认'};
+      if(!cloud.user){
+        if(cloud.sending||cloud.historySending||cloud.dirty||cloud.pendingEntries.length||cloud.externalRow||crossNoteBusy||crossNoteComposing)return {ready:false,code:'cloud-pending',detail:'本机尚有待同步内容，等待云端连接'};
+        if(localStorage.getItem(STORE)!==JSON.stringify(data))return {ready:false,code:'local-pending',detail:'等待本机持久化校验'};
+        rememberBoardView();flushBoardViews();
+        if(boardViewDirty)return {ready:false,code:'view-pending',detail:'等待画布位置保存'};
+        return {ready:true,code:'local-ready',detail:'未登录云端，本机内容已保存，可安全更新'};
+      }
+      if(!cloud.ready)return {ready:false,code:'cloud-login',detail:'等待云端连接确认'};
       if(cloud.sending||cloud.historySending||cloud.dirty||cloud.pendingEntries.length||cloud.externalRow||v107Opening||v107Connecting||v107WakePromise)
         return {ready:false,code:'cloud-pending',detail:'正在等待云端确认笔记及历史'};
       if(crossNoteBusy||crossNoteComposing)return {ready:false,code:'association',detail:'等待关联同步完成'};
@@ -17698,7 +17706,7 @@ if(data.v56RecoveredPlanGroups){
   };
   const DISPLAY=displayBuild(BUILD);
   const badge=document.getElementById('diyBuildTest160');
-  if(badge){badge.textContent=DISPLAY;badge.title='网页版本 '+DISPLAY+' · 内部更新编号 '+BUILD;}
+  if(badge){badge.textContent=DISPLAY;badge.title='网页版本 '+DISPLAY+' · 修复版 R2 · 内部更新编号 '+BUILD;}
   const menuVersion=document.querySelector('#v147CheckUpdate .menu-shortcut');
   if(menuVersion)menuVersion.textContent=DISPLAY;
   const $ = id => document.getElementById(id);
@@ -17713,7 +17721,10 @@ if(data.v56RecoveredPlanGroups){
   if((nativeSite||desktopSite)&&'serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))).catch(()=>{});}
   let updateHoldReason='';
   let lastUpdateError='';
-  const diagnostic=async()=>{let detail='';if(nativeSite||desktopSite){try{const r=await fetch('./update-report.json',{cache:'no-store'});detail=await r.text();}catch(e){detail=String(e);}}return '当前 '+DISPLAY+'；'+(lastUpdateError||'更新通道正常')+(updateHoldReason?'\n等待：'+updateHoldReason:'')+(detail?'\n'+detail.slice(-4500):'');};
+  let remoteInfo='尚未检测',assetInfo='尚未检测',swInfo='未注册',reportEvents=[];
+  const eventNote=(label,msg)=>{const v=new Date().toISOString()+' '+label+' '+msg;reportEvents.push(v);if(reportEvents.length>80)reportEvents.shift();};
+  const diagnostic=async()=>{let detail='';if(nativeSite||desktopSite){try{const r=await fetch('./update-report.json',{cache:'no-store'});detail='本机服务 HTTP '+r.status+' '+await r.text();}catch(e){detail=String(e);}}
+    let ready=window.__diyPublisherState?.()||{};return ['当前 '+DISPLAY+' R2 (build '+BUILD+')','入口 '+location.origin+location.pathname,'联网 '+navigator.onLine,'发布清单 '+remoteInfo,'HTML 校验 '+assetInfo,'缓存 '+swInfo,'安全条件 '+(ready.code||'unknown')+' '+(ready.detail||''),'阻塞 '+(lastUpdateError||updateHoldReason||'无'),detail,...reportEvents].join('\n');};
   let ignoredVersion='',ignoredUntil=0;
   const compareVersion=(a,b)=>{
     const parse=s=>String(s||'').split('.').map(v=>parseInt(v,10));
@@ -17792,8 +17803,12 @@ if(data.v56RecoveredPlanGroups){
     checkPromise=(async()=>{
       try{
         const path=new URL('./version.json?check='+Date.now(),location.href);
-        const resp=await fetch(path,{cache:'no-store'});if(!resp.ok){lastUpdateError='更新元数据 HTTP '+resp.status+'：'+(await resp.text()).slice(0,300);return null;}lastUpdateError='';
+        const resp=await fetch(path,{cache:'no-store'});remoteInfo='HTTP '+resp.status; if(!resp.ok){lastUpdateError='更新元数据 HTTP '+resp.status+'：'+(await resp.text()).slice(0,300);return null;}lastUpdateError='';
         const data=await resp.json();const version=String(data?.version||'');
+        remoteInfo='HTTP '+resp.status+' build '+version+' 展示 '+(data.display_version||'?')+' 修订 '+(data.repair_revision||'初版');
+        if(data.projectRef!=='xzrlqxrfkccswybiowhc'||!data.files?.['index.html'])throw Error('发布清单项目或文件哈希不符');
+        if(force){try{const u=new URL('./index.html',location.href);u.searchParams.set('diagnostic',String(Date.now()));const a=await fetch(u,{cache:'no-store'});const b=await a.arrayBuffer();const h=new TextEncoder().encode('blob '+b.byteLength+'\0');const all=new Uint8Array(h.length+b.byteLength);all.set(h);all.set(new Uint8Array(b),h.length);const actual=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1',all)),x=>x.toString(16).padStart(2,'0')).join('');assetInfo='HTTP '+a.status+' '+(a.ok&&actual===data.files['index.html']?'PASS':'FAIL')+' expected '+data.files['index.html']+' actual '+actual;eventNote('HTML',assetInfo);}catch(e){assetInfo='FAIL '+String(e);}}
+        eventNote('VERSION',remoteInfo);
         if(compareVersion(version,BUILD)===1)offerUpdate(version,registration?.waiting);
         else{banner.hidden=true;waitingWorker=null;lastKnownRemote='';if(version===BUILD && registration?.waiting)registration.waiting.postMessage({type:'SKIP_WAITING'});}
         return version;
@@ -17808,10 +17823,10 @@ if(data.v56RecoveredPlanGroups){
     const version=await checkLatestVersion(true);
     alert((version?'线上 '+displayBuild(version)+'\n':'')+await diagnostic());
   });
-  if(nativeSite||desktopSite){
+  if(localSite){
     const reportButton=$('record2ExportUpdateReport');reportButton.hidden=false;
     reportButton.addEventListener('click',async()=>{try{
-      $('menuPopup').hidden=true;await checkLatestVersion(true);const detail=await diagnostic();let full='';try{full=await (await fetch('./update-report.json',{cache:'no-store'})).text();}catch(e){full=String(e);}
+      $('menuPopup').hidden=true;await checkLatestVersion(true);const detail=await diagnostic();let full='';if(nativeSite||desktopSite)try{const r=await fetch('./update-report.json',{cache:'no-store'});full='HTTP '+r.status+' '+await r.text();}catch(e){full=String(e);}
       const content=new Blob([detail+'\n\n'+full],{type:'text/plain;charset=utf-8'}),name='Record2-Update-Report-'+DISPLAY+'.txt';
       if(nativeSite&&window.Notes2Export){const reader=new FileReader();reader.onload=()=>Notes2Export.save(name,String(reader.result).split(',')[1]);reader.readAsDataURL(content);}
       else{const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(content);document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);}
@@ -17820,7 +17835,7 @@ if(data.v56RecoveredPlanGroups){
   if('serviceWorker' in navigator&&hostedSite){
     window.addEventListener('load',async()=>{
       try{
-        registration=await navigator.serviceWorker.register('./service-worker.js',{scope:'./',updateViaCache:'none'});
+        registration=await navigator.serviceWorker.register('./service-worker.js',{scope:'./',updateViaCache:'none'});swInfo='active='+String(registration.active?.state||'none')+' waiting='+String(registration.waiting?.state||'none');eventNote('SW',swInfo);
         registration.addEventListener('updatefound',()=>{
           const worker=registration.installing;if(!worker)return;
           worker.addEventListener('statechange',()=>{
@@ -17830,7 +17845,7 @@ if(data.v56RecoveredPlanGroups){
           });
         });
         navigator.serviceWorker.addEventListener('controllerchange',()=>{void checkLatestVersion(true);});
-      }catch(err){console.warn('PWA 离线功能未启用',err);}
+      }catch(err){swInfo='FAIL '+String(err);eventNote('SW',swInfo);console.warn('PWA 离线功能未启用',err);}
       await checkLatestVersion(true);
     });
   }else if(localSite){
