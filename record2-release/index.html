@@ -1056,7 +1056,7 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="application-name" content="有点空・录">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.200">
+<meta name="app-build" content="1.0.201">
 <meta name="app-repair" content="37">
 <style>/* DIY_DUAL_MANUAL_UPDATE_V1 */
 #appUpdateBanner:not([hidden]){top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(420px,calc(100vw - 32px))!important;box-sizing:border-box!important;z-index:2147483000!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:10px!important;padding:18px!important;color:var(--text,#20242b)!important;background:var(--panel,#fff)!important;border:1px solid #8392a455!important;box-shadow:0 16px 48px #0005!important;border-radius:14px!important;}
@@ -2534,7 +2534,7 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
 .plan-mini-block.v54-selected{touch-action:none!important}
 .drawing-surface,.drawing-surface canvas{touch-action:none!important;user-select:none!important;-webkit-user-select:none!important}
 .v37-main-toggle{display:block;position:relative;z-index:6;margin:5px auto 0;padding:5px 7px;max-width:100%;white-space:normal;line-height:1.25;border:1px solid var(--matrix-grid,#999);border-radius:5px;background:var(--matrix-bg,#fff);color:var(--matrix-ink,#222);font:inherit;font-size:12px;cursor:pointer;touch-action:manipulation}
-.v37-plan-divider{box-sizing:border-box;width:100%;align-self:stretch;flex:none;height:7px;border-top:1px dashed var(--matrix-ink,#777);margin:4px 0 0;pointer-events:none}
+.v37-plan-divider{box-sizing:border-box;width:100%;min-width:20px;align-self:stretch;flex:none;height:7px;border-top:2px dashed var(--matrix-ink,#777);margin:4px 0 0;pointer-events:none}
 </style><script>(function(){if(location.origin!=='https://notes2.local'||!window.Notes2Export)return;document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[download]');if(!a||!a.href.startsWith('blob:'))return;e.preventDefault();fetch(a.href).then(r=>r.blob()).then(b=>{var f=new FileReader();f.onload=()=>Notes2Export.save(a.download,String(f.result).split(',')[1]);f.readAsDataURL(b);}).catch(()=>alert('备份导出失败'));},true);})();</script>
 <style>/* R23: plan card gestures win over table pan; add controls live outside clipped table. */
 .plan-mini-block:not(.is-editing):not(.plan-mini-drawing),.plan-mini-block:not(.is-editing):not(.plan-mini-drawing)>.plan-mini-text{touch-action:none!important;}
@@ -3740,6 +3740,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
               ...(x.groupCollapsed===true?{groupCollapsed:true}:{}),
               ...(x.groupDetached===true?{groupDetached:true}:{}),
               ...(x.v37Secondary===true?{v37Secondary:true}:{}),
+              ...(x.v38DividerAfter===true?{v38DividerAfter:true}:{}),
               ...(['right','down','downright'].includes(x.v146Layout)?{v146Layout:x.v146Layout}:{}),
               // V44：小块的局部颜色标注跟随其唯一 ID，跨格移动/重启后仍保留。
               ...(Array.isArray(x.marks)?{marks:validMarks(x.marks,x.text)}:{}),
@@ -5211,41 +5212,57 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     while(at.groupParentId&&by.has(at.groupParentId)&&!seen.has(at.groupParentId)&&at.groupParentId!==at.id){seen.add(at.id);at=by.get(at.groupParentId);}
     return at;
   }
+  // V38: a persisted boundary AFTER a root family, including the last family.
+  // Existing V37 secondary marks remain readable; never remove content to hide it.
+  function v38Boundary(all){
+    const roots=[...new Set(all.map(item=>v37RootOf(all,item)))];
+    const anchor=roots.findIndex(x=>x.v38DividerAfter===true);
+    return {roots,anchor,exists:anchor>=0||roots.some(x=>x.v37Secondary===true)};
+  }
   function v37Partition(all){
+    const {roots,anchor}=v38Boundary(all);
+    const secondaryRoots=new Set(anchor>=0?roots.slice(anchor+1):roots.filter(x=>x.v37Secondary===true));
     const main=[],secondary=[];
-    for(const item of all)(v37RootOf(all,item).v37Secondary===true?secondary:main).push(item);
+    for(const item of all)(secondaryRoots.has(v37RootOf(all,item))?secondary:main).push(item);
     return {main,secondary};
   }
+  // All tables and linked year/month/week/day slots share a single visibility state.
+  function v38MainOnly(){return data.topics.some(t=>t.kind==='plan'&&t.plan?.v37MainOnly===true);}
   function v37DisplayList(owner,key){
-    const all=planBlockList(owner,key),{main,secondary}=v37Partition(all);
-    return (v37View||owner).plan.v37MainOnly===true?main:main.concat(secondary);
+    const {main,secondary}=v37Partition(planBlockList(owner,key));
+    return v38MainOnly()?main:main.concat(secondary);
   }
-  function v37HasVisibleDivider(owner,key){return (v37View||owner).plan.v37MainOnly!==true&&v37Partition(planBlockList(owner,key)).secondary.length>0;}
-  function v37InsertLine(listEl,list){
-    const {secondary}=v37Partition(list);if(!secondary.length)return;
+  function v37HasVisibleDivider(owner,key){return !v38MainOnly()&&v38Boundary(planBlockList(owner,key)).exists;}
+  function v37InsertLine(listEl,list,owner,key){
+    if(!v37HasVisibleDivider(owner,key))return;
+    const {secondary}=v37Partition(planBlockList(owner,key));
     const ids=new Set(secondary.map(x=>x.id));
     const first=[...listEl.children].find(el=>ids.has(el.dataset.treeId||el.dataset.blockId)&&!el.hidden);
-    if(!first)return;
-    const line=document.createElement('div');line.className='v37-plan-divider';line.setAttribute('role','separator');line.setAttribute('aria-label','主线与非主线分隔虚线');listEl.insertBefore(line,first);
+    const line=document.createElement('div');line.className='v37-plan-divider';line.setAttribute('role','separator');line.setAttribute('aria-label','主线与非主线分隔虚线');
+    listEl.insertBefore(line,first||null);
   }
   function v37Invalidate(){planRenderedMinHeights.clear();v30RenderedWidths.clear();}
   function v37SetBoundary(owner,key,rootId){
-    if(v136PreviewMode)return;const list=planBlockList(owner,key),roots=list.filter(item=>v37RootOf(list,item)===item);
-    // Use displayed root order rather than arbitrary stored child adjacency.
-    const ordered=roots.filter(x=>!x.v37Secondary).concat(roots.filter(x=>x.v37Secondary));
-    const index=ordered.findIndex(x=>x.id===rootId);if(rootId!==null&&index<0)return;
-    for(const item of list)delete item.v37Secondary;
-    if(index>=0)for(const root of ordered.slice(index))root.v37Secondary=true;
-    v37Invalidate();scheduleSave(rootId===null?'计划 · 取消虚线':'计划 · 设置虚线');render();
+    if(v136PreviewMode)return;const list=planBlockList(owner,key),{roots}=v38Boundary(list);
+    const index=roots.findIndex(x=>x.id===rootId);if(rootId!==null&&index<0)return;
+    for(const item of list){delete item.v37Secondary;delete item.v38DividerAfter;}
+    if(index>=0){
+      roots[index].v38DividerAfter=true;
+      for(const root of roots.slice(index+1))root.v37Secondary=true;
+      // Make a new divider immediately visible in every plan.
+      for(const t of data.topics)if(t.kind==='plan'&&t.plan)delete t.plan.v37MainOnly;
+    }
+    v37Invalidate();scheduleSave(rootId===null?'计划 · 取消虚线':'计划 · 在选中事项下方插入虚线');render();
   }
   function v37HeaderToggle(t,host){
     const button=document.createElement('button');button.type='button';button.className='v37-main-toggle';
-    const closed=t.plan.v37MainOnly===true;
+    const closed=v38MainOnly();
     button.textContent=closed?'开启虚线部分':'关闭虚线部分';button.setAttribute('aria-pressed',String(!closed));
-    button.title=closed?'显示并编辑非主线事项':'仅显示主线，保留虚线下方数据';
+    button.title=closed?'统一显示并编辑所有计划的非主线事项':'统一隐藏所有计划的虚线及非主线事项（不删除）';
     button.onpointerdown=e=>e.stopPropagation();button.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();};
     button.disabled=!!v136PreviewMode;button.onclick=e=>{e.preventDefault();e.stopPropagation();if(v136PreviewMode)return;settlePlanEditor();document.querySelector('.plan-mini-editor')?.__r24Commit?.();
-      t.plan.v37MainOnly=!closed;selectedPlanFocus=null;v54ClearSelection();v37Invalidate();scheduleSave('计划 · '+(closed?'开启':'关闭')+'虚线部分');render();};
+      for(const item of data.topics)if(item.kind==='plan'&&item.plan){if(closed)delete item.plan.v37MainOnly;else item.plan.v37MainOnly=true;}
+      selectedPlanFocus=null;v54ClearSelection();v37Invalidate();scheduleSave('计划 · '+(closed?'开启':'关闭')+'虚线部分');render();};
     host.append(button);
   }
   function planVisibleBlockInfo(owner,key){
@@ -8493,7 +8510,12 @@ function toggleDoc35Plan(owner,key,block){
       }
       // New children follow their root; a new sibling follows its anchor.
       // A new unanchored item is main-line so it remains editable in main-only view.
-      if(anchor&&relation==='sibling'&&v37RootOf(list,anchor).v37Secondary===true)fresh.v37Secondary=true;
+      if(anchor&&relation==='sibling'&&v37Partition(list).secondary.includes(anchor))fresh.v37Secondary=true;
+      if(!fresh.groupParentId&&v38MainOnly()){
+        const {roots,anchor:boundary}=v38Boundary(list);
+        if(boundary>=0){const at=list.indexOf(roots[boundary]);if(place>at)place=at;}
+        else {const first=list.findIndex(x=>v37Partition(list).secondary.includes(x));if(first>=0&&place>first)place=first;}
+      }
       list.splice(place,0,fresh);v76PendingPlanEdits.add(fresh.id);
       planReleaseFoldedRowHeight(owner,key);
       const displayId=target.closest('.plan-node')?.dataset.id;
@@ -8801,8 +8823,8 @@ function toggleDoc35Plan(owner,key,block){
     menu.append(tag);
     const makeItem=(label,fn,disabled=false)=>{const btn=document.createElement('button');btn.type='button';btn.textContent=label;if(disabled)btn.disabled=true;btn.addEventListener('click',e=>{e.stopPropagation();if(btn.disabled)return;hidePlanBlockMenu();fn&&fn();});return btn;};
     const v37All=planBlockList(owner,key),v37Root=v37RootOf(v37All,block);
-    menu.append(makeItem('从此事项开始设为非主线（插入虚线）',()=>v37SetBoundary(owner,key,v37Root.id)));
-    if(v37All.some(x=>x.v37Secondary))menu.append(makeItem('取消本格虚线（全部设为主线）',()=>v37SetBoundary(owner,key,null)));
+    menu.append(makeItem('在此节点下方插入虚线',()=>v37SetBoundary(owner,key,v37Root.id)));
+    if(v38Boundary(v37All).exists)menu.append(makeItem('取消本格虚线（全部设为主线）',()=>v37SetBoundary(owner,key,null)));
     const v112Header=document.elementFromPoint(clientX,clientY)?.closest('th[data-v112-column-id]');
     const v112HeaderPlan=topicById(v112Header?.dataset.v112PlanId);
     if(v112HeaderPlan?.kind==='plan'&&v112Header.dataset.v112ColumnId!==MONTH_MEMO_PERIOD.id)menu.append(makeItem('＋ 在此列后插入新列',()=>planAddAxis(v112HeaderPlan,planAxes(v112HeaderPlan).colAxis,v112Header.dataset.v112ColumnId)));
@@ -9629,7 +9651,7 @@ function toggleDoc35Plan(owner,key,block){
       // Width is the CURRENT single cell width, not the plan table's entire width.
       planMiniFitTreeGeometry(listEl,owner,key);
     }
-    v37InsertLine(listEl,list);
+    v37InsertLine(listEl,list,owner,key);
     v110WatchPlanWires(listEl,list);
     const add=document.createElement('button');add.type='button';add.className='plan-block-add';add.textContent='+';add.title='添加小块';add.setAttribute('aria-label','在当前单元格新增小块');
     add.addEventListener('pointerdown',e=>e.stopPropagation());
@@ -10746,7 +10768,7 @@ function toggleDoc35Plan(owner,key,block){
       const select=document.createElement('select');select.setAttribute('aria-label','所属上级');
       const base=document.createElement('option');base.value='';base.textContent='无上级';select.append(base);
       const family=v54PlanDescendants(c.list,item.id);
-      for(const x of c.list)if(!family.has(x.id)){const op=document.createElement('option');op.value=x.id;op.textContent=x.text.slice(0,90);select.append(op);}
+      for(const x of v37DisplayList(c.owner,c.key))if(!family.has(x.id)){const op=document.createElement('option');op.value=x.id;op.textContent=x.text.slice(0,90);select.append(op);}
       select.value=item.groupParentId||'';editor.append(select);
       for(const [label,action] of [['上移','up'],['下移','down']])btn(label,()=>{if(!mutate(action))notify('已到边界');});
       btn('删除',()=>{if(confirm('删除此事项？原表格同步删除，下级保留。'))mutate('delete');});
@@ -10755,7 +10777,7 @@ function toggleDoc35Plan(owner,key,block){
   }
   function v29CardTree(t,view,slot,list,root,seen,depth=0){
     if(seen.has(root.id))return null;seen.add(root.id);
-    const tree=document.createElement('div');tree.className='v29-tree';tree.dataset.depth=String(depth);
+    const tree=document.createElement('div');tree.className='v29-tree';tree.dataset.depth=String(depth);tree.dataset.treeId=root.id;
     const card=document.createElement('div');card.className='v29-card';card.dataset.v29BlockId=root.id;
     const content=document.createElement('button');content.type='button';content.className='v29-card-text';content.title='编辑原事项';
     renderMarkedText(content,root.text,root.marks||[]);content.onclick=()=>v29Edit(t,view,slot,root.id,null,card);
@@ -10817,6 +10839,7 @@ function toggleDoc35Plan(owner,key,block){
           const roots=document.createElement('div');roots.className='v29-roots';
           const viewList=v37DisplayList(c.owner,c.key),seen=new Set(),ids=new Set(viewList.map(x=>x.id)),first=viewList.filter(x=>!x.groupParentId||!ids.has(x.groupParentId));
           for(const item of [...first,...viewList]){if(seen.has(item.id))continue;const tree=v29CardTree(t,view,slot,viewList,item,seen);if(tree)roots.append(tree);}
+          v37InsertLine(roots,viewList,c.owner,c.key);
           if(!roots.children.length){const empty=document.createElement('div');empty.className='v29-empty';empty.textContent='暂无事项';roots.append(empty);}
           const tag=document.createElement('div');tag.className='v29-tag';tag.textContent=slot.label;
           const add=document.createElement('button');add.type='button';add.textContent='＋';add.title='新增事项';add.setAttribute('aria-label',slot.label+' 新增事项');add.onclick=()=>v29Edit(t,view,slot,null,null,tag);
