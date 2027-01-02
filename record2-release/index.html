@@ -1056,7 +1056,7 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="application-name" content="有点空・录">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.201">
+<meta name="app-build" content="1.0.202">
 <meta name="app-repair" content="37">
 <style>/* DIY_DUAL_MANUAL_UPDATE_V1 */
 #appUpdateBanner:not([hidden]){top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(420px,calc(100vw - 32px))!important;box-sizing:border-box!important;z-index:2147483000!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:10px!important;padding:18px!important;color:var(--text,#20242b)!important;background:var(--panel,#fff)!important;border:1px solid #8392a455!important;box-shadow:0 16px 48px #0005!important;border-radius:14px!important;}
@@ -2534,7 +2534,10 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
 .plan-mini-block.v54-selected{touch-action:none!important}
 .drawing-surface,.drawing-surface canvas{touch-action:none!important;user-select:none!important;-webkit-user-select:none!important}
 .v37-main-toggle{display:block;position:relative;z-index:6;margin:5px auto 0;padding:5px 7px;max-width:100%;white-space:normal;line-height:1.25;border:1px solid var(--matrix-grid,#999);border-radius:5px;background:var(--matrix-bg,#fff);color:var(--matrix-ink,#222);font:inherit;font-size:12px;cursor:pointer;touch-action:manipulation}
-.v37-plan-divider{box-sizing:border-box;width:100%;min-width:20px;align-self:stretch;flex:none;height:7px;border-top:2px dashed var(--matrix-ink,#777);margin:4px 0 0;pointer-events:none}
+.v37-plan-divider{display:block!important;position:relative!important;box-sizing:border-box!important;width:100%!important;min-width:20px!important;align-self:stretch!important;flex:0 0 12px!important;height:12px!important;min-height:12px!important;margin:4px 0 0!important;visibility:visible!important;opacity:1!important;z-index:2;pointer-events:auto;cursor:context-menu}
+.v37-plan-divider::before{content:"";position:absolute;left:0;right:0;top:5px;border-top:2px dashed #999!important;pointer-events:none}
+.plan-block-wrap .plan-block-list:has(>.v37-plan-divider){width:100%!important}
+
 </style><script>(function(){if(location.origin!=='https://notes2.local'||!window.Notes2Export)return;document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[download]');if(!a||!a.href.startsWith('blob:'))return;e.preventDefault();fetch(a.href).then(r=>r.blob()).then(b=>{var f=new FileReader();f.onload=()=>Notes2Export.save(a.download,String(f.result).split(',')[1]);f.readAsDataURL(b);}).catch(()=>alert('备份导出失败'));},true);})();</script>
 <style>/* R23: plan card gestures win over table pan; add controls live outside clipped table. */
 .plan-mini-block:not(.is-editing):not(.plan-mini-drawing),.plan-mini-block:not(.is-editing):not(.plan-mini-drawing)>.plan-mini-text{touch-action:none!important;}
@@ -5232,14 +5235,28 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     const {main,secondary}=v37Partition(planBlockList(owner,key));
     return v38MainOnly()?main:main.concat(secondary);
   }
-  function v37HasVisibleDivider(owner,key){return !v38MainOnly()&&v38Boundary(planBlockList(owner,key)).exists;}
+  function v37HasVisibleDivider(owner,key){return !v38MainOnly();}
+  // V39: unmarked existing cells display a real default divider at the end.
+  // All existing items stay main-line until the user explicitly repositions it.
   function v37InsertLine(listEl,list,owner,key){
     if(!v37HasVisibleDivider(owner,key))return;
     const {secondary}=v37Partition(planBlockList(owner,key));
     const ids=new Set(secondary.map(x=>x.id));
     const first=[...listEl.children].find(el=>ids.has(el.dataset.treeId||el.dataset.blockId)&&!el.hidden);
-    const line=document.createElement('div');line.className='v37-plan-divider';line.setAttribute('role','separator');line.setAttribute('aria-label','主线与非主线分隔虚线');
+    const line=document.createElement('div');line.className='v37-plan-divider';line.setAttribute('role','separator');line.setAttribute('aria-label','主线与非主线分隔虚线');line.dataset.planDivider='true';line.title='右键节点或空白位置可重新设置虚线';
     listEl.insertBefore(line,first||null);
+  }
+  function v39GapContext(e,wrap,owner,key){
+    if(v136PreviewMode||e.target.closest('.plan-mini-block,.plan-link-child,button,input,textarea,[contenteditable],.plan-mini-editor,.plan-axis-target'))return false;
+    const all=planBlockList(owner,key), visible=v37DisplayList(owner,key), roots=v38Boundary(visible).roots;
+    if(!roots.length)return false;
+    const rootIds=new Set(roots.map(x=>x.id)),listEl=wrap.querySelector('.plan-block-list');
+    if(!listEl)return false;
+    const units=[...listEl.children].filter(el=>rootIds.has(el.dataset.treeId||el.dataset.blockId)&&!el.hidden).map(el=>({id:el.dataset.treeId||el.dataset.blockId,b:el.getBoundingClientRect()}));
+    if(!units.length)return false;
+    let hit=units[0];for(const unit of units){if(e.clientY>=unit.b.top)hit=unit;}
+    const anchor=all.find(x=>x.id===hit.id);if(!anchor)return false;
+    e.preventDefault();e.stopPropagation();hideDeleteContext();openPlanBlockMenu(owner,key,anchor,e.clientX,e.clientY);return true;
   }
   function v37Invalidate(){planRenderedMinHeights.clear();v30RenderedWidths.clear();}
   function v37SetBoundary(owner,key,rootId){
@@ -5381,7 +5398,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     }
     // V88：每个小节点都按自己的实际宽度测量，不再一律套用整格宽度。
     let content=10+4;
-    if(!blocks.length)return header?48:46;
+    if(!blocks.length)return (header?48:46)+(v37HasVisibleDivider(owner,key)?18:0);
     const blockHeights=new Map(),tree=v140TreeGeometry(owner,key);
     for(const block of blocks){
       const renderWidth=tree?.cards.get(block.id)||planMiniRenderWidth(block,width,blocks.some(x=>x.groupParentId===block.id));
@@ -5429,7 +5446,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     }
     // V57: 收起状态只算可见内容，展开时必须按所有可见事项完整撑高。
     // 不再使用 V56 的 520px 人为上限，防止内容看起来“丢失”。
-    return Math.ceil(content+4+(v37HasVisibleDivider(owner,key)?13:0));
+    return Math.ceil(content+4+(v37HasVisibleDivider(owner,key)?20:0));
   }
   // V55: 每个计划节点/显示方向只在首次渲染时清理一次“旧版遗留的大行高”。
   // 用户随后亲手拖动的新高度仍可保存，不会在每次重新渲染时被自动清除。
@@ -8824,7 +8841,7 @@ function toggleDoc35Plan(owner,key,block){
     const makeItem=(label,fn,disabled=false)=>{const btn=document.createElement('button');btn.type='button';btn.textContent=label;if(disabled)btn.disabled=true;btn.addEventListener('click',e=>{e.stopPropagation();if(btn.disabled)return;hidePlanBlockMenu();fn&&fn();});return btn;};
     const v37All=planBlockList(owner,key),v37Root=v37RootOf(v37All,block);
     menu.append(makeItem('在此节点下方插入虚线',()=>v37SetBoundary(owner,key,v37Root.id)));
-    if(v38Boundary(v37All).exists)menu.append(makeItem('取消本格虚线（全部设为主线）',()=>v37SetBoundary(owner,key,null)));
+    if(v38Boundary(v37All).exists)menu.append(makeItem('虚线移到末尾（全部设为主线）',()=>v37SetBoundary(owner,key,null)));
     const v112Header=document.elementFromPoint(clientX,clientY)?.closest('th[data-v112-column-id]');
     const v112HeaderPlan=topicById(v112Header?.dataset.v112PlanId);
     if(v112HeaderPlan?.kind==='plan'&&v112Header.dataset.v112ColumnId!==MONTH_MEMO_PERIOD.id)menu.append(makeItem('＋ 在此列后插入新列',()=>planAddAxis(v112HeaderPlan,planAxes(v112HeaderPlan).colAxis,v112Header.dataset.v112ColumnId)));
@@ -9657,6 +9674,7 @@ function toggleDoc35Plan(owner,key,block){
     add.addEventListener('pointerdown',e=>e.stopPropagation());
     add.addEventListener('click',e=>{e.stopPropagation();openPlanMiniEditor(owner,key,null,add);});
     board.append(listEl,add);wrap.append(hidden,visual,board);
+    wrap.addEventListener('contextmenu',e=>v39GapContext(e,wrap,owner,key));
     if(owner.plan.periodKind!=='fullYear'||list.length)requestAnimationFrame(()=>{if(wrap.isConnected)refreshPlanBlockHighlights();});
     return wrap;
   }
@@ -10650,6 +10668,10 @@ function toggleDoc35Plan(owner,key,block){
     cell.classList.add('plan-mini-drop-cell');
     cell.dataset.planOwnerId=note.dataset.planOwnerId;
     cell.dataset.planKey=note.dataset.planKey;
+    cell.addEventListener('contextmenu',e=>{
+      if(e.target.closest('.plan-block-wrap'))return;
+      const owner=topicById(note.dataset.planOwnerId);if(owner?.kind==='plan')v39GapContext(e,note,owner,note.dataset.planKey);
+    });
     cell.addEventListener('dblclick',e=>{
       if(e.target.closest('.plan-mini-block,.plan-mini-editor,button,input,textarea,.plan-axis-target,.plan-link-child'))return;
       e.preventDefault();e.stopPropagation();
@@ -14512,6 +14534,14 @@ function toggleDoc35Plan(owner,key,block){
     syncOutlineSelection();
     v138PaintCanvasPeers();v138RefreshDrawer();
     v128RefreshStylePanel();v157Reconcile();refreshPlanBlockHighlights();
+    requestAnimationFrame(()=>{
+      const wraps=[...topicLayer.querySelectorAll('.plan-block-wrap')].filter(el=>el.getClientRects().length);
+      if(!wraps.length)return;
+      const expected=v38MainOnly()?0:wraps.length;
+      const lines=wraps.flatMap(w=>[...w.querySelectorAll(':scope > .plan-block-board > .plan-block-list > .v37-plan-divider')]);
+      const painted=lines.filter(el=>{const r=el.getBoundingClientRect(),c=getComputedStyle(el,'::before');return r.width>5&&r.height>2&&c.borderTopStyle==='dashed'&&parseFloat(c.borderTopWidth)>0;}).length;
+      r22Log('plan-divider-v39',lines.length===expected&&painted===expected?'PASS':'FAIL','expected='+expected+' DOM='+lines.length+' visible-dashed='+painted);
+    });
   }
   // 只更新现有 DOM 的位置和尺寸，不拆掉正在输入文字的 textarea。
   let nodeReflowPending=false;
