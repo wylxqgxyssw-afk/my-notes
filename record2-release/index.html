@@ -1056,8 +1056,8 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="application-name" content="有点空・录">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.208">
-<meta name="app-repair" content="44">
+<meta name="app-build" content="1.0.209">
+<meta name="app-repair" content="45">
 <style>/* DIY_DUAL_MANUAL_UPDATE_V1 */
 #appUpdateBanner:not([hidden]){top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(420px,calc(100vw - 32px))!important;box-sizing:border-box!important;z-index:2147483000!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:10px!important;padding:18px!important;color:var(--text,#20242b)!important;background:var(--panel,#fff)!important;border:1px solid #8392a455!important;box-shadow:0 16px 48px #0005!important;border-radius:14px!important;}
 #appUpdateBanner .app-update-copy{flex:0 0 100%!important;font-size:13px!important;}
@@ -2645,15 +2645,17 @@ body.v107-link-picking .plan-mini-block,body.v107-link-picking .quadrant-item{cu
 </style>
 
 
-<style id="v44-local-style">
+<style id="v45-native-local-style">
 .v44-layout-button{margin-left:5px;padding:1px 6px;border:1px solid var(--matrix-grid,#aaa);border-radius:4px;background:transparent;color:inherit;cursor:pointer;touch-action:manipulation}
 .v44-local .v44-controls{height:42px;box-sizing:border-box;display:flex;align-items:center;gap:9px;padding:4px 8px;white-space:nowrap;border:1px solid var(--matrix-grid,#aaa);background:var(--matrix-bg,#fff);color:var(--matrix-ink,#333)}
 .v44-local .v44-controls .v35-month-picker{display:inline-block;margin:0}
-.v44-local .plan-table-live{position:relative!important;display:block!important;table-layout:auto!important;overflow:visible!important;box-sizing:border-box}
-.v44-local .plan-table-live tbody,.v44-local .plan-table-live tr{display:contents!important}
-.v44-local .plan-table-live th,.v44-local .plan-table-live td{position:absolute!important;display:block!important;box-sizing:border-box!important;margin:0!important;min-width:0!important;min-height:0!important;border:1px solid var(--matrix-grid,#aaa)!important}
-.v44-local .plan-table-live th{padding:6px!important;background:var(--matrix-bg,#fff);color:var(--matrix-ink,#333);overflow:visible!important}
-.v44-local .plan-table-live td{overflow:auto!important}
+.plan-node.plan-inline.v44-local .plan-table-live{display:table!important;table-layout:fixed!important;border-collapse:collapse!important;border-spacing:0!important;box-sizing:border-box;overflow:visible!important;background:transparent!important}
+.plan-node.plan-inline.v44-local .plan-table-live tbody{display:table-row-group!important}
+.plan-node.plan-inline.v44-local .plan-table-live tr{display:table-row!important}
+.plan-node.plan-inline.v44-local .plan-table-live th,.plan-node.plan-inline.v44-local .plan-table-live td{display:table-cell!important;position:relative!important;left:auto!important;top:auto!important;box-sizing:border-box!important;min-width:0!important;max-width:none!important;width:auto!important;height:auto!important;vertical-align:top!important}
+.plan-node.plan-inline.v44-local .plan-table-live th{padding:6px!important;background:var(--matrix-top,#38383a)!important;color:var(--matrix-ink,#333);overflow:visible!important;text-align:center;vertical-align:middle!important}
+.plan-node.plan-inline.v44-local .plan-table-live td.v45-grid-gap{border:0!important;background:transparent!important;padding:0!important;pointer-events:none}
+.plan-node.plan-inline.v44-local .plan-table-live td.v32-annual-cell>.plan-block-wrap{height:auto!important;min-height:44px!important}
 .v44-local .v44-width-handle{position:absolute!important;right:-5px!important;left:auto!important;top:0!important;width:12px!important;height:100%!important;cursor:ew-resize;touch-action:none;z-index:5}
 </style>
 </head>
@@ -5826,7 +5828,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         if(!el.classList.contains('plan-node'))continue;
         const t=topicById(el.dataset.id);if(!t||!t.plan)continue;
         const d=getPlanMetrics(t);el.querySelector('.plan-scroll').style.width=d.width+'px';if(t.plan.periodKind==='fullYear')el.querySelector('.plan-table-live').style.width=d.width+'px';
-        el.querySelectorAll('colgroup col').forEach((col,i)=>col.style.width=d.widths[i]+'px');
+        if(!t.plan.v44Local)el.querySelectorAll('colgroup col').forEach((col,i)=>col.style.width=d.widths[i]+'px');
         for(const cell of el.querySelectorAll('.plan-block-wrap[data-plan-owner-id]')){
           const owner=topicById(cell.dataset.planOwnerId),listEl=cell.querySelector('.plan-block-list');
           if(owner?.plan&&listEl?.querySelector('.plan-mini-tree-unit'))planMiniFitTreeGeometry(listEl,owner,cell.dataset.planKey);
@@ -11277,7 +11279,7 @@ function toggleDoc35Plan(owner,key,block){
   }
   function v44Initial(t){
     const horizontal=t.plan.fullYearOrientation==='horizontal',w=v33AnnualWidths(t);
-    return v44CleanLocal({sections:{year:{width:w[0]},month:{width:w[1],flow:horizontal?'down':'right'},week:{width:w[horizontal?3:2]},day:{axis:horizontal?'horizontal':'vertical',width:w[horizontal?4:3]}}});
+    return v44CleanLocal({sections:{year:{width:w[0]},month:{width:w[1],flow:'right'},week:{width:w[horizontal?3:2]},day:{axis:horizontal?'horizontal':'vertical',width:w[horizontal?4:3]}}});
   }
   const v44Names={year:'年',month:'月',week:'周',day:'日'};
   function v44Layout(t,config=t.plan.v44Local){
@@ -11285,7 +11287,7 @@ function toggleDoc35Plan(owner,key,block){
     const h=(key,w)=>Math.ceil(Math.max(72,planBlockAutoHeight(t,key,w)+28));
     for(const k of cfg.order){
       const s=cfg.sections[k],w=s.width,horizontal=s.axis==='horizontal';
-      const g=groups[k]={id:k,w:Math.max(150,w),h:42,cells:[]};
+      const g=groups[k]={id:k,w,h:42,cells:[]};
       if(s.fold)continue;
       const add=(key,title,x,y,width,height)=>g.cells.push({key,title,x,y,w:width,h:height});
       if(k==='year'||k==='month'){
@@ -11294,7 +11296,7 @@ function toggleDoc35Plan(owner,key,block){
       }else if(k==='week'){
         let y=42,x=0;
         for(const r of rows){const key=c+'|fy-w'+r.w,height=h(key,w);add(key,'第'+r.w+'周',x,y,w,height);if(horizontal)x+=w;else y+=height;}
-        g.w=horizontal?w*4:g.w;g.h=horizontal?42+Math.max(...g.cells.map(a=>a.h)):y;
+        g.w=horizontal?w*4:g.w;g.h=horizontal?42+Math.max(...g.cells.map(a=>a.h)):y;if(horizontal)for(const a of g.cells)a.h=g.h-42;
       }else{
         let y=42;
         for(const r of rows){
@@ -11304,7 +11306,7 @@ function toggleDoc35Plan(owner,key,block){
             const band=Math.max(...heights.slice(0,6),heights[6]+tailH);
             keys.forEach((a,i)=>add(a.key,a.n+'日',i*w,y,w,i===6?heights[6]:band));
             let extraY=y+heights[6];for(const a of tail){const height=h(a.key,w);add(a.key,a.n+'日',6*w,extraY,w,height);extraY+=height;}
-            y+=band;g.w=w*7;
+            const last=g.cells.at(-1);last.h+=Math.max(0,y+band-last.y-last.h);y+=band;g.w=w*7;
           }else{
             for(const a of keys.concat(tail)){const height=h(a.key,w);add(a.key,a.n+'日',0,y,w,height);y+=height;}
           }
@@ -11312,16 +11314,16 @@ function toggleDoc35Plan(owner,key,block){
         g.h=y;
       }
     }
-    // Match week labels to their corresponding seven-day bands when both are stacked.
+    // Match the exact four week/day bands only if they share a visual row.
+    const sectionRows={};let rowIndex=0,seen=false;
+    for(const id of cfg.order){if(cfg.hidden.includes(id))continue;if(seen&&cfg.sections[id].flow==='down')rowIndex++;sectionRows[id]=rowIndex;seen=true;}
     const week=groups.week,day=groups.day;
-    if(week.cells.length&&day.cells.length&&cfg.sections.week.axis==='vertical'){
+    if(week.cells.length&&day.cells.length&&cfg.sections.week.axis==='vertical'&&sectionRows.week!==undefined&&sectionRows.week===sectionRows.day){
       let y=42;
       for(let i=0;i<4;i++){
-        const first=day.cells.find(a=>a.key===c+'|fy-d'+(i*7+1));
-        const next=day.cells.find(a=>a.key===c+'|fy-d'+((i+1)*7+1));
-        const end=i===3?day.h:next?.y,height=Math.max(week.cells[i].h,(end||day.h)-(first?.y||42));
-        const start=first?.y||42,bandEnd=end||day.h;
-        for(const a of day.cells){const n=Number(a.key.split('|fy-d')[1]);if(n>=i*7+1&&(i===3||n<=(i+1)*7))a.y+=y-start;}
+        const band=day.cells.filter(a=>{const n=Number(a.key.split('|fy-d')[1]);return n>=i*7+1&&(i===3||n<=(i+1)*7);});
+        const start=Math.min(...band.map(a=>a.y)),end=Math.max(...band.map(a=>a.y+a.h)),height=Math.max(week.cells[i].h,end-start);
+        for(const a of band){if(a.y+a.h===end)a.h+=height-(end-start);a.y+=y-start;}
         week.cells[i].y=y;week.cells[i].h=height;y+=height;
       }
       day.h=y;week.h=y;
@@ -11345,7 +11347,15 @@ function toggleDoc35Plan(owner,key,block){
     planRenderedMinHeights.delete(t.id);v30RenderedWidths.delete(t.id);
     scheduleSave('全年计划总表 · 局部布局');render();
   }
-  function v44Move(cfg,k,delta){const i=cfg.order.indexOf(k),n=i+delta;if(n<0||n>=cfg.order.length)return;[cfg.order[i],cfg.order[n]]=[cfg.order[n],cfg.order[i]];}
+  function v44Move(cfg,k,delta){const i=cfg.order.indexOf(k),n=i+delta;if(n<0||n>=cfg.order.length)return;const other=cfg.order[n];[cfg.order[i],cfg.order[n]]=[cfg.order[n],cfg.order[i]];[cfg.sections[k].flow,cfg.sections[other].flow]=[cfg.sections[other].flow,cfg.sections[k].flow];}
+  function v45MoveRow(cfg,k,delta){
+    let rows=[];for(const id of cfg.order){if(!rows.length||cfg.sections[id].flow==='down')rows.push([]);rows.at(-1).push(id);}
+    const old=rows.findIndex(r=>r.includes(k)),col=rows[old].indexOf(k),single=rows[old].length===1;let target=old+delta;
+    if(target<0&&rows[old].length===1||target>=rows.length&&rows[old].length===1)return;
+    rows[old].splice(col,1);
+    if(target<0){rows.unshift([k]);}else if(target>=rows.length){rows.push([k]);}else rows[target].splice(single?rows[target].length:Math.min(col,rows[target].length),0,k);
+    rows=rows.filter(r=>r.length);cfg.order=rows.flat();rows.forEach((r,i)=>r.forEach((id,j)=>cfg.sections[id].flow=i>0&&j===0?'down':'right'));
+  }
   function v44HideDirection(t,cfg,k,dir){
     const d=v44Layout(t,cfg),g=d.groups[k];
     for(const other of d.visible){if(other===g)continue;
@@ -11365,8 +11375,8 @@ function toggleDoc35Plan(owner,key,block){
     add('前移 / 向左',c=>v44Move(c,k,-1));add('后移 / 向右',c=>v44Move(c,k,1));
     add('放在前一区域右侧',c=>{c.sections[k].flow='right';});
     add('放在前一区域下方',c=>{c.sections[k].flow='down';});
-    add('向上移一位',c=>{v44Move(c,k,-1);c.sections[k].flow='down';});
-    add('向下移一位',c=>{v44Move(c,k,1);c.sections[k].flow='down';});
+    add('向上移一位',c=>v45MoveRow(c,k,-1));
+    add('向下移一位',c=>v45MoveRow(c,k,1));
     add(s.fold?'展开本区域内容':'收起本区域内容',c=>{c.sections[k].fold=!c.sections[k].fold;});
     add('收起右侧区域',c=>v44HideDirection(t,c,k,'right'));add('收起下方区域',c=>v44HideDirection(t,c,k,'down'));
     add('展开全部区域',c=>{c.hidden=[];for(const a of Object.values(c.sections))a.fold=false;});
@@ -11383,34 +11393,72 @@ function toggleDoc35Plan(owner,key,block){
     const button=document.createElement('button');button.type='button';button.className='v44-layout-button';button.textContent='⋯';button.setAttribute('aria-label',v44Names[k]+'局部布局');button.onpointerdown=e=>e.stopPropagation();button.onclick=e=>{e.preventDefault();e.stopPropagation();const r=button.getBoundingClientRect();v44Menu(t,k,el,r.left,r.bottom);};el.append(button);
     return el;
   }
-  function v44Position(el,p){Object.assign(el.style,{left:p.x+'px',top:p.y+'px',width:p.w+'px',height:p.h+'px'});}
-  function v44ApplyGeometry(t,wrap,d=v44Layout(t)){
-    const table=wrap.querySelector('.plan-table-live');table.style.width=d.width+'px';table.style.height=d.height+'px';
+  // One real HTML table. All rectangular regions are partitioned into shared
+  // rows and columns. Browser table sizing (not absolute positioning) owns the borders.
+  function v45NativeGrid(d){
+    const rects=[];
     for(const g of d.visible){
-      const head=table.querySelector('[data-v44-header="'+g.id+'"]');if(head)v44Position(head,{x:g.x,y:g.y,w:g.w,h:42});
-      for(const a of g.cells){const cell=Array.from(table.querySelectorAll('td[data-plan-key]')).find(n=>n.dataset.planKey===a.key);if(cell)v44Position(cell,{...a,x:a.x+g.x,y:a.y+g.y});}
+      rects.push({id:'h:'+g.id,x:g.x,y:g.y,w:g.w,h:42});
+      for(const a of g.cells)rects.push({id:'c:'+a.key,x:g.x+a.x,y:g.y+a.y,w:a.w,h:a.h});
     }
+    const xs=[...new Set([0,d.width,...rects.flatMap(a=>[a.x,a.x+a.w])])].sort((a,b)=>a-b);
+    const ys=[...new Set([0,...rects.flatMap(a=>[a.y,a.y+a.h])])].sort((a,b)=>a-b);
+    const widths=xs.slice(1).map((x,i)=>x-xs[i]),heights=ys.slice(1).map((y,i)=>y-ys[i]);
+    const slots=heights.map(()=>widths.map(()=>null)),rows=heights.map(()=>[]);
+    for(const a of rects){
+      const x=xs.indexOf(a.x),y=ys.indexOf(a.y),w=xs.indexOf(a.x+a.w)-x,h=ys.indexOf(a.y+a.h)-y;
+      if(x<0||y<0||w<1||h<1)throw Error('V45 invalid cell geometry '+a.id);
+      for(let r=y;r<y+h;r++)for(let c=x;c<x+w;c++){if(slots[r][c]!==null)throw Error('V45 overlapping grid '+a.id+' / '+slots[r][c]);slots[r][c]=a.id;}
+      rows[y].push({id:a.id,x,w,h});
+    }
+    for(let r=0;r<slots.length;r++){
+      for(let c=0;c<widths.length;){if(slots[r][c]!==null){c++;continue;}const x=c;while(c<widths.length&&slots[r][c]===null)c++;rows[r].push({id:null,x,w:c-x,h:1});}
+      rows[r].sort((a,b)=>a.x-b.x);
+    }
+    const signature=JSON.stringify(rows);
+    return {widths,heights,rows,signature};
+  }
+  function v44ApplyGeometry(t,wrap,d=v44Layout(t)){
+    const table=wrap.querySelector('.plan-table-live'),grid=v45NativeGrid(d);
+    if(!table||!table.__v45Cells)return;
+    // A typing editor is never detached just to update the estimated geometry.
+    const active=document.activeElement,editing=active&&table.contains(active)&&active.matches('textarea,input,[contenteditable]');
+    if(table.__v45Signature!==grid.signature){
+      if(editing)return; // native table expands naturally while editing; next normal render recalculates
+      const cg=document.createElement('colgroup'),tbody=document.createElement('tbody');
+      for(const w of grid.widths){const c=document.createElement('col');c.style.width=w+'px';cg.append(c);}
+      for(const entries of grid.rows){
+        const tr=document.createElement('tr');
+        for(const a of entries){const cell=a.id?table.__v45Cells.get(a.id):document.createElement('td');if(!cell)throw Error('V45 missing cell '+a.id);
+          if(!a.id){cell.className='v45-grid-gap';cell.setAttribute('aria-hidden','true');}
+          cell.colSpan=a.w;cell.rowSpan=a.h;tr.append(cell);}
+        tbody.append(tr);
+      }
+      table.replaceChildren(cg,tbody);table.__v45Signature=grid.signature;
+    }
+    table.style.width=d.width+'px';table.style.removeProperty('height');
+    Array.from(table.querySelectorAll(':scope > colgroup > col')).forEach((col,i)=>col.style.width=grid.widths[i]+'px');
+    Array.from(table.tBodies[0].rows).forEach((tr,i)=>tr.style.height=grid.heights[i]+'px');
   }
   function v44Resize(t,g,header,handle,e){
     if(v136PreviewMode||e.button!==0||e.isPrimary===false)return;e.preventDefault();e.stopImmediatePropagation();
-    const x=e.clientX,scale=header.getBoundingClientRect().width/g.w,old=t.plan.v44Local.sections[g.id].width;let value=old;
+    const x=e.clientX,current=v44Layout(t).groups[g.id],scale=header.getBoundingClientRect().width/current.w,old=t.plan.v44Local.sections[g.id].width;let value=old;
     const move=ev=>{if(ev.pointerId!==e.pointerId)return;ev.preventDefault();value=Math.max(90,Math.min(1800,Math.round(old+(ev.clientX-x)/Math.max(.1,scale)/(g.id==='day'&&t.plan.v44Local.sections.day.axis==='horizontal'?7:g.id==='week'&&t.plan.v44Local.sections.week.axis==='horizontal'?4:1))));handle.title='宽度 '+value;};
     const finish=ev=>{if(ev.pointerId!==e.pointerId)return;window.removeEventListener('pointermove',move,true);window.removeEventListener('pointerup',finish,true);window.removeEventListener('pointercancel',finish,true);if(ev.type==='pointerup'&&value!==old)v44Change(t,header,c=>{c.sections[g.id].width=value;});};
     window.addEventListener('pointermove',move,{capture:true,passive:false});window.addEventListener('pointerup',finish,true);window.addEventListener('pointercancel',finish,true);
   }
   function v44Render(t,wrap,body,table,label,cell){
-    wrap.classList.add('v44-local');table.replaceChildren();const tbody=document.createElement('tbody'),d=v44Layout(t);
+    wrap.classList.add('v44-local');table.replaceChildren();table.__v45Cells=new Map();const d=v44Layout(t);
     const controls=document.createElement('div');controls.className='v44-controls plan-corner';controls.textContent='全年计划';
     controls.addEventListener('pointerdown',e=>{if(wrap.closest('.world'))v108StartPlanMove(e,t,wrap);});
     v35AnnualMonthPicker(t,controls);v37HeaderToggle(t,controls);
     const full=label('button','全屏');full.type='button';full.onpointerdown=e=>e.stopPropagation();full.onclick=e=>{e.stopPropagation();openExpandedPlan(t.id);};controls.append(full);
     const restore=label('button',d.cfg.hidden.length?'展开 '+d.cfg.hidden.map(k=>v44Names[k]).join('、'):'恢复原布局');restore.type='button';restore.onpointerdown=e=>e.stopPropagation();restore.onclick=e=>{e.stopPropagation();v44Change(t,controls,c=>{if(c.hidden.length)c.hidden=[];else return false;});};controls.append(restore);body.append(controls);
-    for(const g of d.visible){const tr=document.createElement('tr'),header=label('th',v44Names[g.id]);v44AttachHeader(t,g.id,header);tr.append(header);
+    for(const g of d.visible){const header=label('th',v44Names[g.id]);v44AttachHeader(t,g.id,header);table.__v45Cells.set('h:'+g.id,header);
       const handle=document.createElement('span');handle.className='v44-width-handle plan-col-resizer';handle.title='拖动调整区域格宽';handle.onpointerdown=e=>v44Resize(t,g,header,handle,e);handle.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();};header.append(handle);
-      for(const a of g.cells)tr.append(cell(a.key,a.title,a.w));
-      tbody.append(tr);
+      for(const a of g.cells)table.__v45Cells.set('c:'+a.key,cell(a.key,a.title,a.w));
     }
-    table.append(tbody);body.append(table);wrap.append(body);v44ApplyGeometry(t,wrap,d);
+    body.append(table);wrap.append(body);v44ApplyGeometry(t,wrap,d);
     v156Mark(controls,{kind:'table',id:t.id});return wrap;
   }
 
@@ -11457,7 +11505,7 @@ function toggleDoc35Plan(owner,key,block){
     function label(tag,txt){const e=document.createElement(tag);e.textContent=txt;return e;}
     function addDay(host,key,title,width){const section=document.createElement('div');section.className='v35-annual-slot';section.dataset.planKey=key;if(title)section.append(label('div',title));section.append(renderPlanBlockCell(t,key,title||'计划事项',false,{planId:t.id,categoryId:key.split('|')[0],role:'progress',columnWidth:width}));registerPlanMiniDropCell(section);host.append(section);}
     function cell(key,title,width){const td=document.createElement('td');td.className='v32-annual-cell';td.dataset.planKey=key;
-      if(key.endsWith('|fy-d28'))addDay(td,key,title,width);
+      if(key.endsWith('|fy-d28')&&!t.plan.v44Local)addDay(td,key,title,width);
       else{if(title)td.append(label('div',title));td.append(renderPlanBlockCell(t,key,title||'计划事项',false,{planId:t.id,categoryId:key.split('|')[0],role:'progress',columnWidth:width}));registerPlanMiniDropCell(td);}
       return td;}
     cell.appendDay=addDay;
@@ -14609,7 +14657,7 @@ function toggleDoc35Plan(owner,key,block){
       const projection=el.querySelector(':scope > .v29-views');if(projection)bottom=Math.max(bottom,projection.getBoundingClientRect().bottom);
       const width=projection?Math.ceil(projection.offsetWidth):0;
       if(Math.abs(width-(v30RenderedWidths.get(id)||0))>1){v30RenderedWidths.set(id,width);changed=true;}
-      const measured=Math.ceil((bottom-tableRect.top)/Math.max(.1,state.zoom)+2);
+      const measured=Math.ceil((bottom-tableRect.top)/Math.max(.1,state.zoom)+2+(t.plan.v44Local?42:0));
       const predicted=getPlanMetrics(t).height;
       const required=Math.max(predicted,measured);
       const old=planRenderedMinHeights.get(id)||0;
