@@ -1056,8 +1056,8 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="application-name" content="有点空・录">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.205">
-<meta name="app-repair" content="42">
+<meta name="app-build" content="1.0.206">
+<meta name="app-repair" content="43">
 <style>/* DIY_DUAL_MANUAL_UPDATE_V1 */
 #appUpdateBanner:not([hidden]){top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(420px,calc(100vw - 32px))!important;box-sizing:border-box!important;z-index:2147483000!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:10px!important;padding:18px!important;color:var(--text,#20242b)!important;background:var(--panel,#fff)!important;border:1px solid #8392a455!important;box-shadow:0 16px 48px #0005!important;border-radius:14px!important;}
 #appUpdateBanner .app-update-copy{flex:0 0 100%!important;font-size:13px!important;}
@@ -5297,13 +5297,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   }
   function v40MakeZone(owner,key,side){
     const zone=document.createElement('div');zone.className='v40-drop-zone';zone.dataset.v40Side=side;
-    zone.title=side==='secondary'?'点击空白处新增非主线事项，或拖入节点':'点击空白处新增主线事项，或拖入节点';
+    zone.title=side==='secondary'?'双击空白处新增非主线事项，或拖入节点':'双击空白处新增主线事项，或拖入节点';
     zone.setAttribute('aria-label',side==='secondary'?'非主线空白区域':'主线空白区域');
     return zone;
   }
   // V42: A genuine pointer tap is independent of the bubbling click event.
   // Store stable owner/key/side/order on press; editing may replace the entire DOM.
-  let v42BlankPress=null,v42HandledTap=null;
+  let v42BlankPress=null,v42HandledTap=null,v43LastTap=null;
   const v42ExcludedBlank='.plan-mini-block,.plan-link-child,.plan-link-children,button,input,textarea,[contenteditable],.plan-axis-target,.plan-axis-label,.plan-col-resizer,.plan-row-resizer,.plan-resizer,.v37-plan-divider,.drawing-node,.plan-view-menu,.plan-block-menu,.plan-category-inline-actions';
   function v42BlankSpec(e){
     if(v136PreviewMode||e.button!==0||e.isPrimary===false||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||v53SpaceDown||r22PlanPick||!e.target?.closest||e.target.closest(v42ExcludedBlank))return null;
@@ -5347,34 +5347,51 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     // No ephemeral zero-width placeholder or silent cancellation on blur.
     state.selected=spec.displayId||owner.id;
     selectedPlanFocus={ownerId:owner.id,key:spec.key,blockId:fresh.id,planId:state.selected,categoryId:spec.key.split('|')[0],role:'progress'};
-    v54ClearSelection();v37Invalidate();scheduleSave('计划小块 · 点击新增'+(spec.side==='secondary'?'非主线':'主线'));render();
+    v54ClearSelection();v37Invalidate();scheduleSave('计划小块 · 双击新增'+(spec.side==='secondary'?'非主线':'主线'));render();
     const rows=[...document.querySelectorAll('.plan-mini-block[data-block-id]')].filter(row=>row.dataset.planOwnerId===owner.id&&row.dataset.planKey===spec.key&&row.dataset.blockId===fresh.id);
     const row=rows.find(r=>r.closest('.plan-node')?.dataset.id===spec.displayId&&!!r.closest('#planFocusOverlay')===spec.full);
     if(row){openPlanMiniEditor(owner,spec.key,fresh.id,row,null,'root',null,true);r22Log('v42-node-create','PASS',spec.side+' saved + editable');}
     else{r22Log('v42-node-create','WARN',spec.side+' saved; editor not visible');notify('节点已保存，可双击编辑');}
     return true;
   }
+  // V43: exactly two nearby taps on the same logical cell and side create one node.
+  // Single taps, distant taps, drags, long presses and canceled gestures never create.
+  function v43SameTap(a,b){
+    return a&&b&&a.spec.ownerId===b.spec.ownerId&&a.spec.key===b.spec.key&&a.spec.side===b.spec.side&&a.spec.displayId===b.spec.displayId&&a.spec.full===b.spec.full&&a.pointerType===b.pointerType&&b.at-a.at>=0&&b.at-a.at<=500&&Math.hypot(a.x-b.x,a.y-b.y)<=(b.pointerType==='touch'?24:14);
+  }
   function v42BlankDown(e){
     v42HandledTap=null;
-    if(v42BlankPress&&v42BlankPress.id!==e.pointerId){v42BlankPress.moved=true;return;}
+    if(v42BlankPress&&v42BlankPress.id!==e.pointerId){v42BlankPress.moved=true;v43LastTap=null;return;}
     const spec=v42BlankSpec(e);
-    v42BlankPress=spec?{id:e.pointerId,x:e.clientX,y:e.clientY,at:Date.now(),spec,moved:false}:null;
+    if(!spec)v43LastTap=null;
+    v42BlankPress=spec?{id:e.pointerId,x:e.clientX,y:e.clientY,at:Date.now(),pointerType:e.pointerType||'mouse',spec,moved:false}:null;
   }
-  function v42BlankMove(e){const p=v42BlankPress;if(p?.id===e.pointerId&&Math.hypot(e.clientX-p.x,e.clientY-p.y)>7)p.moved=true;}
+  function v42BlankMove(e){
+    const p=v42BlankPress;if(p?.id===e.pointerId&&Math.hypot(e.clientX-p.x,e.clientY-p.y)>7){p.moved=true;v43LastTap=null;}
+  }
   function v42BlankUp(e){
     const p=v42BlankPress;if(!p||p.id!==e.pointerId)return;v42BlankPress=null;
-    if(p.moved||Math.hypot(e.clientX-p.x,e.clientY-p.y)>7||Date.now()-p.at>900||anySurfacePinch||v54PlanMarquee?.active||tablePointerPan?.active||mouseTablePan?.active||planMiniDrag?.active||v54GroupDrag?.active||v36AnnualDrag)return;
-    // Finish the old mouse marquee (which also listens at window capture) before stopping propagation.
+    if(p.moved||Math.hypot(e.clientX-p.x,e.clientY-p.y)>7||Date.now()-p.at>900||anySurfacePinch||v54PlanMarquee?.active||tablePointerPan?.active||mouseTablePan?.active||planMiniDrag?.active||v54GroupDrag?.active||v36AnnualDrag){v43LastTap=null;return;}
     if(v54PlanMarquee?.pointerId===e.pointerId)v54FinishMarquee(e,false);
     if(tablePointerPan?.id===e.pointerId)tablePointerPan=null;
     if(mouseTablePan?.id===e.pointerId)finishMouseTablePan(e);
-    // Prevent a subsequent synthetic click or double-click duplicating a single tap.
-    v42HandledTap={x:e.clientX,y:e.clientY,at:Date.now()};
+    // Native click/dblclick may follow these physical events; consume only the matching click(s).
+    const tap={x:e.clientX,y:e.clientY,at:Date.now(),pointerType:p.pointerType,spec:p.spec};
+    const pair=v43SameTap(v43LastTap,tap);
+    v42HandledTap={x:tap.x,y:tap.y,at:tap.at};
     if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();
-    v42CreateBlank(p.spec);
+    if(pair){v43LastTap=null;v42CreateBlank(p.spec);return;}
+    v43LastTap=tap;
+    // A single tap may end the current edit, but must never call the creation path.
+    const prior=document.querySelector('.plan-mini-editor');
+    if(prior){
+      const wrap=[...document.querySelectorAll('.plan-block-wrap')].find(w=>w.dataset.planOwnerId===p.spec.ownerId&&w.dataset.planKey===p.spec.key&&w.closest('.plan-node')?.dataset.id===p.spec.displayId&&!!w.closest('#planFocusOverlay')===p.spec.full);
+      if(wrap)v41PinView(topicById(p.spec.ownerId),wrap);
+      prior.__r24Commit?.();
+    }
   }
-  function v42BlankCancel(e){if(v42BlankPress?.id===e.pointerId)v42BlankPress=null;}
-  function v42SuppressTapClick(e){const p=v42HandledTap;if(!p||Date.now()-p.at>650||Math.hypot(e.clientX-p.x,e.clientY-p.y)>12)return;v42HandledTap=null;e.preventDefault();e.stopImmediatePropagation();}
+  function v42BlankCancel(e){if(v42BlankPress?.id===e.pointerId){v42BlankPress=null;v43LastTap=null;}}
+  function v42SuppressTapClick(e){const p=v42HandledTap;if(!p||Date.now()-p.at>650||Math.hypot(e.clientX-p.x,e.clientY-p.y)>24)return;e.preventDefault();e.stopImmediatePropagation();}
   // Preserve the current table's top-left screen anchor while the global
   // visibility change recomputes its height and the centered layout.
   let v41ViewLock=null;
@@ -6967,7 +6984,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       if(pos){state.panX=stage.clientWidth*.10-(pos.x+8)*state.zoom;
         state.panY=stage.clientHeight*.22-(pos.y+8)*state.zoom;applyTransform();}
     }else ensureVisible(t.id);
-    notify(kind==='fullYear'?'已插入全年计划总表（纵向），左上角可切换结构，点击空白处新增事项':'已插入计划横纵表格：双击表头编辑，右键左上角切换横纵（手机长按左上角）');
+    notify(kind==='fullYear'?'已插入全年计划总表（纵向），左上角可切换结构，双击空白处新增事项':'已插入计划横纵表格：双击表头编辑，右键左上角切换横纵（手机长按左上角）');
   }
   // v12: 两张计划表显式绑定，不复制周一~周日的内容。
   function monthWeekBinding(month,periodId){
@@ -14617,7 +14634,9 @@ function toggleDoc35Plan(owner,key,block){
   window.addEventListener('pointerup',v42BlankUp,{capture:true,passive:false});
   window.addEventListener('pointercancel',v42BlankCancel,true);
   window.addEventListener('click',v42SuppressTapClick,true);
-  window.addEventListener('wheel',()=>{v41ViewLock=null;},true);
+  window.addEventListener('dblclick',v42SuppressTapClick,true);
+  window.addEventListener('wheel',()=>{v41ViewLock=null;v43LastTap=null;},true);
+  window.addEventListener('blur',()=>{v43LastTap=null;v42BlankPress=null;},true);
   function render() {
     if(v36AnnualDrag)return;
     if(r22DrawingPointers.size){r22RenderPending=true;return;}
@@ -14722,7 +14741,7 @@ function toggleDoc35Plan(owner,key,block){
       const lines=wraps.flatMap(w=>[...w.querySelectorAll(':scope > .plan-block-board > .plan-block-list > .v37-plan-divider')]);
       const painted=lines.filter(el=>{const r=el.getBoundingClientRect(),c=getComputedStyle(el,'::before');return r.width>5&&r.height>2&&c.borderTopStyle==='dashed'&&parseFloat(c.borderTopWidth)>0;}).length;
       const zones=wraps.flatMap(w=>[...w.querySelectorAll(':scope > .plan-block-board > .plan-block-list > .v40-drop-zone')]);
-      r22Log('plan-divider-v42',lines.length===expected&&painted===expected&&zones.length===expected*2&&!zones.some(z=>z.querySelector('button'))?'PASS':'FAIL','expected='+expected+' DOM='+lines.length+' visible-dashed='+painted+' blank-drop-zones='+zones.length);
+      r22Log('plan-divider-v43',lines.length===expected&&painted===expected&&zones.length===expected*2&&!zones.some(z=>z.querySelector('button'))?'PASS':'FAIL','expected='+expected+' DOM='+lines.length+' visible-dashed='+painted+' blank-drop-zones='+zones.length);
     });
   }
   // 只更新现有 DOM 的位置和尺寸，不拆掉正在输入文字的 textarea。
