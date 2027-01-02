@@ -1,15 +1,15 @@
 /* DIY记录 V155 — same-scope PWA cache, no cloud API caching. */
 'use strict';
-const VERSION = '1.0.204';
+const VERSION = '1.0.205';
 const PREFIX = 'diyrecord2-pwa-shell-';
-const CACHE = PREFIX + VERSION + '-v41';
+const CACHE = PREFIX + VERSION + '-v42';
 const scope = new URL(self.registration.scope);
 const shell = new URL('index.html', scope).href;
 const assets = ['manifest.webmanifest', 'icons/ink-v167-192.png', 'icons/ink-v167-512.png', 'icons/butterfly-v130-192.png', 'icons/butterfly-v130-512.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icon-192.png', 'icon-512.png'].map(p => new URL(p, scope).href);
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    const response = await fetch(shell+'?repair=41', {cache: 'no-store'});
+    const response = await fetch(shell+'?repair=42', {cache: 'no-store'});
     if (!response.ok) throw new Error('Cannot cache app shell');
     await cache.put(shell, response);
     await Promise.allSettled(assets.map(async url => {

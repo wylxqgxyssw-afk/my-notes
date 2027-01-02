@@ -1056,8 +1056,8 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="application-name" content="有点空・录">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.204">
-<meta name="app-repair" content="41">
+<meta name="app-build" content="1.0.205">
+<meta name="app-repair" content="42">
 <style>/* DIY_DUAL_MANUAL_UPDATE_V1 */
 #appUpdateBanner:not([hidden]){top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(420px,calc(100vw - 32px))!important;box-sizing:border-box!important;z-index:2147483000!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:10px!important;padding:18px!important;color:var(--text,#20242b)!important;background:var(--panel,#fff)!important;border:1px solid #8392a455!important;box-shadow:0 16px 48px #0005!important;border-radius:14px!important;}
 #appUpdateBanner .app-update-copy{flex:0 0 100%!important;font-size:13px!important;}
@@ -5301,37 +5301,80 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     zone.setAttribute('aria-label',side==='secondary'?'非主线空白区域':'主线空白区域');
     return zone;
   }
-  // The whole blank cell is active, not just the short zone. Insert at the
-  // corresponding root position; children, drawings and resize handles retain their own gestures.
-  let v41BlankPress=null,v41BlankMovedUntil=0;
-  function v41TrackBlankPointer(e){
-    if(e.button!==0||!e.target.closest('.plan-block-wrap,.plan-mini-drop-cell'))return;
-    v41BlankPress={id:e.pointerId,x:e.clientX,y:e.clientY};v41BlankMovedUntil=0;
-  }
-  function v41TrackBlankMove(e){const p=v41BlankPress;if(p?.id===e.pointerId&&Math.hypot(e.clientX-p.x,e.clientY-p.y)>8)v41BlankMovedUntil=Date.now()+450;}
-  function v41BlankClick(e,wrap,owner,key){
-    if(v136PreviewMode||e.defaultPrevented||e.button!==0||e.detail>1||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||v53SpaceDown||
-      Date.now()<Math.max(planMiniIgnoreClickUntil,v54PlanIgnoreClickUntil,mouseTablePanBlockClickUntil,v41BlankMovedUntil)||r22PlanPick||
-      e.target.closest('.plan-mini-block,.plan-mini-tree-branches,.plan-link-child,.plan-link-children,button,input,textarea,[contenteditable],.plan-axis-target,.plan-axis-label,.plan-col-resizer,.plan-row-resizer,.v37-plan-divider,.drawing-node'))return false;
+  // V42: A genuine pointer tap is independent of the bubbling click event.
+  // Store stable owner/key/side/order on press; editing may replace the entire DOM.
+  let v42BlankPress=null,v42HandledTap=null;
+  const v42ExcludedBlank='.plan-mini-block,.plan-link-child,.plan-link-children,button,input,textarea,[contenteditable],.plan-axis-target,.plan-axis-label,.plan-col-resizer,.plan-row-resizer,.plan-resizer,.v37-plan-divider,.drawing-node,.plan-view-menu,.plan-block-menu,.plan-category-inline-actions';
+  function v42BlankSpec(e){
+    if(v136PreviewMode||e.button!==0||e.isPrimary===false||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||v53SpaceDown||r22PlanPick||!e.target?.closest||e.target.closest(v42ExcludedBlank))return null;
+    let wrap=e.target.closest('.plan-block-wrap');
+    if(!wrap){
+      const cell=e.target.closest('.plan-mini-drop-cell');if(!cell)return null;
+      const wraps=[...cell.querySelectorAll('.plan-block-wrap')];
+      wrap=wraps.find(w=>{const r=w.getBoundingClientRect();return e.clientY>=r.top&&e.clientY<=r.bottom;})||(wraps.length===1?wraps[0]:null);
+    }
+    if(!wrap)return null;
+    const owner=topicById(wrap.dataset.planOwnerId),key=wrap.dataset.planKey;
+    if(owner?.kind!=='plan'||!key)return null;
+    const list=wrap.querySelector('.plan-block-list');if(!list)return null;
     const line=wrap.querySelector('.v37-plan-divider'),zone=e.target.closest('.v40-drop-zone');
-    const side=line&&(zone?.dataset.v40Side==='secondary'||(!zone&&e.clientY>=line.getBoundingClientRect().top+line.getBoundingClientRect().height/2))?'secondary':'main';
-    const parts=v37Partition(planBlockList(owner,key)),roots=v38Boundary(parts[side]).roots;
-    const ids=new Set(roots.map(x=>x.id)),list=wrap.querySelector('.plan-block-list');
-    let anchor=null;
-    for(const unit of list.children){const id=unit.dataset.treeId||unit.dataset.blockId;if(!ids.has(id)||unit.hidden)continue;
-      const r=unit.getBoundingClientRect();if(e.clientY>=r.top+r.height/2)anchor=id;
-    }
-    e.preventDefault();e.stopPropagation();
-    const active=document.querySelector('.plan-mini-editor');
-    if(active){
-      const root=wrap.closest('.plan-node'),displayId=root?.dataset.id,full=!!wrap.closest('#planFocusOverlay');
-      active.__r24Commit?.();
-      wrap=[...document.querySelectorAll('.plan-block-wrap')].find(w=>w.dataset.planOwnerId===owner.id&&w.dataset.planKey===key&&w.closest('.plan-node')?.dataset.id===displayId&&!!w.closest('#planFocusOverlay')===full);
-      if(!wrap)return true;
-    }
-    openPlanMiniEditor(owner,key,null,wrap,anchor,anchor?'root':'root-start',side);
+    const side=!v38MainOnly()&&line&&(zone?.dataset.v40Side==='secondary'||(!zone&&e.clientY>=line.getBoundingClientRect().top+line.getBoundingClientRect().height/2))?'secondary':'main';
+    const roots=v38Boundary(v37Partition(planBlockList(owner,key))[side]).roots;
+    const ids=new Set(roots.map(x=>x.id));let anchor=null;
+    for(const unit of list.children){const id=unit.dataset.treeId||unit.dataset.blockId;if(!ids.has(id)||unit.hidden)continue;const r=unit.getBoundingClientRect();if(e.clientY>=r.top+r.height/2)anchor=id;}
+    return {ownerId:owner.id,key,side,anchor,displayId:wrap.closest('.plan-node')?.dataset.id,full:!!wrap.closest('#planFocusOverlay')};
+  }
+  function v42InsertBlankRoot(owner,key,side,anchorId){
+    if(v136PreviewMode||owner?.kind!=='plan'||(side==='secondary'&&v38MainOnly()))return null;
+    const list=planBlockList(owner,key),secondary=v40SectionIds(list),parts=v37Partition(list);
+    const root=v38Boundary(parts[side]).roots.find(x=>x.id===anchorId);
+    const fresh={id:makeId(),text:'新事项',linkId:null};let place=0;
+    if(root){const family=v54PlanDescendants(list,root.id);place=list.findIndex(x=>x.id===root.id)+1;while(place<list.length&&family.has(list[place].id))place++;}
+    if(side==='secondary')secondary.add(fresh.id);
+    list.splice(place,0,fresh);v40WriteSections(list,secondary);planSyncCellTextFromBlocks(owner,key,false);planReleaseFoldedRowHeight(owner,key);
+    return fresh;
+  }
+  function v42CreateBlank(spec){
+    if(!spec||v136PreviewMode)return false;
+    // Keep the prior edit before creating the next item, even when committing it rebuilds DOM.
+    const findWrap=()=>[...document.querySelectorAll('.plan-block-wrap')].find(w=>w.dataset.planOwnerId===spec.ownerId&&w.dataset.planKey===spec.key&&w.closest('.plan-node')?.dataset.id===spec.displayId&&!!w.closest('#planFocusOverlay')===spec.full);
+    const initialOwner=topicById(spec.ownerId),originalWrap=findWrap();if(!originalWrap||initialOwner?.kind!=='plan')return false;
+    v41PinView(initialOwner,originalWrap);
+    const prior=document.querySelector('.plan-mini-editor');prior?.__r24Commit?.();
+    const owner=topicById(spec.ownerId),wrap=findWrap();if(owner?.kind!=='plan'||!wrap)return false;
+    const fresh=v42InsertBlankRoot(owner,spec.key,spec.side,spec.anchor);if(!fresh)return false;
+    // Commit a real, non-empty ordinary root before entering the existing native editor.
+    // No ephemeral zero-width placeholder or silent cancellation on blur.
+    state.selected=spec.displayId||owner.id;
+    selectedPlanFocus={ownerId:owner.id,key:spec.key,blockId:fresh.id,planId:state.selected,categoryId:spec.key.split('|')[0],role:'progress'};
+    v54ClearSelection();v37Invalidate();scheduleSave('计划小块 · 点击新增'+(spec.side==='secondary'?'非主线':'主线'));render();
+    const rows=[...document.querySelectorAll('.plan-mini-block[data-block-id]')].filter(row=>row.dataset.planOwnerId===owner.id&&row.dataset.planKey===spec.key&&row.dataset.blockId===fresh.id);
+    const row=rows.find(r=>r.closest('.plan-node')?.dataset.id===spec.displayId&&!!r.closest('#planFocusOverlay')===spec.full);
+    if(row){openPlanMiniEditor(owner,spec.key,fresh.id,row,null,'root',null,true);r22Log('v42-node-create','PASS',spec.side+' saved + editable');}
+    else{r22Log('v42-node-create','WARN',spec.side+' saved; editor not visible');notify('节点已保存，可双击编辑');}
     return true;
   }
+  function v42BlankDown(e){
+    v42HandledTap=null;
+    if(v42BlankPress&&v42BlankPress.id!==e.pointerId){v42BlankPress.moved=true;return;}
+    const spec=v42BlankSpec(e);
+    v42BlankPress=spec?{id:e.pointerId,x:e.clientX,y:e.clientY,at:Date.now(),spec,moved:false}:null;
+  }
+  function v42BlankMove(e){const p=v42BlankPress;if(p?.id===e.pointerId&&Math.hypot(e.clientX-p.x,e.clientY-p.y)>7)p.moved=true;}
+  function v42BlankUp(e){
+    const p=v42BlankPress;if(!p||p.id!==e.pointerId)return;v42BlankPress=null;
+    if(p.moved||Math.hypot(e.clientX-p.x,e.clientY-p.y)>7||Date.now()-p.at>900||anySurfacePinch||v54PlanMarquee?.active||tablePointerPan?.active||mouseTablePan?.active||planMiniDrag?.active||v54GroupDrag?.active||v36AnnualDrag)return;
+    // Finish the old mouse marquee (which also listens at window capture) before stopping propagation.
+    if(v54PlanMarquee?.pointerId===e.pointerId)v54FinishMarquee(e,false);
+    if(tablePointerPan?.id===e.pointerId)tablePointerPan=null;
+    if(mouseTablePan?.id===e.pointerId)finishMouseTablePan(e);
+    // Prevent a subsequent synthetic click or double-click duplicating a single tap.
+    v42HandledTap={x:e.clientX,y:e.clientY,at:Date.now()};
+    if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();
+    v42CreateBlank(p.spec);
+  }
+  function v42BlankCancel(e){if(v42BlankPress?.id===e.pointerId)v42BlankPress=null;}
+  function v42SuppressTapClick(e){const p=v42HandledTap;if(!p||Date.now()-p.at>650||Math.hypot(e.clientX-p.x,e.clientY-p.y)>12)return;v42HandledTap=null;e.preventDefault();e.stopImmediatePropagation();}
   // Preserve the current table's top-left screen anchor while the global
   // visibility change recomputes its height and the centered layout.
   let v41ViewLock=null;
@@ -5769,6 +5812,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         syncPlanDividerPositions(el);
         queuePlanDividerSync(el);
       }
+      v41RestoreView();
     });
   }
   // V77: real DOM measurements correct differences between plan row-height estimates and
@@ -8621,7 +8665,7 @@ function toggleDoc35Plan(owner,key,block){
     visual.scrollTop=editor.scrollTop;visual.scrollLeft=editor.scrollLeft;
   }
   const v76PendingPlanEdits=new Set();
-  function openPlanMiniEditor(owner,key,blockId=null,target=null,afterId=null,relation='root',section=null){
+  function openPlanMiniEditor(owner,key,blockId=null,target=null,afterId=null,relation='root',section=null,keepInitial=false){
     // V142: 编辑优先。撤销还未触发的长按菜单/拖动定时器。
     hidePlanBlockMenu();hidePlanViewMenu();
     if(planMiniDrag)cancelPlanMiniDrag();
@@ -8749,14 +8793,15 @@ function toggleDoc35Plan(owner,key,block){
     const onEditorExternalDown=e=>{
       // 颜色面板操作不应结束原位编辑，用户可连续挑色、输入及换行。
       if(!editor.isConnected||finished)return;
-      if(e.target===editor||e.target.closest('.plan-mini-live-wrap,#richToolbar,#richPopover,#richMobileHelper'))return;
+      if(e.target===editor||e.target.closest('.plan-mini-live-wrap,#richToolbar,#richPopover,#richMobileHelper,.v37-main-toggle'))return;
+      if(v42BlankPress?.id===e.pointerId)return; // V42 owns commit+insert after tap is resolved
       finish(true);
     };
     document.addEventListener('pointerdown',onEditorExternalDown,true);
     const finish=commit=>{
       if(finished)return;finished=true;
       document.removeEventListener('pointerdown',onEditorExternalDown,true);
-      const value=editor.value.trim();
+      const value=editor.value.trim()||(keepInitial?'新事项':'');
       const pending=v76PendingPlanEdits.has(existing?.id);
       if(existing?.id)v76PendingPlanEdits.delete(existing.id);
       if(pending&&!commit){
@@ -9808,7 +9853,6 @@ function toggleDoc35Plan(owner,key,block){
     add.hidden=true;add.style.setProperty('display','none','important');
     board.append(listEl,add);wrap.append(hidden,visual,board);
     wrap.addEventListener('contextmenu',e=>v39GapContext(e,wrap,owner,key));
-    wrap.addEventListener('click',e=>v41BlankClick(e,wrap,owner,key));
     if(owner.plan.periodKind!=='fullYear'||list.length)requestAnimationFrame(()=>{if(wrap.isConnected)refreshPlanBlockHighlights();});
     return wrap;
   }
@@ -10806,10 +10850,7 @@ function toggleDoc35Plan(owner,key,block){
       if(e.target.closest('.plan-block-wrap'))return;
       const owner=topicById(note.dataset.planOwnerId);if(owner?.kind==='plan')v39GapContext(e,note,owner,note.dataset.planKey);
     });
-    cell.addEventListener('click',e=>{
-      if(e.target.closest('.plan-block-wrap')||e.target.closest('.plan-mini-drop-cell')!==cell)return;
-      const owner=topicById(cell.dataset.planOwnerId);if(owner?.kind==='plan')v41BlankClick(e,note,owner,cell.dataset.planKey);
-    });
+
   }
   // V29: a row projection, not a copied table. Every card resolves a canonical
   // owner/key/block ID at the moment it is edited. Only view placement is saved.
@@ -11043,7 +11084,7 @@ function toggleDoc35Plan(owner,key,block){
       const i=Number(h.dataset.annualColumn),cell=cells[i];if(!cell)continue;
       const box=cell.getBoundingClientRect(),next=cells[i+1]?.getBoundingClientRect();
       // Finger target stays usable at a reduced canvas zoom, without covering adjacent columns.
-      const hit=Math.min(box.width/(2*scale),next?next.width/(2*scale):Infinity,Math.max(18,24/scale));
+      const hit=Math.min(box.width/(2*scale),next?next.width/(2*scale):Infinity,matchMedia('(pointer:coarse)').matches?Math.max(18,24/scale):Math.max(6,10/scale));
       const top=i===0?rect.top:headRect.top;
       h.style.left=((box.right-root.left)/scale)+'px';
       h.style.top=((top-root.top)/scale)+'px';
@@ -14571,10 +14612,11 @@ function toggleDoc35Plan(owner,key,block){
   window.addEventListener('pointercancel',v118CancelColumnGesture,true);window.addEventListener('blur',v118CancelColumnGesture);
   window.addEventListener('keydown',e=>{if(e.key==='Escape'){v118CancelColumnGesture();v118ClearColumns();}},true);
   // User navigation always wins over temporary layout stabilization.
-  window.addEventListener('pointerdown',e=>{v41ViewLock=null;v41TrackBlankPointer(e);},true);
-  window.addEventListener('pointermove',v41TrackBlankMove,true);
-  window.addEventListener('pointerup',e=>{if(v41BlankPress?.id===e.pointerId)v41BlankPress=null;},true);
-  window.addEventListener('pointercancel',e=>{if(v41BlankPress?.id===e.pointerId){v41BlankPress=null;v41BlankMovedUntil=Date.now()+450;}},true);
+  window.addEventListener('pointerdown',e=>{v41ViewLock=null;v42BlankDown(e);},true);
+  window.addEventListener('pointermove',v42BlankMove,true);
+  window.addEventListener('pointerup',v42BlankUp,{capture:true,passive:false});
+  window.addEventListener('pointercancel',v42BlankCancel,true);
+  window.addEventListener('click',v42SuppressTapClick,true);
   window.addEventListener('wheel',()=>{v41ViewLock=null;},true);
   function render() {
     if(v36AnnualDrag)return;
@@ -14680,7 +14722,7 @@ function toggleDoc35Plan(owner,key,block){
       const lines=wraps.flatMap(w=>[...w.querySelectorAll(':scope > .plan-block-board > .plan-block-list > .v37-plan-divider')]);
       const painted=lines.filter(el=>{const r=el.getBoundingClientRect(),c=getComputedStyle(el,'::before');return r.width>5&&r.height>2&&c.borderTopStyle==='dashed'&&parseFloat(c.borderTopWidth)>0;}).length;
       const zones=wraps.flatMap(w=>[...w.querySelectorAll(':scope > .plan-block-board > .plan-block-list > .v40-drop-zone')]);
-      r22Log('plan-divider-v41',lines.length===expected&&painted===expected&&zones.length===expected*2&&!zones.some(z=>z.querySelector('button'))?'PASS':'FAIL','expected='+expected+' DOM='+lines.length+' visible-dashed='+painted+' blank-drop-zones='+zones.length);
+      r22Log('plan-divider-v42',lines.length===expected&&painted===expected&&zones.length===expected*2&&!zones.some(z=>z.querySelector('button'))?'PASS':'FAIL','expected='+expected+' DOM='+lines.length+' visible-dashed='+painted+' blank-drop-zones='+zones.length);
     });
   }
   // 只更新现有 DOM 的位置和尺寸，不拆掉正在输入文字的 textarea。
