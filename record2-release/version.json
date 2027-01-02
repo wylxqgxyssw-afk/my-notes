@@ -1,5 +1,5 @@
 {
-  "version": "1.0.206",
+  "version": "1.0.207",
   "display_version": "1.0.0.43",
   "projectRef": "xzrlqxrfkccswybiowhc",
   "branch": "main",
@@ -8,9 +8,9 @@
   "files": {
     "icons/ink-v167-192.png": "4775a54b60c2b84adb7797ef25dd185169350fa6",
     "icons/ink-v167-512.png": "7043c33f6b644b9ff3623cdfd3aadd72f16abbf1",
-    "index.html": "a9ffda8539e553d3068f3fce00476f18f69c063b",
+    "index.html": "97884822e791dc37c27fdc72d6fa51c5f375c8d6",
     "manifest.webmanifest": "49ced227b64b9ce2d42755229531ea14d1abfcc4",
-    "service-worker.js": "ec4ba21c7aca9aa3eccf08a9fd1a160472e9586d"
+    "service-worker.js": "743a5a53e9f58a6b354c60d6a930d86450b5c824"
   },
   "repair_revision": "43"
 }

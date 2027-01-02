@@ -1056,7 +1056,7 @@ body.v98-drawing-open{overflow:hidden;}
 <meta name="application-name" content="有点空・录">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="个人思维导图、可编辑横纵表格、多画布和跨设备云同步。">
-<meta name="app-build" content="1.0.206">
+<meta name="app-build" content="1.0.207">
 <meta name="app-repair" content="43">
 <style>/* DIY_DUAL_MANUAL_UPDATE_V1 */
 #appUpdateBanner:not([hidden]){top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(420px,calc(100vw - 32px))!important;box-sizing:border-box!important;z-index:2147483000!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:10px!important;padding:18px!important;color:var(--text,#20242b)!important;background:var(--panel,#fff)!important;border:1px solid #8392a455!important;box-shadow:0 16px 48px #0005!important;border-radius:14px!important;}
@@ -5364,6 +5364,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if(v42BlankPress&&v42BlankPress.id!==e.pointerId){v42BlankPress.moved=true;v43LastTap=null;return;}
     const spec=v42BlankSpec(e);
     if(!spec)v43LastTap=null;
+    // Keep the active editor focused until the double-tap decision, so blur cannot rebuild the target between taps.
+    if(spec&&document.querySelector('.plan-mini-editor')&&e.cancelable)e.preventDefault();
     v42BlankPress=spec?{id:e.pointerId,x:e.clientX,y:e.clientY,at:Date.now(),pointerType:e.pointerType||'mouse',spec,moved:false}:null;
   }
   function v42BlankMove(e){
@@ -5382,13 +5384,15 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();
     if(pair){v43LastTap=null;v42CreateBlank(p.spec);return;}
     v43LastTap=tap;
-    // A single tap may end the current edit, but must never call the creation path.
+    // Defer committing an existing editor until the double-tap window has elapsed.
+    // A qualifying second tap commits the editor inside v42CreateBlank before insertion.
     const prior=document.querySelector('.plan-mini-editor');
-    if(prior){
+    if(prior)setTimeout(()=>{
+      if(v43LastTap!==tap||v42BlankPress||!prior.isConnected)return;
       const wrap=[...document.querySelectorAll('.plan-block-wrap')].find(w=>w.dataset.planOwnerId===p.spec.ownerId&&w.dataset.planKey===p.spec.key&&w.closest('.plan-node')?.dataset.id===p.spec.displayId&&!!w.closest('#planFocusOverlay')===p.spec.full);
       if(wrap)v41PinView(topicById(p.spec.ownerId),wrap);
       prior.__r24Commit?.();
-    }
+    },525);
   }
   function v42BlankCancel(e){if(v42BlankPress?.id===e.pointerId){v42BlankPress=null;v43LastTap=null;}}
   function v42SuppressTapClick(e){const p=v42HandledTap;if(!p||Date.now()-p.at>650||Math.hypot(e.clientX-p.x,e.clientY-p.y)>24)return;e.preventDefault();e.stopImmediatePropagation();}
